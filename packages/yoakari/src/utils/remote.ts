@@ -1,8 +1,8 @@
-// Data from other sites, fetched at build time: link cards and GitHub cards in posts (and anything else
-// that wants a repository's stars). Answers are kept for a day in the site's node_modules/.astro/ (Astro's
-// cache folder; builds run from the site folder), so repeated builds and dev restarts don't ask again.
-// A request that fails logs a warning and returns null, or the last answer if there is one: the card is
-// then drawn from what the Markdown says (the host, the repository name) and the build goes on.
+// Data from other sites, fetched at build time: link cards and GitHub cards in posts, and the friends page.
+// Answers are kept in the site's node_modules/.astro/ (Astro's cache folder; builds run from the site folder, and
+// Cloudflare's build cache keeps it between builds), each for as long as its caller says, so repeated builds and
+// dev restarts don't ask again. A request that fails logs a warning and returns null; the page then shows what it
+// has without it (the card drawn from what the Markdown says, a friend without a screenshot...) and the build goes on.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
@@ -14,6 +14,8 @@ export interface LinkMeta {
   siteName?: string;
   /** Absolute URL of the page's icon (<link rel="icon">). */
   icon?: string;
+  /** Absolute URL of the RSS or Atom feed the page announces (<link rel="alternate">). */
+  feed?: string;
 }
 
 export interface GithubRepo {
@@ -33,9 +35,9 @@ export interface GithubRepo {
 }
 
 const CACHE_FILE = resolve('node_modules/.astro/yoakari-remote.json');
-const MAX_AGE = 24 * 60 * 60 * 1000;
-const TIMEOUT = 8000;
-const USER_AGENT = 'Mozilla/5.0 (compatible; yoakari link preview)';
+export const HOUR = 60 * 60 * 1000;
+export const TIMEOUT = 8000;
+export const USER_AGENT = 'Mozilla/5.0 (compatible; yoakari link preview)';
 
 type Cache = Record<string, { at: number; data: unknown }>;
 let cache: Cache | undefined;
@@ -58,11 +60,14 @@ function remember(key: string, data: unknown) {
   renameSync(`${CACHE_FILE}.tmp`, CACHE_FILE);
 }
 
-/** `load()`'s answer for `key`, from the cache while it is fresh; null (with a warning) when it fails. */
-function cached<T>(key: string, what: string, load: () => Promise<T>): Promise<T | null> {
+/**
+ * `load()`'s answer for `key`, from the cache while it is younger than `maxAge`. When it fails: null, and a
+ * warning naming `what` could not be fetched and what the page does without it (`without`).
+ */
+export function cached<T>(key: string, what: string, without: string, maxAge: number, load: () => Promise<T>): Promise<T | null> {
   cache ??= readCache();
   const hit = cache[key];
-  if (hit && Date.now() - hit.at < MAX_AGE) return Promise.resolve(hit.data as T);
+  if (hit && Date.now() - hit.at < maxAge) return Promise.resolve(hit.data as T);
   let job = pending.get(key) as Promise<T | null> | undefined;
   if (!job) {
     job = load().then(
@@ -71,8 +76,8 @@ function cached<T>(key: string, what: string, load: () => Promise<T>): Promise<T
         return data;
       },
       (err: Error) => {
-        const reason = err.name === 'TimeoutError' ? `no answer in ${TIMEOUT / 1000}s` : err.message;
-        console.warn(`[yoakari] could not fetch ${what} (${reason}); the card shows only what the Markdown says`);
+        const reason = err.name === 'TimeoutError' ? 'no answer in time' : err.message;
+        console.warn(`[yoakari] could not fetch ${what} (${reason}); ${without}`);
         return null;
       },
     );
@@ -81,9 +86,9 @@ function cached<T>(key: string, what: string, load: () => Promise<T>): Promise<T
   return job;
 }
 
-/** Title, description, image, site name and icon of a web page, from its <head> (Open Graph first). */
-export function linkMeta(url: string): Promise<LinkMeta | null> {
-  return cached(`link:${url}`, url, async () => {
+/** Title, description, image, site name, icon and feed of a web page, from its <head> (Open Graph first). */
+export function linkMeta(url: string, without = 'the card shows only what the Markdown says'): Promise<LinkMeta | null> {
+  return cached(`page:${url}`, url, without, 24 * HOUR, async () => {
     const res = await fetch(url, {
       headers: { 'user-agent': USER_AGENT, accept: 'text/html,application/xhtml+xml' },
       signal: AbortSignal.timeout(TIMEOUT),
@@ -91,14 +96,14 @@ export function linkMeta(url: string): Promise<LinkMeta | null> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const type = res.headers.get('content-type');
     if (!type || !/html/i.test(type)) throw new Error(`not an HTML page (${type})`);
-    return pageMeta(decodeHtml(new Uint8Array(await res.arrayBuffer()), type), res.url);
+    return pageMeta(decodeText(new Uint8Array(await res.arrayBuffer()), type), res.url);
   });
 }
 
 /** A GitHub repository's card data (api.github.com; `GITHUB_TOKEN` raises the rate limit from 60 an hour). */
 export function githubRepo(repo: string): Promise<GithubRepo | null> {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error(`yoakari: "${repo}" is not a GitHub repository, write it as owner/name`);
-  return cached(`github:${repo}`, `the GitHub repository ${repo}`, async () => {
+  return cached(`github:${repo}`, `the GitHub repository ${repo}`, 'the card shows only the repository name', 24 * HOUR, async () => {
     const token = process.env.GITHUB_TOKEN;
     const res = await fetch(`https://api.github.com/repos/${repo}`, {
       headers: {
@@ -137,10 +142,14 @@ export function githubRepo(repo: string): Promise<GithubRepo | null> {
   });
 }
 
-/** The page as text, in the charset its header or <meta charset> names (UTF-8 if neither does). */
-function decodeHtml(bytes: Uint8Array, contentType: string): string {
+/** A page or feed as text, in the charset its header, <meta charset> or <?xml encoding?> names (UTF-8 if none does). */
+export function decodeText(bytes: Uint8Array, contentType: string): string {
   const head = new TextDecoder('latin1').decode(bytes.subarray(0, 2048));
-  const charset = /charset=["']?([\w-]+)/i.exec(contentType)?.[1] ?? /<meta[^>]+charset=["']?([\w-]+)/i.exec(head)?.[1] ?? 'utf-8';
+  const charset =
+    /charset=["']?([\w-]+)/i.exec(contentType)?.[1] ??
+    /<meta[^>]+charset=["']?([\w-]+)/i.exec(head)?.[1] ??
+    /<\?xml[^>]+encoding=["']([\w-]+)/i.exec(head)?.[1] ??
+    'utf-8';
   return new TextDecoder(charset).decode(bytes);
 }
 
@@ -154,12 +163,13 @@ function pageMeta(html: string, pageUrl: string): LinkMeta {
     if (key && a.content && !meta.has(key)) meta.set(key, clean(a.content));
   }
   let icon: string | undefined;
+  let feed: string | undefined;
   for (const [tag] of head.matchAll(/<link\s[^>]*>/gi)) {
     const a = attributes(tag);
-    if (a.href && a.rel?.toLowerCase().split(/\s+/).includes('icon')) {
-      icon = a.href;
-      break;
-    }
+    const rel = a.rel?.toLowerCase().split(/\s+/) ?? [];
+    if (!a.href) continue;
+    if (!icon && rel.includes('icon')) icon = a.href;
+    if (!feed && rel.includes('alternate') && /^application\/(rss|atom)\+xml$/i.test(a.type ?? '')) feed = a.href;
   }
   const title = /<title[^>]*>([^<]*)<\/title>/i.exec(head)?.[1];
   const absolute = (u: string | undefined) => (u ? new URL(u, pageUrl).href : undefined);
@@ -169,6 +179,7 @@ function pageMeta(html: string, pageUrl: string): LinkMeta {
     image: absolute(meta.get('og:image') ?? meta.get('og:image:url') ?? meta.get('twitter:image')),
     siteName: meta.get('og:site_name') ?? meta.get('application-name'),
     icon: absolute(icon && clean(icon)),
+    feed: absolute(feed && clean(feed)),
   };
   // JSON (the cache) has no undefined: leave the missing fields out
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v)) as LinkMeta;

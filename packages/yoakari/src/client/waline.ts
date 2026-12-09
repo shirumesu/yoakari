@@ -133,9 +133,7 @@ export function waline() {
 
   /* the moments page's two tabs */
   const tabs = $$<HTMLButtonElement>('[data-yk-tab]');
-  const onTab = (e: Event) => {
-    const t = (e.target as Element).closest<HTMLButtonElement>('[data-yk-tab]');
-    if (!t) return;
+  const select = (t: HTMLButtonElement) => {
     for (const other of tabs) {
       const on = other === t;
       other.setAttribute('aria-selected', String(on));
@@ -144,9 +142,19 @@ export function waline() {
       for (const el of $$('[data-yk-waline]', panel)) if (on && el.dataset.mounted === undefined && !el.closest('[hidden]')) mount(el);
     }
   };
+  const onTab = (e: Event) => {
+    const t = (e.target as Element).closest<HTMLButtonElement>('[data-yk-tab]');
+    if (t) select(t);
+  };
   if (tabs.length) {
     document.addEventListener('click', onTab);
     stops.push(() => document.removeEventListener('click', onTab));
+    // a link to a tab's panel (#yk-m-all, from the friends page) opens that tab; the browser can't scroll to it while hidden
+    const linked = tabs.find((t) => `#${t.getAttribute('aria-controls')}` === location.hash);
+    if (linked) {
+      select(linked);
+      linked.scrollIntoView({ block: 'start' });
+    }
   }
 
   stops.push(recentComments(serverURL, signal), account(serverURL));

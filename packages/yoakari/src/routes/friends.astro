@@ -1,0 +1,121 @@
+---
+// The friends page (`friends` option): a card per friend with a screenshot of their site and their newest post,
+// then what everyone wrote lately, merged from their feeds; both fetched at build time (utils/friends.ts). Last,
+// this site's own entry, ready to copy for whoever adds it to their page.
+import { getImage } from 'astro:assets';
+import config from 'virtual:yoakari/config';
+import images from 'virtual:yoakari/images';
+import '../styles/pages.css';
+import '../styles/friends.css';
+import Base from '../components/Base.astro';
+import Icon from '../components/Icon.astro';
+import { avatarUrl } from '../utils/avatar.ts';
+import { type FriendPost, friendPosts, friendShotFile, SHOT_HEIGHT, SHOT_WIDTH, shotSlug } from '../utils/friends.ts';
+import { formatDate, toneOf, url } from '../utils/posts.ts';
+
+const page = config.friends!;
+const site = Astro.site!;
+/** Posts in "大家最近在写". */
+const LATEST = 20;
+
+/** Where the friend's card picture comes from: their own `screenshot`, else the service's, else none. */
+async function shotOf(i: number): Promise<string | null> {
+  const friend = page.items[i];
+  const local = images.friends[i];
+  if (local) return (await getImage({ src: local, width: SHOT_WIDTH, height: SHOT_HEIGHT, fit: 'cover', position: 'top', format: 'webp' })).src;
+  if (friend.screenshot) return friend.screenshot;
+  if (page.screenshot === false) return null;
+  return (await friendShotFile(friend, page.screenshot)) ? url(`${page.path}shots/${shotSlug(friend)}.webp`) : null;
+}
+
+const friends = await Promise.all(
+  page.items.map(async (f, i) => {
+    const [posts, shot] = await Promise.all([friendPosts(f), shotOf(i)]);
+    return { ...f, host: new URL(f.url).host.replace(/^www\./, ''), tone: toneOf(f.name), posts: posts ?? [], shot };
+  }),
+);
+const latest: Array<FriendPost & { friend: (typeof friends)[number] }> = friends
+  .flatMap((friend) => friend.posts.map((p) => ({ ...p, friend })))
+  .sort((a, b) => b.date.getTime() - a.date.getTime())
+  .slice(0, LATEST);
+
+const thisYear = formatDate(new Date()).slice(0, 4);
+/** MM-DD this year, YYYY-MM-DD before. */
+const day = (d: Date) => (formatDate(d).startsWith(thisYear) ? formatDate(d).slice(5) : formatDate(d));
+const readAt = new Intl.DateTimeFormat('zh-CN', { timeZone: config.timezone, month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date());
+
+// this site as an entry of `friends.items`
+const avatar = await avatarUrl(site);
+const me = {
+  name: config.title,
+  url: new URL(url('/'), site).href,
+  ...(avatar ? { avatar } : {}),
+  ...(config.description ? { description: config.description } : {}),
+  feed: new URL(url('/rss.xml'), site).href,
+};
+// the moments page's tab where visitors post
+const board = config.moments && config.waline ? url(`${config.moments.path}#yk-m-all`) : null;
+---
+<Base title={page.title} description={page.description} view="page" hero={{ variant: 'page', chip: 'FRIENDS', title: page.title, text: page.description }}>
+  {friends.length > 0 ? (
+    <ul class="fr-grid">
+      {friends.map((f) => (
+        <li>
+          <article class="card fr-card" style={`--tone:${f.tone}`}>
+            <div class="fr-shot" aria-hidden="true">
+              <span class="fr-bar"><i></i><i></i><i></i><span>{f.host}</span></span>
+              <span class="fr-view">
+                {f.shot ? <img src={f.shot} alt="" width={SHOT_WIDTH} height={SHOT_HEIGHT} loading="lazy" decoding="async" /> : <span class="fr-blank">{f.name.slice(0, 1)}</span>}
+              </span>
+            </div>
+            <header>
+              <span class="bm-icon fr-avatar" aria-hidden="true">
+                {/* the letter shows until the avatar has loaded, and stays when there is none or it fails */}
+                <span>{f.name.slice(0, 1)}</span>
+                {f.avatar && <img src={f.avatar} alt="" width="52" height="52" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.dataset.ok = 1" onerror="this.remove()" />}
+              </span>
+              <div>
+                <h2><a href={f.url} target="_blank" rel="noopener">{f.name}</a></h2>
+                {f.description && <p>{f.description}</p>}
+              </div>
+            </header>
+            {f.posts[0] && (
+              <a class="fr-latest" href={f.posts[0].url} target="_blank" rel="noopener">
+                <Icon name="feather" small /><span>{f.posts[0].title}</span><time datetime={f.posts[0].date.toISOString()}>{day(f.posts[0].date)}</time>
+              </a>
+            )}
+          </article>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p class="card fr-empty">还没有友链。</p>
+  )}
+
+  {latest.length > 0 && (
+    <section class="fr-section" aria-labelledby="fr-latest-h">
+      <header class="fr-head">
+        <h2 id="fr-latest-h"><Icon name="feather" />大家最近在写</h2>
+        <p>{readAt}读取的订阅</p>
+      </header>
+      <ol class="card fr-feed">
+        {latest.map((p) => (
+          <li style={`--tone:${p.friend.tone}`}>
+            <time datetime={p.date.toISOString()}>{day(p.date)}</time>
+            <span class="fr-who">{p.friend.name}</span>
+            <a href={p.url} target="_blank" rel="noopener">{p.title}</a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  <section class="card fr-apply" aria-labelledby="fr-apply-h">
+    <h2 id="fr-apply-h"><Icon name="heart" />交换友链</h2>
+    <p>{board ? <>想交换友链的话，到<a href={board}>动态页的「大家说」</a>留言</> : '想交换友链的话，通过侧栏里的联系方式告诉我'}，写上你的站点名、网址、头像和一句话介绍。本站的信息在这里：</p>
+    <div class="fr-mine">
+      <pre id="yk-friend-me">{JSON.stringify(me, null, 2)}</pre>
+      <button type="button" class="fr-copy" data-yk-copy="yk-friend-me"><Icon name="copy" small /><span>复制</span></button>
+    </div>
+  </section>
+</Base>

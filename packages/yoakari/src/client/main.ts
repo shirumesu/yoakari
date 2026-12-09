@@ -14,9 +14,24 @@ const root = document.documentElement;
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
 const $$ = <T extends Element = HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
 
-/* ---------- clicks: search, drawer (light / dark and the rest live in the palette, palette.ts) ---------- */
+/* ---------- clicks: search, drawer, copy buttons (light / dark and the rest live in the palette, palette.ts) ---------- */
 document.addEventListener('click', (e) => {
   const t = e.target as Element;
+  const copy = t.closest<HTMLElement>('[data-yk-copy]');
+  if (copy) {
+    // the button copies the text of the element its data-yk-copy names (the friends page's entry of this site);
+    // where the browser refuses (in-app browsers often do), the text is selected for the visitor to copy
+    const source = document.getElementById(copy.dataset.ykCopy!)!;
+    const label = copy.querySelector('span')!;
+    navigator.clipboard.writeText(source.textContent!).then(
+      () => (label.textContent = '已复制'),
+      () => {
+        getSelection()!.selectAllChildren(source);
+        label.textContent = '已选中，请手动复制';
+      },
+    );
+    return;
+  }
   const opener = t.closest<HTMLElement>('[data-yk-open]');
   if (opener?.dataset.ykOpen === 'search') {
     closeDrawer();

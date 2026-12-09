@@ -208,6 +208,31 @@ export const configSchema = z.strictObject({
         .meta({ ...m('状态'), 'x-labels': { active: '在做', maintained: '维护中', paused: '暂停', archived: '已归档' } }),
     })).meta(m('项目')),
   }).optional().meta(m('项目页', '不填就不生成')),
+  /**
+   * Friend links: a card per site with a screenshot of it, and what everyone wrote lately (their RSS / Atom feeds),
+   * both fetched at build time. Rebuild the site on a schedule to keep them fresh (studio/worker.ts).
+   */
+  friends: z.strictObject({
+    path: routePath.default('/friends/').meta(m('页面路径')),
+    title: z.string().default('友链').meta(m('标题')),
+    description: z.string().optional().meta(m('说明')),
+    /**
+     * Screenshot service for sites without their own `screenshot`; `{url}` is replaced by the encoded address.
+     * The picture is fetched at build time and served from this site. false: no screenshots fetched.
+     */
+    screenshot: z.union([z.string().includes('{url}'), z.literal(false)]).default('https://v1.screenshot.11ty.dev/{url}/opengraph/')
+      .meta(m('截图服务', '没给截图的朋友用它截首页，{url} 换成编码后的网址；构建时取回来放进本站。关掉就不截图')),
+    items: z.array(z.strictObject({
+      name: z.string().meta(m('名字')),
+      url: z.url().meta(m('网址')),
+      /** Image URL or path under `public/`. */
+      avatar: z.string().optional().meta(m('头像', '图片网址或 public/ 下的路径')),
+      description: z.string().optional().meta(m('一句话介绍')),
+      /** RSS or Atom; left out, the one the homepage links to (<link rel="alternate">) is used. */
+      feed: z.url().optional().meta(m('订阅地址', 'RSS 或 Atom；不填就用对方首页里声明的那个')),
+      screenshot: siteImage('截图', '自动截图不好看时（加载动画、人机验证页）换成你自己截的图').optional(),
+    })).default([]).meta(m('朋友们')),
+  }).optional().meta(m('友链页', '每个朋友一张带网站截图的卡片，下面是大家最近写的文章（构建时读各自的 RSS）。不填就不生成')),
   /** Waline (waline.js.org) gives comments, page views, likes, visitor posts on the moments page and the site's sign-in. */
   waline: z.strictObject({
     server: z.url().meta(m('服务地址', 'Waline 服务端的网址，不带 /ui/')),

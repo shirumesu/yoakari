@@ -34,6 +34,11 @@
       "icon": "link"
     },
     {
+      "label": "友链",
+      "href": "/friends/",
+      "icon": "heart"
+    },
+    {
       "label": "番组",
       "href": "/bangumi/",
       "icon": "tv"
@@ -216,6 +221,37 @@
           "Hexo"
         ],
         "status": "archived"
+      }
+    ]
+  },
+  "friends": {
+    "description": "常去看看的几个站。截图和最近的文章都是构建时取回来的。",
+    "items": [
+      {
+        "name": "Astro",
+        "url": "https://astro.build/",
+        "avatar": "https://github.com/withastro.png",
+        "description": "这个博客就是用它搭的，内容优先的网站框架"
+      },
+      {
+        "name": "Svelte",
+        "url": "https://svelte.dev/",
+        "avatar": "https://github.com/sveltejs.png",
+        "description": "写作室和番组页用的界面框架",
+        "feed": "https://svelte.dev/blog/rss.xml"
+      },
+      {
+        "name": "Eleventy",
+        "url": "https://www.11ty.dev/",
+        "avatar": "https://github.com/11ty.png",
+        "description": "另一个好用的静态站点生成器，友链截图也是它家的服务",
+        "feed": "https://www.11ty.dev/blog/feed.xml"
+      },
+      {
+        "name": "Cloudflare 博客",
+        "url": "https://blog.cloudflare.com/",
+        "avatar": "https://github.com/cloudflare.png",
+        "description": "部署在 Cloudflare 上，顺便追一下他们的新东西"
       }
     ]
   }

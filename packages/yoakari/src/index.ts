@@ -105,6 +105,10 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
         if (config.bangumi) injectRoute({ pattern: config.bangumi.path.replace(/\/$/, ''), entrypoint: 'astro-yoakari/routes/bangumi.astro' });
         if (config.moments) injectRoute({ pattern: config.moments.path.replace(/\/$/, ''), entrypoint: 'astro-yoakari/routes/moments.astro' });
         if (config.projects) injectRoute({ pattern: config.projects.path.replace(/\/$/, ''), entrypoint: 'astro-yoakari/routes/projects.astro' });
+        if (config.friends) {
+          injectRoute({ pattern: config.friends.path.replace(/\/$/, ''), entrypoint: 'astro-yoakari/routes/friends.astro' });
+          if (config.friends.screenshot !== false) injectRoute({ pattern: `${config.friends.path}shots/[shot].webp`, entrypoint: 'astro-yoakari/routes/friend-shots/[shot].webp.ts' });
+        }
         if (config.studio) injectRoute({ pattern: '/studio', entrypoint: 'astro-yoakari/routes/studio.astro' });
         // Markdown pages of the site's own (`pages` collection, see loaders.ts): `src/content/pages/now.md` → /now/
         if (existsSync(new URL('content/pages/', astroConfig.srcDir))) injectRoute({ pattern: '/[slug]', entrypoint: 'astro-yoakari/routes/page-entry.astro' });
@@ -115,6 +119,8 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
           avatar: localImage(config.author.avatar, astroConfig.root, 'author.avatar'),
           // a slide given as a public/ path or URL stays a string
           slides: config.hero.slides.map((s, i) => localImage(s, astroConfig.root, `hero.slides.${i}`) ?? { url: s }),
+          // friends.items[i].screenshot as `./path` (one given as a public/ path or URL is used as written)
+          friends: (config.friends?.items ?? []).map((f, i) => localImage(f.screenshot, astroConfig.root, `friends.items.${i}.screenshot`)),
         };
 
         const fonts = config.webFonts ? { css: bodyFontCss(command === 'dev', astroConfig.base), stylesheets: monoStylesheets() } : { css: '', stylesheets: [] };
@@ -181,6 +187,8 @@ declare module 'virtual:yoakari/images' {
     avatar: import('astro').ImageMetadata | null;
     /** \`hero.slides\`: imported images, or the public/ path or URL as written. */
     slides: Array<import('astro').ImageMetadata | string>;
+    /** \`friends.items[i].screenshot\` when given as \`./path\`, null otherwise. */
+    friends: Array<import('astro').ImageMetadata | null>;
   };
   export default images;
 }
@@ -227,7 +235,7 @@ function virtualModules(
   config: YoakariConfig,
   customCss: string[],
   fonts: { css: string; stylesheets: string[] },
-  images: { hero: string | null; avatar: string | null; slides: Array<string | { url: string }> },
+  images: { hero: string | null; avatar: string | null; slides: Array<string | { url: string }>; friends: Array<string | null> },
   studio: StudioBuildInfo,
 ) {
   const imports = (paths: string[]) => paths.map((p) => `import ${JSON.stringify(p)};`).join('\n');
@@ -237,7 +245,9 @@ function virtualModules(
       ...single.map(([name, path]) => (path ? `import ${name} from ${JSON.stringify(path)};` : '')),
       ...images.slides.map((s, i) => (typeof s === 'string' ? `import slide${i} from ${JSON.stringify(s)};` : '')),
       `const slides = [${images.slides.map((s, i) => (typeof s === 'string' ? `slide${i}` : JSON.stringify(s.url))).join(', ')}];`,
-      `export default { ${single.map(([name, path]) => `${name}: ${path ? name : 'null'}`).join(', ')}, slides };`,
+      ...images.friends.map((path, i) => (path ? `import friend${i} from ${JSON.stringify(path)};` : '')),
+      `const friends = [${images.friends.map((path, i) => (path ? `friend${i}` : 'null')).join(', ')}];`,
+      `export default { ${single.map(([name, path]) => `${name}: ${path ? name : 'null'}`).join(', ')}, slides, friends };`,
     ].join('\n'),
     'virtual:yoakari/config': `export default ${JSON.stringify(config)};`,
     'virtual:yoakari/custom-css': imports(customCss),
