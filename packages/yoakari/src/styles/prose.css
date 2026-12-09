@@ -112,7 +112,7 @@
 /* ---------- 标签页：没有脚本时所有面板依次排开，每块上面写着自己的标题 ---------- */
 .prose .tabs{margin:1.5em 0;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
 .prose .tab-list{display:flex;gap:2px;overflow-x:auto;padding:4px 8px 0;border-bottom:1px solid var(--line);font-size:14px;scrollbar-width:none}
-.prose .tab-list>button{position:relative;flex:none;padding:8px 12px;border:0;border-radius:10px 10px 0 0;background:none;cursor:pointer;opacity:.62;transition:opacity .2s,background .2s}
+.prose .tab-list>button{position:relative;flex:none;padding:8px 12px;border:0;border-radius:10px 10px 0 0;background:none;cursor:pointer;opacity:.62}
 .prose .tab-list>button:hover{opacity:1;background:var(--hover)}
 .prose .tab-list>button[aria-selected="true"]{opacity:1;color:var(--primary-text);font-weight:700}
 .prose .tab-list>button[aria-selected="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--primary)}
@@ -186,7 +186,7 @@
 
 /* ---------- 链接卡片 / GitHub 仓库卡片 ---------- */
 .prose :is(a.link-card,a.gh-card){display:flex;margin:1.4em 0;border-radius:14px;background:var(--card);color:var(--fg);text-decoration:none;
-  box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .25s,translate .25s}
+  box-shadow:inset 0 0 0 1px var(--line)}
 .prose :is(a.link-card,a.gh-card):hover{box-shadow:inset 0 0 0 1px var(--ring),var(--shadow);translate:0 -2px}
 .prose a.link-card{gap:14px;align-items:center;padding:14px 14px 14px 18px}
 .prose .lc-text{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
@@ -246,6 +246,8 @@
 /* ---------- 动效：系统或访客设置了「减少动态效果」时都不动 ---------- */
 @media (prefers-reduced-motion: no-preference){
   :root:not([data-motion="reduced"]) :is(.prose .fold-icon,.prose a.btn-link){transition:rotate .25s var(--ease),translate .25s var(--ease)}
+  :root:not([data-motion="reduced"]) .prose :is(a.link-card,a.gh-card){transition:box-shadow .25s,translate .25s var(--ease)}
+  :root:not([data-motion="reduced"]) .prose .tab-list>button{transition:opacity .2s,background .2s}
   :root:not([data-motion="reduced"]) .prose .fold::details-content{transition:block-size .3s var(--ease),content-visibility .3s allow-discrete}
   :root:not([data-motion="reduced"]) .prose .sidenote{transition:border-color .2s,color .2s}
   :root:not([data-motion="reduced"]) .prose .footnotes li{transition:background .4s}

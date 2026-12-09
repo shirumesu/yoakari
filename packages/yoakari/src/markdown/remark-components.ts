@@ -19,9 +19,9 @@ type Fail = (message: string, node: Nodes) => never;
 /**
  * Components written as directives (remark-directive), styled in prose.css, made interactive by client/prose.ts:
  * - `::::tabs` holding `:::tab[Title]` blocks: a tab group (all panels stacked without JavaScript)
- * - `:::fold[Title]` (or `:::details`, `{open}` to start open): a block that opens and closes
+ * - `:::fold[Title]` (or `:::details`): a block that opens and closes
  * - `:button[Text]{href="…"}`: a pill-shaped link
- * - `:::timeline` around a list whose items start with a bold date; `:::steps` around a list;
+ * - `:::timeline` around a list whose items start with a bold date; `:::steps` around an ordered list;
  *   `:::filetree` around a nested list of names (a name with children or ending in `/` is a folder,
  *   a bold one is highlighted, text after it is a comment)
  * - `::link{url="…"}`: a card with the page's title, description and image (`title` / `desc` / `image` override)
@@ -59,12 +59,11 @@ export const remarkComponents: Plugin<[{ remote?: Remote }?], Root> = (options) 
           return;
         case 'containerDirective:fold':
         case 'containerDirective:details':
-          return fold(d as ContainerDirective, 'open' in attrs);
+          return fold(d as ContainerDirective);
         case 'containerDirective:timeline':
           return timeline(onlyList(d as ContainerDirective, fail), d as ContainerDirective);
         case 'containerDirective:steps': {
-          const list = onlyList(d as ContainerDirective, fail);
-          list.ordered = true;
+          if (!onlyList(d as ContainerDirective, fail).ordered) fail(':::steps 里面放一个有序列表（1. 2. 3.）', d);
           d.data = { hName: 'div', hProperties: { className: ['steps'] } };
           return;
         }
@@ -147,7 +146,7 @@ function tabs(d: ContainerDirective, group: number, fail: Fail) {
   d.data = { hName: 'div', hProperties: { className: ['tabs'] } };
 }
 
-function fold(d: ContainerDirective, open: boolean) {
+function fold(d: ContainerDirective) {
   const [label, body] = splitLabel(d);
   const summary: Paragraph = {
     type: 'paragraph',
@@ -155,7 +154,7 @@ function fold(d: ContainerDirective, open: boolean) {
     data: { hName: 'summary' },
   };
   d.children = [summary, ...body] as typeof d.children;
-  d.data = { hName: 'details', hProperties: { className: ['fold'], open } };
+  d.data = { hName: 'details', hProperties: { className: ['fold'] } };
 }
 
 function button(href: string, label: PhrasingContent[]): Link {
