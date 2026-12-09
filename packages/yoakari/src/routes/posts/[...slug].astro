@@ -1,6 +1,5 @@
 ---
 import type { GetStaticPaths } from 'astro';
-import { getImage } from 'astro:assets';
 import { render } from 'astro:content';
 import config from 'virtual:yoakari/config';
 import 'katex/dist/katex.min.css';
@@ -29,13 +28,8 @@ const meta = [
   { icon: 'pen', text: `${stats.words} 字` },
   { icon: 'clock', text: `${stats.minutes} 分钟` },
 ];
-const og = typeof data.image === 'string'
-  ? data.image
-  : data.image
-    ? new URL((await getImage({ src: data.image, width: 1200, format: 'jpeg' })).src, Astro.site).href
-    : undefined;
 ---
-<Base title={data.title} description={excerptOf(post, 160)} view="post" ogImage={og}
+<Base title={data.title} description={excerptOf(post, 160)} view="post" post={post}
   hero={{ variant: 'post', title: data.title, chip: data.category, meta }}>
   <Fragment slot="side">
     {headings.some((h) => h.depth <= 3) && (

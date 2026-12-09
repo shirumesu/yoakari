@@ -1,0 +1,117 @@
+---
+// What a page says about itself to search engines, link previews and feed readers: title, description, canonical
+// URL, Open Graph / Twitter cards with the image made for the page (routes/og), article meta for posts, the
+// feed and the sitemap, and JSON-LD: the site and its author on the home page, the post and its breadcrumbs on posts.
+import config from 'virtual:yoakari/config';
+import { OG_HEIGHT, OG_WIDTH } from '../og/cards.ts';
+import { avatarUrl } from '../utils/avatar.ts';
+import { categoryUrl, type Post, url } from '../utils/posts.ts';
+
+interface Props {
+  /** Title of the page; the site's name is added after it. None on the home page. */
+  title?: string;
+  description: string;
+  view: 'home' | 'post' | 'page';
+  /** The post the page shows. */
+  post?: Post;
+}
+const { title, description, view, post } = Astro.props;
+const site = Astro.site!;
+const abs = (path: string) => new URL(path, site).href;
+
+const fullTitle = title ? `${title} - ${config.title}` : config.title;
+const canonical = abs(Astro.url.pathname);
+const home = abs(url('/'));
+// the image routes/og made for the post, or the site's for every other page
+const image = abs(url(post ? `/og/posts/${post.id}.jpg` : '/og/site.jpg'));
+const published = post?.data.published.toISOString();
+const updated = post?.data.updated?.toISOString();
+
+/** Structured data: the site and the person who writes it (home page), or the post and the way to it (posts). */
+async function jsonLd() {
+  if (view !== 'home' && !post) return null;
+  const { author } = config;
+  const profiles = config.socials.map((s) => s.href).filter((href) => /^https?:\/\//.test(href));
+  const person = {
+    '@type': 'Person',
+    '@id': `${home}#author`,
+    name: author.name,
+    url: home,
+    image: await avatarUrl(site),
+    description: author.bio.join(' ') || undefined,
+    sameAs: profiles.length ? profiles : undefined,
+  };
+  if (!post) {
+    const website = {
+      '@type': 'WebSite',
+      '@id': `${home}#website`,
+      url: home,
+      name: config.title,
+      alternateName: config.subtitle,
+      description: config.description || undefined,
+      inLanguage: config.lang,
+      publisher: { '@id': person['@id'] },
+    };
+    return { '@context': 'https://schema.org', '@graph': [website, person] };
+  }
+  const { data } = post;
+  const article = {
+    '@type': 'BlogPosting',
+    '@id': `${canonical}#article`,
+    url: canonical,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+    headline: data.title,
+    description,
+    image: [image],
+    datePublished: published,
+    dateModified: updated ?? published,
+    author: { '@id': person['@id'] },
+    publisher: { '@id': person['@id'] },
+    articleSection: data.category,
+    keywords: data.tags.length ? data.tags : undefined,
+    inLanguage: data.lang ?? config.lang,
+  };
+  const crumbs = [
+    { name: '首页', item: home },
+    ...(data.category ? [{ name: data.category, item: abs(categoryUrl(data.category)) }] : []),
+    { name: data.title, item: canonical },
+  ];
+  const breadcrumbs = {
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, ...c })),
+  };
+  return { '@context': 'https://schema.org', '@graph': [article, breadcrumbs, person] };
+}
+const ld = await jsonLd();
+// `<` escaped so that no string in the data can close the script element
+const ldJson = ld && JSON.stringify(ld).replace(/</g, '\\u003c');
+---
+<title>{fullTitle}</title>
+{description && <meta name="description" content={description} />}
+<link rel="canonical" href={canonical} />
+<link rel="alternate" type="application/rss+xml" title={config.title} href={url('/rss.xml')} />
+<link rel="sitemap" href={url('/sitemap-index.xml')} />
+<meta property="og:site_name" content={config.title} />
+<meta property="og:title" content={title ?? config.title} />
+<meta property="og:type" content={post ? 'article' : 'website'} />
+<meta property="og:url" content={canonical} />
+<meta property="og:locale" content={config.lang.replace('-', '_')} />
+{description && <meta property="og:description" content={description} />}
+<meta property="og:image" content={image} />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content={String(OG_WIDTH)} />
+<meta property="og:image:height" content={String(OG_HEIGHT)} />
+<meta property="og:image:alt" content={post ? post.data.title : config.title} />
+{post && (
+  <>
+    <meta property="article:published_time" content={published} />
+    {updated && <meta property="article:modified_time" content={updated} />}
+    {post.data.category && <meta property="article:section" content={post.data.category} />}
+    {post.data.tags.map((tag) => <meta property="article:tag" content={tag} />)}
+  </>
+)}
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title ?? config.title} />
+{description && <meta name="twitter:description" content={description} />}
+<meta name="twitter:image" content={image} />
+{ldJson && <script type="application/ld+json" set:html={ldJson} />}
