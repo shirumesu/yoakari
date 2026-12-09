@@ -1,6 +1,7 @@
 // Browser behaviour of the theme. Bundled once; per-page parts re-run on every `astro:page-load`
 // (Astro's ClientRouter swaps the page without reloading this module).
 import { startPetals } from './petals.ts';
+import { initProse } from './prose.ts';
 
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -141,7 +142,7 @@ document.addEventListener('astro:before-swap', () => {
 document.addEventListener('astro:page-load', () => {
   lastY = sideY = scrollY;
   $('#yk-nav')?.classList.toggle('scrolled', scrollY >= NAV_TOP);
-  cleanups.push(sidebar(), toc(), uptime(), mermaid());
+  cleanups.push(sidebar(), toc(), uptime(), mermaid(), initProse());
   onScroll();
   closeDrawer();
 });
