@@ -1,12 +1,19 @@
 @layer yoakari {
-.prose{font-size:16px;line-height:1.95;max-width:72ch}
+/* 中文排版：中文和西文、数字之间自动留一点空（text-autospace），行首的全角开引号去掉半格空白，
+   让每行左边对齐（text-spacing-trim）；标题各行长度均衡，段落避免最后一行只剩一两个字。
+   都是渐进增强，不支持的浏览器照常排版 */
+.prose{font-size:16px;line-height:1.95;max-width:72ch;text-autospace:normal;text-spacing-trim:trim-start}
 .prose>*:first-child{margin-top:0}
 .prose p{margin:1em 0}
-.prose h2{font-size:23px;line-height:1.4;margin:2em 0 .7em;scroll-margin-top:84px}
+.prose :is(p,li,figcaption,blockquote){text-wrap:pretty}
+.prose :is(h2,h3,h4,h5,h6){text-wrap:balance;scroll-margin-top:84px}
+.prose h2{font-size:23px;line-height:1.4;margin:2em 0 .7em}
 .prose h2::before{content:"#";color:var(--primary);margin-right:10px;opacity:.75}
-.prose h3{font-size:18px;margin:1.6em 0 .5em;scroll-margin-top:84px}
+.prose h3{font-size:18px;margin:1.6em 0 .5em}
 .prose h3::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);margin-right:10px;vertical-align:3px}
-.prose a{color:var(--primary-text);text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .3s}
+.prose h4{font-size:16.5px;margin:1.5em 0 .4em}
+.prose :is(h5,h6){font-size:15px;margin:1.4em 0 .4em;color:var(--muted)}
+.prose a{color:var(--primary-text);text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background .3s}
 .prose a:hover{background-size:100% 1px}
 .prose ul,.prose ol{padding-left:1.4em}
 .prose li{margin:.3em 0}
@@ -43,7 +50,8 @@
 .prose td:last-child{white-space:normal;min-width:180px}
 .prose th{background:var(--primary-soft);color:var(--primary-text);font-weight:700}
 .prose tr:last-child td{border-bottom:0}
-/* 代码块交给 Expressive Code，这里只调外边距；颜色、边框在集成里用 token 覆盖 */
+/* 代码块交给 Expressive Code，这里只调外边距；颜色、边框在集成里用 token 覆盖，折叠长代码的样式也在那边
+   （markdown/expressive-code.ts：它的样式不分层，又会重置块内所有元素，这里的分层样式够不进去） */
 .prose .expressive-code{margin:1.4em 0}
 /* Mermaid 图在客户端渲染，渲染前先占位 */
 .prose pre.mermaid{display:flex;justify-content:center;margin:1.4em 0;padding:16px;border-radius:12px;background:var(--code-bg);border:1px solid var(--line);color:transparent;min-height:80px}
@@ -53,4 +61,201 @@
 .prose figure{margin:1.5em 0}
 .prose figcaption{text-align:center;font-size:13px;color:var(--muted);margin-top:8px}
 .prose hr{border:0;height:1px;margin:2.2em 0;background:linear-gradient(to right,transparent,var(--ring),transparent)}
+
+/* 组件里的图标（不用全站的 .i：写作室给 .i 定了尺寸，会盖掉这里按位置定的大小） */
+.prose .ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em}
+
+/* ---------- 脚注：正文里是一枚小胶囊，文末是一段细线隔开的小字；宽屏时改成右边空白里的旁注（client/prose.ts） ---------- */
+.prose sup:has(>a[data-footnote-ref]){line-height:0}
+.prose a[data-footnote-ref]{display:inline-block;min-width:1.5em;margin:0 .12em;padding:0 .35em;border-radius:999px;font-size:.72em;font-weight:700;line-height:1.55;text-align:center;
+  font-variant-numeric:tabular-nums;background:var(--primary-soft);color:var(--primary-text);scroll-margin-top:96px}
+.prose a[data-footnote-ref]:is(:hover,:focus-visible,.on){background:var(--primary);color:var(--on-accent)}
+.prose .footnotes{position:relative;margin-top:3em;padding-top:1.1em;font-size:14px;line-height:1.8;color:var(--muted)}
+.prose .footnotes::before{content:"";position:absolute;top:0;left:0;width:min(240px,45%);height:1px;background:linear-gradient(to right,var(--ring),transparent)}
+.prose .footnotes-label{margin:0 0 .5em;font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--primary-text)}
+.prose .footnotes ol{margin:0;padding-left:1.7em}
+.prose .footnotes li{margin:.2em 0;padding:1px 6px;margin-left:-6px;border-radius:8px;scroll-margin-top:96px}
+.prose .footnotes li::marker{font-size:12.5px;font-variant-numeric:tabular-nums}
+.prose .footnotes li p{margin:0}
+.prose .footnotes li:target{background:var(--primary-soft);color:var(--fg)}
+.prose a[data-footnote-backref]{margin-left:.25em;padding:0 .2em;font-family:var(--font-mono);background:none}
+/* 旁注：放在正文栏右边的空白里，和引用它的那一行对齐 */
+.prose.has-sidenotes{position:relative}
+.prose.has-sidenotes .footnotes{display:none}
+.prose .sidenotes{display:none}
+.prose.has-sidenotes .sidenotes{display:block;position:absolute;top:0;left:calc(100% + var(--sidenote-gap));width:var(--sidenote-w)}
+.prose .sidenote{position:absolute;left:0;right:0;padding-left:10px;border-left:2px solid var(--line);font-size:12.5px;line-height:1.75;color:var(--muted)}
+.prose .sidenote.on{border-left-color:var(--primary);color:var(--fg)}
+.prose .sidenote>p{margin:0}
+.prose .sidenote>p+p{margin-top:.4em}
+.prose .sidenote>p:first-of-type{display:inline}
+.prose .sidenote-num{margin-right:.4em;font-weight:700;color:var(--primary-text);font-variant-numeric:tabular-nums}
+/* 窄屏：悬停、聚焦或点一下脚注号，弹出这条脚注（顶层的 popover，位置由脚本算） */
+.prose.fn-pop{position:fixed;inset:auto;z-index:70;margin:0;max-width:min(340px,calc(100vw - 24px));padding:11px 14px;border:0;border-radius:12px;
+  background:var(--card);color:var(--fg);box-shadow:var(--shadow-hover),0 0 0 1px var(--line);font-size:13.5px;line-height:1.75;overflow:visible}
+.prose.fn-pop>p{margin:0}
+.prose.fn-pop>p+p{margin-top:.5em}
+
+/* ---------- 图片组：一段里只有几张图时排成一组。两张按原比例等高并排，三张以上铺成等大的格子 ---------- */
+.prose .gallery{--gap:8px;--cols:3;display:flex;flex-wrap:wrap;gap:var(--gap);margin:1.5em 0;container-type:inline-size}
+.prose .gallery[data-cols="2"]{--cols:2}
+.prose .gallery>*{flex:1 1 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));min-width:0;height:calc((100cqi - (var(--cols) - 1) * var(--gap)) / var(--cols) * .75)}
+.prose .gallery>a{display:block;background:none}
+.prose .gallery img{display:block;object-fit:cover;border-radius:10px}
+.prose .gallery>a>img{width:100%;height:100%}
+/* 两张：先按同一高度算出各自的宽，放不下时按比例一起缩，所以几乎不裁 */
+.prose .gallery[data-cols="row"]>*{flex:1 1 auto;width:auto;height:min(320px,42cqi)}
+@container (width < 440px){
+  .prose .gallery[data-cols="3"]>*{--cols:2}
+}
+
+/* ---------- 标签页：没有脚本时所有面板依次排开，每块上面写着自己的标题 ---------- */
+.prose .tabs{margin:1.5em 0;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.prose .tab-list{display:flex;gap:2px;overflow-x:auto;padding:4px 8px 0;border-bottom:1px solid var(--line);font-size:14px;scrollbar-width:none}
+.prose .tab-list>button{position:relative;flex:none;padding:8px 12px;border:0;border-radius:10px 10px 0 0;background:none;cursor:pointer;opacity:.62}
+.prose .tab-list>button:hover{opacity:1;background:var(--hover)}
+.prose .tab-list>button[aria-selected="true"]{opacity:1;color:var(--primary-text);font-weight:700}
+.prose .tab-list>button[aria-selected="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--primary)}
+.prose .tab-list>button:focus-visible{outline-offset:-2px}
+.prose .tab-panel{padding:2px 20px}
+.prose .tab-panel:focus-visible{outline-offset:-2px;border-radius:0 0 14px 14px}
+.prose .tab-panel>:first-child{margin-top:14px}
+.prose .tab-panel>:last-child{margin-bottom:14px}
+@media (scripting: enabled){
+  .prose .tab-panel:not(.on){display:none}
+}
+@media (scripting: none){
+  .prose .tab-list{display:none}
+  .prose .tab-panel::before{content:attr(data-label);display:block;margin-top:12px;font-size:13px;font-weight:700;color:var(--primary-text)}
+  .prose .tab-panel>:first-child{margin-top:6px}
+  .prose .tab-panel+.tab-panel{border-top:1px dashed var(--line)}
+}
+
+/* ---------- 折叠块：和提示块一样的底色与描边，标题行点开 ---------- */
+.prose details.fold{--c:var(--h3);margin:1.4em 0;padding:0 18px;border-radius:14px;font-size:15px;line-height:1.85;interpolate-size:allow-keywords;
+  background:linear-gradient(135deg,oklch(.80 .08 var(--c) / .11),oklch(.80 .08 var(--c) / .03));box-shadow:inset 0 0 0 1px oklch(.78 .07 var(--c) / .32)}
+.prose .fold>summary{display:flex;align-items:center;gap:8px;margin:0 -18px;padding:11px 18px;border-radius:14px;cursor:pointer;list-style:none;font-weight:700;color:oklch(var(--callout-l) .08 var(--c))}
+.prose .fold>summary::-webkit-details-marker{display:none}
+.prose .fold>summary:hover{background:oklch(.80 .08 var(--c) / .08)}
+.prose .fold>summary:focus-visible{outline-offset:-2px}
+.prose .fold-icon{rotate:-90deg}
+.prose .fold[open]>summary .fold-icon{rotate:0deg}
+.prose .fold[open]>summary{border-radius:14px 14px 0 0}
+/* 底部留白用内边距：外边距会穿过 ::details-content 落到块外面去 */
+.prose .fold[open]{padding-bottom:12px}
+.prose .fold>:nth-child(2){margin-top:4px}
+.prose .fold>:last-child{margin-bottom:0}
+.prose .fold p{margin:.6em 0}
+
+/* ---------- 按钮 ---------- */
+.prose a.btn-link{display:inline-flex;align-items:center;gap:6px;margin:2px 0;padding:4px 16px;border-radius:999px;background:var(--btn);color:var(--on-accent);
+  font-size:14px;font-weight:700;line-height:1.7;text-decoration:none;box-shadow:0 4px 14px var(--btn-shadow)}
+.prose a.btn-link:hover{translate:0 -2px}
+.prose a.btn-link .ico{width:14px;height:14px}
+
+/* ---------- 时间线：左边一条细线串起圆点，粗体的开头是日期 ---------- */
+.prose .timeline>:is(ul,ol){margin:1.5em 0;padding:0 0 0 24px;list-style:none}
+.prose .timeline li{position:relative;margin:0;padding-bottom:16px}
+.prose .timeline li:last-child{padding-bottom:0}
+.prose .timeline li::before{content:"";position:absolute;left:-24px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2.5px var(--primary)}
+.prose .timeline li:not(:last-child)::after{content:"";position:absolute;left:-19px;top:23px;bottom:4px;width:2px;border-radius:2px;background:var(--line)}
+.prose .timeline li:first-child::before{background:var(--primary)}
+.prose .timeline-date{display:block;font-size:13px;font-weight:700;line-height:1.95;letter-spacing:.04em;color:var(--primary-text);font-variant-numeric:tabular-nums}
+.prose .timeline li>p{margin:0}
+
+/* ---------- 步骤：带序号的圆，圆和圆之间连一条线 ---------- */
+.prose .steps>:is(ol,ul){margin:1.5em 0;padding:0;list-style:none;counter-reset:step}
+.prose .steps li{position:relative;margin:0;padding:0 0 1.1em 46px;counter-increment:step}
+.prose .steps li:last-child{padding-bottom:0}
+.prose .steps li::before{content:counter(step);position:absolute;left:0;top:1px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  background:var(--primary-soft);color:var(--primary-text);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1px var(--ring)}
+.prose .steps li:not(:last-child)::after{content:"";position:absolute;left:14px;top:37px;bottom:6px;width:2px;border-radius:2px;background:linear-gradient(var(--ring),var(--line))}
+.prose .steps li>:first-child{margin-top:0}
+.prose .steps li>p{margin:.4em 0 0}
+
+/* ---------- 文件树 ---------- */
+.prose .filetree{margin:1.4em 0;padding:12px 18px;overflow-x:auto;border-radius:12px;border:1px solid var(--line);background:var(--code-bg);font-family:var(--font-mono);font-size:13.5px;line-height:1.9}
+.prose .filetree ul{margin:0;padding:0;list-style:none}
+.prose .filetree ul ul{margin-left:7px;padding-left:16px;border-left:1px dashed var(--line)}
+.prose .filetree li{margin:0}
+.prose .ft-entry{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.prose li.dir>.ft-entry>.ico{color:var(--primary-text);fill:var(--primary-soft)}
+.prose li.file>.ft-entry>.ico{color:var(--muted)}
+.prose .ft-name.hl{margin:0 -5px;padding:0 5px;border-radius:6px;background:var(--primary-soft);color:var(--primary-text);font-weight:700}
+.prose .ft-note{margin-left:6px;font-family:var(--font-body);font-size:12.5px;color:var(--muted)}
+
+/* ---------- 链接卡片 / GitHub 仓库卡片 ---------- */
+.prose :is(a.link-card,a.gh-card){display:flex;margin:1.4em 0;border-radius:14px;background:var(--card);color:var(--fg);text-decoration:none;
+  box-shadow:inset 0 0 0 1px var(--line)}
+.prose :is(a.link-card,a.gh-card):hover{box-shadow:inset 0 0 0 1px var(--ring),var(--shadow);translate:0 -2px}
+.prose a.link-card{gap:14px;align-items:center;padding:14px 14px 14px 18px}
+.prose .lc-text{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.prose .lc-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15.5px;font-weight:700;line-height:1.5}
+.prose .lc-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.65;color:var(--muted)}
+.prose .lc-site{display:flex;align-items:center;gap:6px;margin-top:3px;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prose .lc-site .ico{width:14px;height:14px}
+.prose img.lc-icon{width:16px;height:16px;flex:none;border-radius:4px;object-fit:contain}
+.prose img.lc-image{width:clamp(76px,28%,168px);aspect-ratio:1.6;flex:none;border-radius:10px;object-fit:cover;background:var(--code-bg)}
+.prose a.gh-card{flex-direction:column;gap:6px;padding:14px 18px}
+.prose .gh-head{display:flex;align-items:center;gap:8px;min-width:0;font-size:15.5px}
+.prose .gh-head .ico{width:18px;height:18px}
+.prose .gh-repo{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prose .gh-owner{color:var(--muted)}
+.prose .gh-repo b{color:var(--primary-text)}
+.prose .gh-badge{flex:none;padding:0 8px;border-radius:999px;border:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.prose .gh-desc{font-size:13.5px;line-height:1.7;color:var(--muted)}
+.prose .gh-meta{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.prose .gh-meta>span{display:inline-flex;align-items:center;gap:5px}
+.prose .gh-meta .ico{width:14px;height:14px}
+.prose .gh-dot{width:10px;height:10px;border-radius:50%;background:var(--c,var(--muted))}
+
+/* ---------- B 站视频：点之前只是一张封面（不向 B 站发任何请求），点了才换成播放器 ---------- */
+.prose .bili{position:relative;aspect-ratio:16/9;margin:1.5em 0;overflow:hidden;border-radius:14px;background:var(--code-bg);box-shadow:inset 0 0 0 1px var(--line)}
+.prose .bili>iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.prose a.bili-poster{position:absolute;inset:0;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--fg);text-decoration:none;background:none}
+/* 横幅的三种颜色淡淡铺一层（明暗两套 token 各自合适） */
+.prose a.bili-poster::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background:linear-gradient(135deg,var(--hero-1),var(--hero-3) 50%,var(--hero-2))}
+.prose .bili-play{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:var(--btn);color:var(--on-accent);box-shadow:0 8px 24px var(--btn-shadow)}
+.prose .bili-play .ico{width:24px;height:24px;fill:currentColor;translate:2px 0}
+.prose .bili-text{display:flex;flex-direction:column;align-items:center;gap:1px}
+.prose .bili-text b{font-size:15px}
+.prose .bili-text small{font-family:var(--font-mono);font-size:12.5px;color:var(--muted)}
+.prose .bili-mark{position:absolute;right:14px;bottom:10px;width:64px;height:64px;stroke:var(--primary-text);fill:none;stroke-width:1.4;opacity:.12;rotate:-10deg}
+
+/* ---------- 看大图 ---------- */
+.prose img.zoomable{cursor:zoom-in}
+.lightbox{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;color:var(--fg);overflow:hidden;touch-action:pinch-zoom}
+.lightbox[open]{display:grid;place-items:center}
+.lightbox::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2)}
+.lightbox:focus{outline:none}
+.lb-img{display:block;max-width:none;border-radius:12px;box-shadow:0 24px 60px oklch(.2 .03 var(--h) / .35);background:var(--code-bg);cursor:zoom-out;user-select:none;-webkit-user-drag:none}
+.lb-bar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));translate:-50% 0;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);
+  padding:5px 6px;border-radius:999px;background:var(--glass);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:13.5px}
+.lb-cap{min-width:0;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-cap:empty{display:none}
+.lb-count{flex:none;padding:0 6px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lightbox button{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+.lightbox button:hover:not(:disabled){background:var(--hover)}
+.lightbox button:disabled{opacity:.35;cursor:default}
+.lightbox button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lb-prev svg{rotate:90deg}
+.lb-next svg{rotate:-90deg}
+.lightbox .lb-close{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));width:40px;height:40px;background:var(--glass);box-shadow:var(--shadow)}
+.lightbox.single :is(.lb-prev,.lb-next,.lb-count){display:none}
+
+/* ---------- 动效：系统或访客设置了「减少动态效果」时都不动 ---------- */
+@media (prefers-reduced-motion: no-preference){
+  :root:not([data-motion="reduced"]) :is(.prose .fold-icon,.prose a.btn-link){transition:rotate .25s var(--ease),translate .25s var(--ease)}
+  :root:not([data-motion="reduced"]) .prose :is(a.link-card,a.gh-card){transition:box-shadow .25s,translate .25s var(--ease)}
+  :root:not([data-motion="reduced"]) .prose .tab-list>button{transition:opacity .2s,background .2s}
+  :root:not([data-motion="reduced"]) .prose .fold::details-content{transition:block-size .3s var(--ease),content-visibility .3s allow-discrete}
+  :root:not([data-motion="reduced"]) .prose .sidenote{transition:border-color .2s,color .2s}
+  :root:not([data-motion="reduced"]) .prose .footnotes li{transition:background .4s}
+  :root:not([data-motion="reduced"]) .prose .bili-play{transition:scale .25s var(--ease)}
+  :root:not([data-motion="reduced"]) .prose a.bili-poster:hover .bili-play{scale:1.08}
+  :root:not([data-motion="reduced"]) .lightbox[open]::backdrop{animation:lb-fade .3s ease-out}
+}
+.prose .fold::details-content{block-size:0;overflow:clip}
+.prose .fold[open]::details-content{block-size:auto}
+@keyframes lb-fade{from{opacity:0}}
 }

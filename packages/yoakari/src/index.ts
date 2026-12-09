@@ -16,11 +16,15 @@ import { parseEnv } from 'node:util';
 import { z } from 'astro/zod';
 import { configSchema, parseConfig, type YoakariConfig, type YoakariUserConfig } from './config.ts';
 import { bodyFontCss, type FontBuild, fontCssPlugin, monoStylesheets, subsetBodyFont } from './fonts.ts';
+import { codeBlocks } from './markdown/expressive-code.ts';
 import { rehypePostImages } from './markdown/rehype-post-images.ts';
 import { rehypeYoakari } from './markdown/rehype-yoakari.ts';
+import { remarkComponents } from './markdown/remark-components.ts';
+import { remarkRehypeOptions } from './markdown/remark-rehype-options.ts';
 import { remarkYoakari } from './markdown/remark-yoakari.ts';
 import { ogImages } from './og/vite.ts';
 import { devAuthMiddleware } from './studio/dev-auth.ts';
+import { githubRepo, linkMeta } from './utils/remote.ts';
 
 export type { YoakariUserConfig } from './config.ts';
 
@@ -126,28 +130,7 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
         updateConfig({
           // Expressive Code has to come before MDX so that code blocks in .mdx are handled too.
           integrations: [
-            expressiveCode({
-              themes: ['rose-pine-dawn', 'rose-pine-moon'],
-              useDarkModeMediaQuery: false,
-              themeCssSelector: (theme) => (theme.type === 'dark' ? '[data-dark="1"]' : '[data-dark="0"]'),
-              styleOverrides: {
-                borderRadius: '12px',
-                borderColor: 'var(--line)',
-                codeFontFamily: 'var(--font-mono)',
-                codeFontSize: '13.5px',
-                codeLineHeight: '1.75',
-                uiFontFamily: 'var(--font-body)',
-                codeBackground: 'var(--code-bg)',
-                frames: {
-                  editorTabBarBackground: 'var(--card)',
-                  editorActiveTabBackground: 'var(--code-bg)',
-                  editorActiveTabIndicatorTopColor: 'var(--primary)',
-                  terminalTitlebarBackground: 'var(--card)',
-                  terminalBackground: 'var(--code-bg)',
-                  frameBoxShadowCssValue: 'none',
-                },
-              },
-            }),
+            expressiveCode(codeBlocks(config)),
             mdx(),
             sitemap({ filter: (page) => !new URL(page).pathname.endsWith('/studio/') }),
             svelte(),
@@ -155,7 +138,14 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
           // Astro 7 defaults to Sätteri; the extensions below (directives, math) only exist as remark plugins.
           markdown: {
             processor: unified({
-              remarkPlugins: [remarkMath, remarkDirective, remarkYoakari, ...(config.breaks ? [remarkBreaks] : [])],
+              remarkPlugins: [
+                remarkMath,
+                remarkDirective,
+                [remarkComponents, { remote: { linkMeta, githubRepo } }],
+                remarkYoakari,
+                ...(config.breaks ? [remarkBreaks] : []),
+              ],
+              remarkRehype: remarkRehypeOptions,
               rehypePlugins: [rehypeKatex, rehypeYoakari, rehypePostImages],
             }),
           },

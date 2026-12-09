@@ -2,12 +2,13 @@
 // (Astro's ClientRouter swaps the page without reloading this module).
 import { awayTitle, clickPetals, loadingBar, rollNumbers } from './effects.ts';
 import { heroMotion } from './hero.ts';
-import { calendar } from './widgets.ts';
-import { waline } from './waline.ts';
 import { coverMorph } from './morph.ts';
 import { music } from './music.ts';
 import { motionReduced, palette } from './palette.ts';
 import { startPetals } from './petals.ts';
+import { initProse } from './prose.ts';
+import { waline } from './waline.ts';
+import { calendar } from './widgets.ts';
 
 const root = document.documentElement;
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
@@ -124,7 +125,7 @@ document.addEventListener('astro:before-swap', () => {
 document.addEventListener('astro:page-load', () => {
   lastY = sideY = scrollY;
   $('#yk-nav')?.classList.toggle('scrolled', scrollY >= NAV_TOP);
-  cleanups.push(sidebar(), toc(), uptime(), outdated(), mermaid(), palette(), rollNumbers(), heroMotion(), calendar(), lost(), waline());
+  cleanups.push(sidebar(), toc(), uptime(), outdated(), mermaid(), initProse(), palette(), rollNumbers(), heroMotion(), calendar(), lost(), waline());
   onScroll();
   closeDrawer();
 });

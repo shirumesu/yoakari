@@ -1,9 +1,7 @@
-import type { ElementContent } from 'hast';
 import type { Blockquote, Paragraph, PhrasingContent, Root, RootContent, Text } from 'mdast';
 import type { ContainerDirective, LeafDirective, TextDirective } from 'mdast-util-directive';
-// brings in the `data.hName / hProperties / hChildren` fields that remark-rehype understands
-import type {} from 'mdast-util-to-hast';
 import { visit } from 'unist-util-visit';
+import { icon, textOf } from './nodes.ts';
 
 /**
  * Markdown extensions of the theme (runs after remark-directive):
@@ -11,7 +9,8 @@ import { visit } from 'unist-util-visit';
  * - inline: `:spoiler[text]`, `:ruby[漢字]{rt="かんじ"}`, `:mark[text]`
  * - ```mermaid code blocks become `<pre class="mermaid">`, rendered in the browser
  * Directives the theme does not know are turned back into the text they were written as,
- * so prose such as "note:abc" is not swallowed.
+ * so prose such as "note:abc" is not swallowed. The components (remark-components.ts) run before this
+ * and leave no directive nodes behind, except containers, which this leaves alone.
  */
 
 type CalloutKind = 'info' | 'tip' | 'warn';
@@ -26,13 +25,6 @@ const CALLOUTS: Record<string, { kind: CalloutKind; label: string; icon: string 
   danger: { kind: 'warn', label: '危险', icon: 'alert' },
 };
 
-const svgUse = (icon: string, className: string): ElementContent => ({
-  type: 'element',
-  tagName: 'svg',
-  properties: { className: [className], ariaHidden: 'true' },
-  children: [{ type: 'element', tagName: 'use', properties: { href: `#i-${icon}` }, children: [] }],
-});
-
 function makeCallout(name: string, title: string | undefined, children: RootContent[]) {
   const def = CALLOUTS[name];
   const label: Paragraph = {
@@ -41,18 +33,15 @@ function makeCallout(name: string, title: string | undefined, children: RootCont
     data: {
       hName: 'span',
       hProperties: { className: ['callout-label'] },
-      hChildren: [svgUse(def.icon, 'i'), { type: 'text', value: title ?? def.label }],
+      hChildren: [icon(def.icon), { type: 'text', value: title ?? def.label }],
     },
   };
-  const mark: Paragraph = { type: 'paragraph', children: [], data: { hName: 'span', hChildren: [svgUse(def.icon, 'callout-mark')] } };
+  const mark: Paragraph = { type: 'paragraph', children: [], data: { hName: 'span', hChildren: [icon(def.icon, 'callout-mark')] } };
   return {
     data: { hName: 'aside', hProperties: { className: ['callout', def.kind] } },
     children: [label, mark, ...children],
   };
 }
-
-const textOf = (nodes: PhrasingContent[]): string =>
-  nodes.map((n) => ('value' in n ? n.value : 'children' in n ? textOf(n.children as PhrasingContent[]) : '')).join('');
 
 function directiveSource(node: TextDirective | LeafDirective): PhrasingContent[] {
   const colons = node.type === 'textDirective' ? ':' : '::';
