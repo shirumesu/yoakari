@@ -1,14 +1,17 @@
 <script lang="ts">
   // 设置: the theme's options (yoakari.config.json) as a form. Committing rebuilds the site with them.
+  // A signed-in user's first visit (per browser and repository) offers the quick-start wizard.
   import { z } from 'astro/zod';
   import { configSchema } from '../../config.ts';
   import { signedIn } from './account.svelte.ts';
   import { watch } from './deploy.svelte.ts';
-  import { configPath, site } from './env.ts';
+  import { downloadSettings } from './download.ts';
+  import { buildInfo, configPath, repoPath, site, studio } from './env.ts';
   import Field, { type Schema } from './Field.svelte';
   import Ico from './Ico.svelte';
-  import { commitSettings, resetSettings, setSettings, settings, settingsDirty, settingsProblems, settingsText, SettingsConflict } from './settings.svelte.ts';
+  import { commitSettings, resetSettings, setSettings, settings, settingsDirty, settingsProblems, settingsText, SettingsConflict, usedUploads } from './settings.svelte.ts';
   import { fail, toast } from './ui.svelte.ts';
+  import Wizard from './Wizard.svelte';
 
   const root = z.toJSONSchema(configSchema, { io: 'input' }) as Schema;
   // `$schema` only points editors at the schema; not a setting
@@ -17,12 +20,13 @@
   /** Sections of the page; options the list does not name land in 其他, so new ones still show up. */
   const GROUPS: Array<[string, string[]]> = [
     ['站点', ['title', 'subtitle', 'description', 'favicon', 'lang', 'timezone', 'since', 'license']],
-    ['外观', ['hue', 'hero', 'petals', 'webFonts', 'customCss']],
+    ['外观与氛围', ['hue', 'seasons', 'hero', 'petals', 'clickPetals', 'awayTitle', 'listStyle', 'sidebar', 'notice', 'webFonts', 'customCss']],
     ['作者', ['author', 'socials']],
-    ['导航与侧栏', ['nav', 'notice']],
-    ['文章', ['postsPerPage', 'breaks']],
-    ['书签页', ['bookmarks']],
-    ['番组页', ['bangumi']],
+    ['导航', ['nav']],
+    ['文章', ['postsPerPage', 'breaks', 'outdatedAfter', 'code']],
+    ['页面', ['bookmarks', 'bangumi', 'moments', 'projects']],
+    ['互动与统计', ['waline', 'analytics', 'follow']],
+    ['音乐', ['music']],
     ['写作室', ['studio']],
   ];
   const named = new Set(GROUPS.flatMap(([, keys]) => keys));
@@ -34,6 +38,7 @@
     return settingsProblems();
   });
   const dirty = $derived(settingsDirty());
+  const uploads = $derived(usedUploads());
   // the studio itself shows the hue being picked (and goes back when the edit is undone)
   $effect(() => {
     const hue = settings.data?.hue;
@@ -45,6 +50,13 @@
   let conflict = $state('');
   let dialog = $state(false);
 
+  /* the quick-start wizard: offered once per browser and repository, after signing in */
+  const WIZARD_SEEN = `yoakari-studio-wizard:${studio.repo}`;
+  let wizard = $state<'intro' | 'steps' | null>(null);
+  $effect(() => {
+    if (signedIn() && settings.data && !settings.loading && wizard === null && !localStorage.getItem(WIZARD_SEEN)) wizard = 'intro';
+  });
+
   const setKey = (k: string, v: unknown) => {
     const next = { ...settings.data };
     if (v === undefined) delete next[k];
@@ -53,11 +65,11 @@
   };
 
   function download() {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([settingsText()], { type: 'application/json' }));
-    a.download = 'yoakari.config.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    downloadSettings(buildInfo.configFile!, settingsText(), uploads).catch((err) => fail(err, '下载失败'));
+  }
+  function openCommit() {
+    conflict = '';
+    dialog = true;
   }
 
   async function submit(overwrite: boolean) {
@@ -108,12 +120,15 @@
         <div class="st-actions">
           {#if dirty}<span class="st-badge warn">有修改</span>{/if}
           <button type="button" class="st-btn" onclick={() => confirm('放弃对设置的所有修改？') && resetSettings(signedIn()).catch((err) => fail(err, '还原设置失败'))} disabled={!dirty}><Ico name="undo" small />还原</button>
-          <button type="button" class="st-btn" onclick={download}><Ico name="download" small />下载 JSON</button>
-          <button type="button" class="st-btn primary" onclick={() => { conflict = ''; dialog = true; }} disabled={!signedIn() || !dirty || problems.size > 0}
+          <button type="button" class="st-btn" onclick={download} title={uploads.length ? '设置文件和上传的图片打包成 zip，解压到站点目录' : ''}><Ico name="download" small />{uploads.length ? '下载（含图片）' : '下载 JSON'}</button>
+          <button type="button" class="st-btn primary" onclick={openCommit} disabled={!signedIn() || !dirty || problems.size > 0}
             title={signedIn() ? (problems.size ? '先改好标红的设置' : dirty ? '提交到仓库' : '没有修改') : '登录 GitHub 后才能提交；现在可以下载 JSON 替换项目里的文件'}><Ico name="send" small />提交</button>
         </div>
       </header>
 
+      {#if uploads.length && !signedIn()}
+        <p class="st-conflict"><Ico name="info" small />有 {uploads.length} 张上传的图片存在这个浏览器里，登录后才能和设置一起提交。现在下载的话，图片会和设置文件一起打包。</p>
+      {/if}
       {#if settings.stale}
         <p class="st-conflict"><Ico name="alert" small />这些修改是在旧版本的设置上做的，仓库里的设置后来又被改过。提交时会提醒你是否覆盖。</p>
       {/if}
@@ -132,6 +147,9 @@
         </section>
       {/each}
 
+      <footer class="st-set-foot">
+        <button type="button" class="st-btn" onclick={() => (wizard = 'steps')}><svg class="i s flower" aria-hidden="true"><use href="#i-flower" /></svg>重新走一遍快速设置</button>
+      </footer>
 
     </div>
   {/if}
@@ -141,13 +159,16 @@
   <div class="st-modal" role="presentation" onclick={(e) => e.target === e.currentTarget && !committing && (dialog = false)}>
     <form class="st-dialog" onsubmit={(e) => { e.preventDefault(); submit(false); }} aria-label="提交设置">
       <h2>提交站点设置</h2>
-      <ul class="st-changes"><li><span class="add">改</span>{configPath}</li></ul>
+      <ul class="st-changes">
+        <li><span class="add">改</span>{configPath}</li>
+        {#each uploads as [p] (p)}<li><span class="add">加</span>{repoPath(p)}</li>{/each}
+      </ul>
       <label class="fld"><span>提交说明</span><input bind:value={message} placeholder="写作室：更新站点设置" /></label>
       <p class="st-muted">提交后整个站点会重新构建，几分钟后所有页面都用上新设置。</p>
       {#if conflict}
         <div class="st-conflict">
           <p><Ico name="alert" small />{conflict}</p>
-          <p class="st-muted">「仍然覆盖」会用你现在的设置盖掉仓库里的那次修改。</p>
+          <p class="st-muted">「仍然覆盖」会用你现在的设置和图片盖掉仓库里的版本。</p>
           <button type="button" class="st-btn danger" onclick={() => submit(true)} disabled={committing}>仍然覆盖</button>
         </div>
       {/if}
@@ -157,4 +178,9 @@
       </div>
     </form>
   </div>
+{/if}
+
+{#if wizard && settings.data}
+  <Wizard {root} intro={wizard === 'intro'} onseen={() => localStorage.setItem(WIZARD_SEEN, '1')} onclose={() => (wizard = null)}
+    oncommit={() => { wizard = null; openCommit(); }} ondownload={download} />
 {/if}

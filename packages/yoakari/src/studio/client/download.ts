@@ -1,4 +1,5 @@
-// Downloading a post: the Markdown file, or a zip with its folder when it has images.
+// Downloads: a document (the Markdown file, or a zip with its folder when it has pictures), and the settings
+// (the JSON file, or a zip with the images picked for it, which the options point to).
 import { zipSync } from 'fflate';
 import type { Doc } from './docs.svelte.ts';
 import { blobBytes } from './github.ts';
@@ -25,4 +26,12 @@ export async function downloadDoc(doc: Doc) {
     files[`${name}/${a.name}`] = a.blob ? new Uint8Array(await a.blob.arrayBuffer()) : await blobBytes(a.oid!);
   }
   save(new Blob([zipSync(files) as BlobPart], { type: 'application/zip' }), `${name}.zip`);
+}
+
+/** `uploads` are paths in the site folder (src/assets/a.webp): the zip unpacks over the site folder. */
+export async function downloadSettings(fileName: string, text: string, uploads: Array<[path: string, file: Blob]>) {
+  if (!uploads.length) return save(new Blob([text], { type: 'application/json' }), fileName);
+  const files: Record<string, Uint8Array> = { [fileName]: new TextEncoder().encode(text) };
+  for (const [path, file] of uploads) files[path] = new Uint8Array(await file.arrayBuffer());
+  save(new Blob([zipSync(files) as BlobPart], { type: 'application/zip' }), 'yoakari-settings.zip');
 }

@@ -4,17 +4,19 @@
   import type { Doc } from './docs.svelte.ts';
   import { split, tryRead } from './frontmatter.ts';
   import Ico from './Ico.svelte';
-  import { changeList, Conflict, postUrl, problems, publishDoc, titleOf } from './publish.ts';
+  import { docUrl, KINDS, titleOf } from './kinds.ts';
+  import { changeList, Conflict, problems, publishDoc } from './publish.ts';
   import { fail, toast, ui } from './ui.svelte.ts';
 
   interface Props { doc: Doc }
   let { doc }: Props = $props();
 
+  // pages have no drafts
   const draft = $derived(tryRead(split(doc.text).fm).fields?.draft === true);
-  const verb = $derived(doc.path ? '更新' : draft ? '新建草稿' : '发布');
+  const verb = $derived(doc.path ? '更新' : draft ? '新建草稿' : doc.kind === 'pages' ? '新建' : '发布');
   let message = $state('');
   $effect.pre(() => {
-    if (!message) message = `写作室：${verb}《${titleOf(doc)}》`;
+    if (!message) message = `写作室：${verb}${doc.kind === 'posts' ? '' : KINDS[doc.kind].label}《${titleOf(doc)}》`;
   });
   const changes = $derived(changeList(doc));
   const issues = $derived(problems(doc));
@@ -27,7 +29,7 @@
     busy = true;
     conflict = '';
     try {
-      const url = postUrl(doc);
+      const url = docUrl(doc);
       const res = await publishDoc(doc, message, overwrite);
       ui.publish = false;
       watch(res.oid, res.url, draft ? null : url);
@@ -52,7 +54,7 @@
       {#each changes.remove as p (p)}<li><span class="del">删</span>{short(p)}</li>{/each}
     </ul>
     <label class="fld"><span>提交说明</span><textarea rows="2" bind:value={message}></textarea></label>
-    {#if draft}<p class="st-muted">这是草稿：会存进仓库，但不会出现在博客上。</p>{/if}
+    {#if draft}<p class="st-muted">这是草稿：会存进仓库，但不会出现在{doc.kind === 'moments' ? '动态页' : '博客'}上。</p>{/if}
     {#if conflict}
       <div class="st-conflict">
         <p><Ico name="alert" small />{conflict}</p>

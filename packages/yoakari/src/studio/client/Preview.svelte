@@ -1,10 +1,12 @@
 <script lang="ts">
-  // The preview pane: the post rendered with the site's Markdown plugins and its prose styles,
-  // headed like the post page (title, date, category, tags), kept level with the editor.
+  // The preview pane: the document rendered with the site's Markdown plugins and its prose styles, headed
+  // like its page (a post's title, date, category, tags; a page's chip and title; a moment's date, with its
+  // pictures in a grid under the text), kept level with the editor.
   import { assetUrl, assetVersion, type Doc } from './docs.svelte.ts';
   import { site } from './env.ts';
   import { split, tryRead } from './frontmatter.ts';
   import Ico from './Ico.svelte';
+  import { isExternal } from './names.ts';
   // the Markdown pipeline (unified, KaTeX, Shiki…) is the heaviest part of the studio: loaded with the first preview
   let pipeline: Promise<typeof import('./preview.ts')> | undefined;
   import { fail } from './ui.svelte.ts';
@@ -20,17 +22,20 @@
   const parts = $derived(split(doc.text));
   const fields = $derived(tryRead(parts.fm).fields ?? {});
   const title = $derived(typeof fields.title === 'string' ? fields.title : '');
-  const date = $derived.by(() => {
-    const d = fields.published ? new Date(String(fields.published)) : null;
-    return d && !Number.isNaN(d.getTime()) ? new Intl.DateTimeFormat('sv-SE', { timeZone: site.timezone }).format(d) : '';
-  });
+  const day = (v: unknown, time = false) => {
+    const d = v ? new Date(String(v)) : null;
+    return d && !Number.isNaN(d.getTime()) ? new Intl.DateTimeFormat('sv-SE', { timeZone: site.timezone, dateStyle: 'short', ...(time ? { timeStyle: 'short' } : {}) }).format(d) : '';
+  };
+  const date = $derived(day(fields.published, doc.kind === 'moments'));
+  const updated = $derived(day(fields.updated));
   const tags = $derived(Array.isArray(fields.tags) ? fields.tags.map(String) : []);
-  const cover = $derived.by(() => {
+  /** A picture of the document: a file next to it, or a URL / site path as written. */
+  const imageUrl = (src: string) => {
     assetVersion.n;
-    const img = typeof fields.image === 'string' ? fields.image : '';
-    if (!img) return '';
-    return /^([a-z][\w+.-]*:|\/)/i.test(img) ? img : assetUrl(doc, img.replace(/^\.\//, ''), (err) => fail(err, '读取封面失败')) ?? '';
-  });
+    return isExternal(src) ? src : assetUrl(doc, src.replace(/^\.\//, ''), (err) => fail(err, `读取图片 ${src} 失败`)) ?? '';
+  };
+  const cover = $derived(doc.kind === 'posts' && typeof fields.image === 'string' && fields.image ? imageUrl(fields.image) : '');
+  const grid = $derived(doc.kind === 'moments' && Array.isArray(fields.images) ? fields.images.map((v) => imageUrl(String(v))) : []);
 
   // re-render shortly after typing stops (and when a committed image has finished downloading)
   $effect(() => {
@@ -89,18 +94,34 @@
 </script>
 
 <div class="st-preview" bind:this={scroller}>
-  <article class="st-paper">
+  <article class={['st-paper', doc.kind === 'moments' && 'moment']}>
     {#if cover}<div class="st-cover" style={`background-image:url(${JSON.stringify(cover)})`}></div>{/if}
     <header class="st-post-head">
-      {#if typeof fields.category === 'string' && fields.category}<span class="chip">{fields.category}</span>{/if}
-      <h1>{title || '（还没有标题）'}</h1>
-      <div class="meta">
-        {#if date}<span><Ico name="calendar" small />{date}</span>{/if}
-        {#if fields.draft === true}<span class="st-badge">草稿</span>{/if}
-        {#each tags as t (t)}<span><Ico name="tag" small />{t}</span>{/each}
-      </div>
+      {#if doc.kind === 'moments'}
+        <div class="meta">
+          {#if date}<span><Ico name="clock" small />{date}</span>{/if}
+          {#if fields.pinned === true}<span class="st-badge">置顶</span>{/if}
+          {#if fields.draft === true}<span class="st-badge">草稿</span>{/if}
+        </div>
+      {:else}
+        {@const chip = doc.kind === 'pages' ? fields.chip : fields.category}
+        {#if typeof chip === 'string' && chip}<span class="chip">{chip}</span>{/if}
+        <h1>{title || '（还没有标题）'}</h1>
+        <div class="meta">
+          {#if doc.kind === 'posts' && date}<span><Ico name="calendar" small />{date}</span>{/if}
+          {#if updated}<span><Ico name="history" small />更新于 {updated}</span>{/if}
+          {#if fields.draft === true}<span class="st-badge">草稿</span>{/if}
+          {#if typeof fields.series === 'string' && fields.series}<span><Ico name="layers" small />{fields.series}</span>{/if}
+          {#each tags as t (t)}<span><Ico name="tag" small />{t}</span>{/each}
+        </div>
+      {/if}
     </header>
     {#if error}<p class="st-err">预览出错：{error}</p>{/if}
     <div class="prose" lang={typeof fields.lang === 'string' ? fields.lang : undefined} bind:this={paper}>{@html html}</div>
+    {#if grid.length}
+      <div class={['st-moment-grid', grid.length === 1 && 'one']}>
+        {#each grid as u, i (i)}<span style={u ? `background-image:url(${JSON.stringify(u)})` : ''}></span>{/each}
+      </div>
+    {/if}
   </article>
 </div>

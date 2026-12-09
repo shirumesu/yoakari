@@ -1,6 +1,7 @@
-// Page-wide UI state: messages, open panels, the post list from the repository.
+// Page-wide UI state: messages, open panels, the documents in the repository.
 import { isSignInLost } from './account.svelte.ts';
-import { listPosts, type RepoPost } from './github.ts';
+import { listDocs, type RepoDoc } from './github.ts';
+import { type Kind, shownKinds } from './kinds.ts';
 
 export interface Toast {
   id: number;
@@ -9,13 +10,16 @@ export interface Toast {
 }
 
 export const ui = $state({
-  tab: (location.hash === '#settings' ? 'settings' : 'posts') as 'posts' | 'settings',
+  tab: (location.hash === '#settings' ? 'settings' : 'write') as 'write' | 'settings',
+  /** which documents the list shows */
+  kind: 'posts' as Kind,
   /** what the writing area shows */
   view: 'split' as 'edit' | 'split' | 'preview',
   props: false,
   publish: false,
-  newPost: false,
-  /** a .md file picked with 导入, handed to the new-post dialog */
+  /** the dialog for a new post or page (moments start without one) */
+  newDoc: false,
+  /** a .md file picked with 导入, handed to the new-document dialog */
   importing: null as File | null,
   toasts: [] as Toast[],
 });
@@ -41,7 +45,7 @@ export function fail(err: unknown, what?: string) {
 }
 
 export const repo = $state({
-  posts: [] as RepoPost[],
+  docs: [] as RepoDoc[],
   status: 'idle' as 'idle' | 'loading' | 'ready' | 'error',
   error: '',
 });
@@ -49,7 +53,7 @@ export const repo = $state({
 let reading: Promise<void> | undefined;
 let commits = 0;
 
-/** Reads the post list from the repository (one read at a time; callers report the error). */
+/** Reads the documents of every kind from the repository (one read at a time; callers report the error). */
 export function loadRepo(): Promise<void> {
   reading ??= readRepo().finally(() => {
     reading = undefined;
@@ -62,9 +66,9 @@ async function readRepo() {
   try {
     for (;;) {
       const before = commits;
-      const posts = await listPosts();
+      const lists = await Promise.all(shownKinds.map(listDocs));
       if (before === commits) {
-        repo.posts = posts;
+        repo.docs = lists.flat();
         break;
       }
       // this tab committed while the list was on its way, so the list may predate the commit: read again
@@ -78,10 +82,10 @@ async function readRepo() {
   }
 }
 
-/** A commit from this tab changed the posts: update the list in place (and make a list read under way read again). */
-export function afterCommit(update: (posts: RepoPost[]) => RepoPost[]) {
+/** A commit from this tab changed the documents: update the list in place (and make a list read under way read again). */
+export function afterCommit(update: (docs: RepoDoc[]) => RepoDoc[]) {
   commits++;
-  repo.posts = update(repo.posts);
+  repo.docs = update(repo.docs);
 }
 
-export const repoPost = (path: string | null) => (path ? repo.posts.find((p) => p.path === path) : undefined);
+export const repoDoc = (path: string | null) => (path ? repo.docs.find((p) => p.path === path) : undefined);

@@ -1,10 +1,13 @@
-// The posts being written. A document is a whole Markdown file (frontmatter + body) plus the images in
-// its folder. Anything not yet committed is kept in IndexedDB, so a closed tab or a lost sign-in loses nothing.
-import { blobBytes, type RepoPost } from './github.ts';
-import { idbDel, idbEntries, idbSet } from './idb.ts';
+// The documents being written (posts, moments, pages). A document is a whole Markdown file (frontmatter +
+// body) plus the pictures in its folder. Anything not yet committed is kept in IndexedDB, so a closed tab or a
+// lost sign-in loses nothing.
+import { site } from './env.ts';
 import { isoInZone, join, split, write } from './frontmatter.ts';
-import { postsDir, site } from './env.ts';
-import { fail } from './ui.svelte.ts';
+import { blobBytes, type RepoDoc } from './github.ts';
+import { idbDel, idbEntries, idbSet } from './idb.ts';
+import { frontmatterFor, type Kind, KINDS, shownKinds } from './kinds.ts';
+import { uniqueFileName } from './names.ts';
+import { fail, repo, ui } from './ui.svelte.ts';
 
 export interface Asset {
   name: string;
@@ -16,15 +19,16 @@ export interface Asset {
 }
 
 export interface Doc {
-  /** `repo:<path>` for posts in the repository, `local:<id>` for posts that were never committed. */
+  kind: Kind;
+  /** `repo:<path>` for documents in the repository, `local:<id>` for ones that were never committed. */
   key: string;
-  /** Repository path of the Markdown file; null until the post is first committed. */
+  /** Repository path of the Markdown file; null until the document is first committed. */
   path: string | null;
-  /** Folder name under the posts folder (`slug/index.md`), or the file name without extension (`slug.md`). */
+  /** Folder name under the kind's folder (`slug/index.md`), or the file name without extension (`slug.md`). */
   slug: string;
-  /** `slug/index.md` posts keep images next to them; `slug.md` posts cannot take new images. */
+  /** `slug/index.md` documents keep pictures next to them; `slug.md` ones (all pages) cannot take new pictures. */
   folder: boolean;
-  /** Blob id and text of the file when editing started (null for posts not in the repository). */
+  /** Blob id and text of the file when editing started (null for documents not in the repository). */
   baseOid: string | null;
   baseText: string | null;
   text: string;
@@ -44,9 +48,13 @@ export const isDirty = (d: Doc) => d.text !== d.baseText || d.assets.some((a) =>
 const LAST_KEY = 'yoakari-studio-current';
 
 export async function loadDocs() {
-  for (const [, doc] of await idbEntries<Doc>('doc:')) docs.all[doc.key] = doc;
+  // drafts saved before the studio wrote moments and pages are posts
+  for (const [, doc] of await idbEntries<Omit<Doc, 'kind'> & { kind?: Kind }>('doc:')) docs.all[doc.key] = { ...doc, kind: doc.kind ?? 'posts' };
   const last = localStorage.getItem(LAST_KEY);
-  if (last && docs.all[last]) docs.current = last;
+  if (last && docs.all[last]) {
+    docs.current = last;
+    if (shownKinds.includes(docs.all[last].kind)) ui.kind = docs.all[last].kind;
+  }
 }
 
 export function select(key: string | null) {
@@ -100,12 +108,13 @@ export function setField(doc: Doc, key: string, value: unknown) {
 }
 
 /* ---------- opening and creating ---------- */
-export function fromRepo(post: RepoPost): Doc {
+export function fromRepo(post: RepoDoc): Doc {
   return {
+    kind: post.kind,
     key: `repo:${post.path}`,
     path: post.path,
     slug: post.slug,
-    folder: post.dir !== postsDir,
+    folder: post.dir !== KINDS[post.kind].dir,
     baseOid: post.oid,
     baseText: post.text,
     text: post.text,
@@ -114,48 +123,48 @@ export function fromRepo(post: RepoPost): Doc {
   };
 }
 
-/** Opens a post from the repository, or the local copy of it with unsubmitted changes. */
-export function openRepo(post: RepoPost) {
+/** Opens a document from the repository, or the local copy of it with unsubmitted changes. */
+export function openRepo(post: RepoDoc) {
   const key = `repo:${post.path}`;
   const open = docs.all[key];
-  // a post without changes follows the repository (the list may be newer than when it was first opened)
+  // a document without changes follows the repository (the list may be newer than when it was first opened)
   if (!open || (!isDirty(open) && !sameAsRepo(open, post))) docs.all[key] = fromRepo(post);
   select(key);
 }
 
-const sameAsRepo = (doc: Doc, post: RepoPost) =>
+const sameAsRepo = (doc: Doc, post: RepoDoc) =>
   doc.baseOid === post.oid && doc.assets.length === post.assets.length && post.assets.every((a) => doc.assets.some((x) => x.name === a.name && x.oid === a.oid));
 
-/** Throws away the studio's changes to a post and loads it as `post` (read fresh from the repository). */
-export function reload(doc: Doc, post: RepoPost) {
+/** Throws away the studio's changes to a document and loads it as `post` (read fresh from the repository). */
+export function reload(doc: Doc, post: RepoDoc) {
   clearTimeout(timers.get(doc.key));
   timers.delete(doc.key);
   docs.all[doc.key] = fromRepo(post);
   idbDel(`doc:${doc.key}`).catch((err) => fail(err, `没能从浏览器里删掉「${doc.slug}」的旧草稿`));
 }
 
-export function template(title: string) {
-  const fm = [
-    `title: ${JSON.stringify(title)}`,
-    `published: ${isoInZone(new Date(), site.timezone)}`,
-    'description: ""',
-    'image: ""',
-    'tags: []',
-    'category: ""',
-    'draft: true',
-  ].join('\n');
-  return join(fm, '\n');
-}
+/** Frontmatter of a new document, published now. */
+export const newFrontmatter = (kind: Kind, title: string) => frontmatterFor(kind, title, isoInZone(new Date(), site.timezone));
 
-export function create(slug: string, text: string): Doc {
-  const doc: Doc = { key: `local:${crypto.randomUUID()}`, path: null, slug, folder: true, baseOid: null, baseText: null, text, assets: [], updatedAt: Date.now() };
+export function create(kind: Kind, slug: string, text: string): Doc {
+  const doc: Doc = { kind, key: `local:${crypto.randomUUID()}`, path: null, slug, folder: KINDS[kind].folders, baseOid: null, baseText: null, text, assets: [], updatedAt: Date.now() };
   docs.all[doc.key] = doc;
   persist(doc);
   select(doc.key);
   return doc;
 }
 
-/** Drops a document: a never-committed post is gone, a repository post goes back to its committed state. */
+/** A moment needs no name or title: it starts right away, its folder named after the minute (2026-04-10-1612). */
+export function createMoment(): Doc {
+  const published = isoInZone(new Date(), site.timezone);
+  const minute = `${published.slice(0, 10)}-${published.slice(11, 13)}${published.slice(14, 16)}`;
+  const taken = new Set([...repo.docs, ...Object.values(docs.all)].filter((d) => d.kind === 'moments').map((d) => d.slug));
+  let slug = minute;
+  for (let i = 2; taken.has(slug); i++) slug = `${minute}-${i}`;
+  return create('moments', slug, join(frontmatterFor('moments', '', published), '\n'));
+}
+
+/** Drops a document: a never-committed one is gone, a repository one goes back to its committed state. */
 export function discard(doc: Doc) {
   clearTimeout(timers.get(doc.key));
   timers.delete(doc.key);
@@ -165,19 +174,13 @@ export function discard(doc: Doc) {
 }
 
 /* ---------- images ---------- */
-export function uniqueName(doc: Doc, wanted: string) {
-  const clean = wanted.normalize('NFC').replace(/[\\/:*?"<>|#%\s]+/g, '-').replace(/^-+|-+$/g, '') || 'image';
-  const dot = clean.lastIndexOf('.');
-  const [stem, ext] = dot > 0 ? [clean.slice(0, dot), clean.slice(dot)] : [clean, ''];
-  const taken = new Set(doc.assets.filter((a) => a.state !== 'deleted').map((a) => a.name));
-  let name = clean;
-  for (let i = 2; taken.has(name); i++) name = `${stem}-${i}${ext}`;
-  return name;
-}
-
 export function addAsset(doc: Doc, blob: Blob, wanted: string): string {
-  if (!doc.folder) throw new Error('这篇文章是单个 .md 文件，没有自己的文件夹放图片；改成 文章名/index.md 的形式后再加图片');
-  const name = uniqueName(doc, wanted);
+  if (!doc.folder) {
+    throw new Error(doc.kind === 'pages'
+      ? '页面是单个 .md 文件，没有自己的文件夹放图片；图片可以放进 public/，再用 /图片名 引用'
+      : '这篇文章是单个 .md 文件，没有自己的文件夹放图片；改成 文章名/index.md 的形式后再加图片');
+  }
+  const name = uniqueFileName(wanted, new Set(doc.assets.filter((a) => a.state !== 'deleted').map((a) => a.name)));
   const old = doc.assets.find((a) => a.name === name && a.state === 'deleted');
   if (old) Object.assign(old, { state: 'added', blob, size: blob.size });
   else doc.assets.push({ name, state: 'added', size: blob.size, blob });

@@ -1,7 +1,8 @@
 // The studio's calls to GitHub, made from the browser with the signed-in user's token.
-// Reads go through GraphQL (a whole posts folder with file texts in one request); a save is one commit
+// Reads go through GraphQL (a whole content folder with file texts in one request); a save is one commit
 // made with createCommitOnBranch (several files added and deleted at once, signed by GitHub).
-import { owner, postsDir, repoName, studio } from './env.ts';
+import { owner, repoName, studio } from './env.ts';
+import { type Kind, KINDS } from './kinds.ts';
 import { saveAuth, SignInNeeded, token } from './token.ts';
 
 const API = 'https://api.github.com';
@@ -76,15 +77,17 @@ export interface RepoFile {
   oid: string;
   size: number;
 }
-export interface RepoPost {
+export interface RepoDoc {
+  kind: Kind;
   /** Repository path of the Markdown file. */
   path: string;
-  /** Folder the post's images live in (the post's own folder for `slug/index.md`, the posts folder for `slug.md`). */
+  /** Folder the document's pictures live in (its own folder for `name/index.md`, the kind's folder for `name.md`). */
   dir: string;
+  /** Folder name for `name/index.md`, file name without extension for `name.md`. */
   slug: string;
   oid: string;
   text: string;
-  /** Other files in the post's folder (images). Empty for `slug.md` posts. */
+  /** Other files in the document's folder (pictures). Empty for `name.md` files. */
   assets: RepoFile[];
 }
 
@@ -95,7 +98,7 @@ type TreeEntry = {
   object: { text?: string | null; isTruncated?: boolean; byteSize?: number; entries?: TreeEntry[] } | null;
 };
 
-const POSTS_QUERY = `query($owner: String!, $name: String!, $expr: String!) {
+const FOLDER_QUERY = `query($owner: String!, $name: String!, $expr: String!) {
   repository(owner: $owner, name: $name) {
     object(expression: $expr) {
       ... on Tree { entries { name type oid object {
@@ -116,30 +119,34 @@ async function fullText(path: string, oid: string, object: TreeEntry['object']):
   return new TextDecoder('utf-8', { fatal: true }).decode(await blobBytes(oid));
 }
 
-/** Every post in the posts folder: `slug/index.md(x)` and `slug.md(x)`. */
-export async function listPosts(): Promise<RepoPost[]> {
-  const data = await gql<{ repository: { object: { entries: TreeEntry[] } | null } }>(POSTS_QUERY, { expr: `${studio.branch}:${postsDir}` });
-  // no folder yet = no posts yet
-  const entries = data.repository.object ? data.repository.object.entries : [];
-  const posts: Array<Promise<RepoPost>> = [];
-  for (const e of entries) {
-    if (e.type === 'blob' && /\.mdx?$/.test(e.name)) {
-      const path = `${postsDir}/${e.name}`;
-      posts.push(fullText(path, e.oid, e.object).then((text) => ({ path, dir: postsDir, slug: e.name.replace(/\.mdx?$/, ''), oid: e.oid, text, assets: [] })));
+/**
+ * The documents of a kind: `name.md` files in its folder and, for kinds with folders, `name/index.md` with the
+ * files next to it.
+ */
+export async function listDocs(kind: Kind): Promise<RepoDoc[]> {
+  const { dir, files, folders } = KINDS[kind];
+  const data = await gql<{ repository: { object: { entries: TreeEntry[] } | null } }>(FOLDER_QUERY, { expr: `${studio.branch}:${dir}` });
+  // a folder nobody has written to yet (no moments so far): nothing in it
+  if (data.repository.object === null) return [];
+  const docs: Array<Promise<RepoDoc>> = [];
+  for (const e of data.repository.object.entries) {
+    if (e.type === 'blob' && files.test(e.name)) {
+      const path = `${dir}/${e.name}`;
+      docs.push(fullText(path, e.oid, e.object).then((text) => ({ kind, path, dir, slug: e.name.replace(files, ''), oid: e.oid, text, assets: [] })));
     }
-    if (e.type === 'tree') {
-      const files = e.object!.entries!;
-      const index = files.find((f) => f.type === 'blob' && /^index\.mdx?$/.test(f.name));
+    if (folders && e.type === 'tree') {
+      const inside = e.object!.entries!;
+      const index = inside.find((f) => f.type === 'blob' && /^index\.[^.]+$/.test(f.name) && files.test(f.name));
       if (!index) continue;
-      const dir = `${postsDir}/${e.name}`;
-      const path = `${dir}/${index.name}`;
-      const assets = files
+      const own = `${dir}/${e.name}`;
+      const path = `${own}/${index.name}`;
+      const assets = inside
         .filter((f) => f !== index && f.type === 'blob')
-        .map((f) => ({ name: f.name, path: `${dir}/${f.name}`, oid: f.oid, size: f.object!.byteSize! }));
-      posts.push(fullText(path, index.oid, index.object).then((text) => ({ path, dir, slug: e.name, oid: index.oid, text, assets })));
+        .map((f) => ({ name: f.name, path: `${own}/${f.name}`, oid: f.oid, size: f.object!.byteSize! }));
+      docs.push(fullText(path, index.oid, index.object).then((text) => ({ kind, path, dir: own, slug: e.name, oid: index.oid, text, assets })));
     }
   }
-  return Promise.all(posts);
+  return Promise.all(docs);
 }
 
 /** A text file in the repository, or null when it does not exist. */
