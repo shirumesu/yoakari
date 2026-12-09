@@ -21,6 +21,35 @@ export const postsSchema = ({ image }: SchemaContext) =>
     category: z.preprocess(blankToUndefined, z.string().optional()),
     pinned: z.boolean().default(false),
     lang: z.preprocess(blankToUndefined, z.string().optional()),
+    /** Posts with the same `series` are read in order of `published`: each links to the others. */
+    series: z.preprocess(blankToUndefined, z.string().optional()),
+    /** The content can go out of date: after `outdatedAfter` days without an update the post says so at its top. */
+    timely: z.boolean().default(false),
+    /** Comments at the end of the post (when the site has Waline). */
+    comments: z.boolean().default(true),
   });
 
 export type PostData = z.output<ReturnType<typeof postsSchema>>;
+
+/** A short note on the moments page (`src/content/moments/*.md`): the Markdown body is the note. */
+export const momentsSchema = ({ image }: SchemaContext) =>
+  z.object({
+    published: z.coerce.date(),
+    pinned: z.boolean().default(false),
+    draft: z.boolean().default(false),
+    /** Pictures shown as a grid under the note: files next to it (`./a.webp`) or URLs. */
+    images: z.array(z.union([image(), z.url()])).default([]),
+  });
+
+export type MomentData = z.output<ReturnType<typeof momentsSchema>>;
+
+/** A page of its own (`src/content/pages/now.md` becomes `/now/`), such as about, now or uses. */
+export const pagesSchema = z.object({
+  title: z.string(),
+  /** Small label above the title in the hero. */
+  chip: z.preprocess(blankToUndefined, z.string().optional()),
+  description: z.string().default(''),
+  updated: z.coerce.date().optional(),
+});
+
+export type PageData = z.output<typeof pagesSchema>;
