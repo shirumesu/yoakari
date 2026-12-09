@@ -71,9 +71,16 @@
 
 <label class="fld">
   <span>系列</span>
-  <input value={str(f.series)} oninput={(e) => set('series', e.currentTarget.value || undefined)} list="st-series" placeholder="同一系列的文章按发布时间串起来" />
+  <input value={str(f.series)} oninput={(e) => set('series', e.currentTarget.value || undefined)} list="st-series" placeholder="同一系列的文章互相链接" />
   <datalist id="st-series">{#each allSeries as s (s)}<option value={s}></option>{/each}</datalist>
 </label>
+{#if f.series}
+  <label class="fld">
+    <span>系列内顺序</span>
+    <input type="number" step="1" value={typeof f.seriesOrder === 'number' ? f.seriesOrder : ''} placeholder="不填就按发布时间排在有序号的后面"
+      oninput={(e) => set('seriesOrder', e.currentTarget.value === '' ? undefined : Number(e.currentTarget.value))} />
+  </label>
+{/if}
 
 <div class="fld">
   <span>标签</span>

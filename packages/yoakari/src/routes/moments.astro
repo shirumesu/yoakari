@@ -28,7 +28,7 @@ const { author } = config;
     </div>
   )}
   <section class="moments" id="yk-m-mine" role={config.waline ? 'tabpanel' : undefined}>
-    {moments.length === 0 && <p class="card empty-note">还没有动态。在写作室里写下第一条吧。</p>}
+    {moments.length === 0 && <p class="card empty-note">还没有动态。</p>}
     {moments.map(({ m, Content }) => (
       <article class="card moment" id={`m-${m.id}`}>
         <header>

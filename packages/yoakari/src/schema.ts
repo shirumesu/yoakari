@@ -21,8 +21,10 @@ export const postsSchema = ({ image }: SchemaContext) =>
     category: z.preprocess(blankToUndefined, z.string().optional()),
     pinned: z.boolean().default(false),
     lang: z.preprocess(blankToUndefined, z.string().optional()),
-    /** Posts with the same `series` are read in order of `published`: each links to the others. */
+    /** Posts with the same `series` link to one another, read in order of `seriesOrder`, then of `published`. */
     series: z.preprocess(blankToUndefined, z.string().optional()),
+    /** Place in the series (smaller first); posts without one follow those with one. */
+    seriesOrder: z.number().optional(),
     /** The content can go out of date: after `outdatedAfter` days without an update the post says so at its top. */
     timely: z.boolean().default(false),
     /** Comments at the end of the post (when the site has Waline). Off by default: the site's conversation

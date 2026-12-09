@@ -83,7 +83,9 @@ export const seriesUrl = (series: string) => url(`/series/${encodeURIComponent(s
 
 /** Posts of a series in reading order (oldest first). */
 export const seriesPosts = (posts: Post[], series: string) =>
-  posts.filter((p) => p.data.series === series).sort((a, b) => a.data.published.getTime() - b.data.published.getTime());
+  posts
+    .filter((p) => p.data.series === series)
+    .sort((a, b) => (a.data.seriesOrder ?? Infinity) - (b.data.seriesOrder ?? Infinity) || a.data.published.getTime() - b.data.published.getTime());
 
 /**
  * Up to `n` other posts on the same subjects: two points per shared tag, one for the same category; posts of
