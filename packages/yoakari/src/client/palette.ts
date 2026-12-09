@@ -42,6 +42,21 @@ function store(key: string, value: string | null) {
   }
 }
 
+let fading: ViewTransition | undefined;
+/** Makes `change` (a new colour, mode or list style) one cross-fade of the whole page. `data-vt="prefs"` takes
+ *  away the names the navbar and banner carry for the morph between pages (theme.css): with them, the banner
+ *  would be lifted out above the page, unclipped, over its own title and the palette. */
+function crossfade(change: () => void) {
+  if (!document.startViewTransition || motionReduced()) return change();
+  root.dataset.vt = 'prefs';
+  const vt = document.startViewTransition(change);
+  fading = vt;
+  // a quicker second change skips this one: the names stay off until the last one ends
+  vt.finished.finally(() => {
+    if (fading === vt) delete root.dataset.vt;
+  });
+}
+
 function save(next: Prefs, { animate = false, theme = false } = {}) {
   const write = () => {
     store(PREFS_KEY, Object.keys(next).length ? JSON.stringify(next) : null);
@@ -49,19 +64,17 @@ function save(next: Prefs, { animate = false, theme = false } = {}) {
     document.dispatchEvent(new CustomEvent('yoakari:prefs'));
     if (theme) document.dispatchEvent(new CustomEvent('yoakari:theme'));
   };
-  if (animate && document.startViewTransition && !motionReduced()) document.startViewTransition(write);
+  if (animate) crossfade(write);
   else write();
 }
 
 function setMode(mode: string) {
-  const change = () => {
+  crossfade(() => {
     store(THEME_KEY, mode === 'auto' ? null : mode);
     window.yoakariPrefs.apply();
     document.dispatchEvent(new CustomEvent('yoakari:prefs'));
     document.dispatchEvent(new CustomEvent('yoakari:theme'));
-  };
-  if (document.startViewTransition && !motionReduced()) document.startViewTransition(change);
-  else change();
+  });
 }
 
 function set<K extends keyof Prefs>(key: K, value: Prefs[K] | undefined, opts?: { animate?: boolean; theme?: boolean }) {

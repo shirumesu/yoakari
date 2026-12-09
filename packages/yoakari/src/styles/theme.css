@@ -342,6 +342,9 @@ kbd{font-family:var(--font-mono);font-size:11px;padding:1px 6px;border:1px solid
 .hero-plate{view-transition-name:hero-plate}
 ::view-transition-group(site-nav){z-index:3}
 ::view-transition-group(hero-plate){z-index:2;animation-duration:.62s;animation-timing-function:var(--ease-expo)}
+/* 调色板的切换（明暗、主题色、列表样式）是整页一起淡入淡出：上面这些名字只给换页用，留着的话横幅会被单独提到整页上面，
+   不受横幅区域裁切，盖住标题和调色板（client/palette.ts crossfade） */
+:root[data-vt="prefs"] *{view-transition-name:none!important}
 
 @media (max-width:960px){
   .shell,:root[data-view="post"] .shell{grid-template-columns:minmax(0,1fr)}
