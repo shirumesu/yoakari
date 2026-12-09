@@ -28,7 +28,8 @@ export const rehypePostImages: Plugin<[], Root> = () => {
         // getImage() options for Astro's next step, not HTML attributes (hast types `widths` as the SVG one)
         const options: Record<string, unknown> = img.properties;
         options.widths = WIDTHS;
-        options.sizes = SIZES;
+        // images of a gallery (rehype-yoakari.ts) come with the size of its columns
+        options.sizes ??= SIZES;
         const src = decodeURI(img.properties.src as string);
         // aliases such as `@/assets/x.png` would need Vite's resolver; those only get the srcset
         if (!src.startsWith('./') && !src.startsWith('../')) return;

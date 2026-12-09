@@ -18,8 +18,11 @@ import { configSchema, parseConfig, type YoakariConfig, type YoakariUserConfig }
 import { bodyFontCss, type FontBuild, fontCssPlugin, monoStylesheets, subsetBodyFont } from './fonts.ts';
 import { rehypePostImages } from './markdown/rehype-post-images.ts';
 import { rehypeYoakari } from './markdown/rehype-yoakari.ts';
+import { remarkComponents } from './markdown/remark-components.ts';
+import { remarkRehypeOptions } from './markdown/remark-rehype-options.ts';
 import { remarkYoakari } from './markdown/remark-yoakari.ts';
 import { devAuthMiddleware } from './studio/dev-auth.ts';
+import { githubRepo, linkMeta } from './utils/remote.ts';
 
 export type { YoakariUserConfig } from './config.ts';
 
@@ -144,7 +147,14 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
           // Astro 7 defaults to Sätteri; the extensions below (directives, math) only exist as remark plugins.
           markdown: {
             processor: unified({
-              remarkPlugins: [remarkMath, remarkDirective, remarkYoakari, ...(config.breaks ? [remarkBreaks] : [])],
+              remarkPlugins: [
+                remarkMath,
+                remarkDirective,
+                [remarkComponents, { remote: { linkMeta, githubRepo } }],
+                remarkYoakari,
+                ...(config.breaks ? [remarkBreaks] : []),
+              ],
+              remarkRehype: remarkRehypeOptions,
               rehypePlugins: [rehypeKatex, rehypeYoakari, rehypePostImages],
             }),
           },

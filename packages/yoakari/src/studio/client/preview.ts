@@ -1,5 +1,5 @@
 // Markdown → HTML for the studio's preview, with the same plugins as the site's build (see index.ts):
-// GFM, smartypants, math, directives and the theme's own callouts / spoilers / ruby, KaTeX, heading ids.
+// GFM, smartypants, math, directives and the theme's own callouts / spoilers / ruby / components, KaTeX, heading ids.
 // Code blocks get Shiki with the site's themes instead of Expressive Code, which only runs at build time.
 import DOMPurify from 'dompurify';
 import GithubSlugger from 'github-slugger';
@@ -18,6 +18,8 @@ import remarkSmartypants from 'remark-smartypants';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 import { rehypeYoakari } from '../../markdown/rehype-yoakari.ts';
+import { remarkComponents } from '../../markdown/remark-components.ts';
+import { remarkRehypeOptions } from '../../markdown/remark-rehype-options.ts';
 import { remarkYoakari } from '../../markdown/remark-yoakari.ts';
 import { site } from './env.ts';
 import { rehypeHighlight } from './highlight.ts';
@@ -73,10 +75,11 @@ const base = unified()
   .use(remarkSmartypants)
   .use(remarkMath)
   .use(remarkDirective)
+  .use(remarkComponents) // no `remote`: link and GitHub cards show what the Markdown says, nothing is fetched
   .use(remarkYoakari)
   .use(site.breaks ? [remarkBreaks] : [])
   .use(remarkLines)
-  .use(remarkRehype, { allowDangerousHtml: true })
+  .use(remarkRehype, { ...remarkRehypeOptions, allowDangerousHtml: true })
   .use(rehypeRaw)
   .use(rehypeKatex)
   .use(rehypeYoakari)
