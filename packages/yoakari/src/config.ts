@@ -103,7 +103,7 @@ export const configSchema = z.strictObject({
     credit: z.string().optional().meta(m('图片署名', '首页横幅角落的一小行字')),
     /** Line under the home title. */
     motto: z.string().optional().meta(m('标语', '首页标题下的一行字')),
-  }).default({}).meta(m('横幅')),
+  }).prefault({}).meta(m('横幅')),
   /** Cards of the sidebar, in this order (post pages show the table of contents instead). */
   sidebar: z.array(z.enum(sidebarWidgets)).default(['profile', 'nav', 'notice', 'stats', 'recent', 'tags'])
     .meta({
@@ -130,7 +130,7 @@ export const configSchema = z.strictObject({
   code: z.strictObject({
     lineNumbers: z.boolean().default(true).meta(m('显示行号', '单行代码和终端命令不显示')),
     maxLines: z.number().int().min(0).default(24).meta(m('折叠长代码', '超过这么多行的代码块先收起，点一下展开；0 表示不折叠')),
-  }).default({}).meta(m('代码块')),
+  }).prefault({}).meta(m('代码块')),
   /** Falling petals canvas; visitors can switch it off in the palette. */
   petals: z.boolean().default(true).meta(m('樱花飘落', '访客可以在调色板里自己关掉')),
   /** A few petals burst from where the visitor clicks; visitors can switch it off in the palette. */
