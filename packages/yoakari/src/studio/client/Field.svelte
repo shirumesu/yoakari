@@ -1,6 +1,8 @@
 <script lang="ts" module>
   // One field of the settings form, drawn from the JSON Schema of the theme's options (config.ts, with
   // the Chinese titles from .meta()). Objects and lists recurse, so new options show up without UI work.
+  import type { FieldWidget } from '../../config.ts';
+
   export type Schema = {
     type?: string;
     title?: string;
@@ -15,7 +17,9 @@
     minimum?: number;
     maximum?: number;
     format?: string;
-    'x-widget'?: 'hue' | 'icon' | 'textarea';
+    'x-widget'?: FieldWidget;
+    /** Chinese names of enum values (on the enum, or on an array of them). */
+    'x-labels'?: Record<string, string>;
   };
 
   /** A fresh value for a field that is being switched on or added to a list. */
@@ -35,9 +39,11 @@
 </script>
 
 <script lang="ts">
+  import { tick } from 'svelte';
   import { iconNames } from '../../config.ts';
   import Field from './Field.svelte';
   import Ico from './Ico.svelte';
+  import ImagePick from './ImagePick.svelte';
 
   interface Props {
     schema: Schema;
@@ -84,6 +90,20 @@
 
   // strings: an empty optional field is left out of the file
   const setString = (v: string) => set(v === '' && !required ? undefined : v);
+
+  /** An enum value as the reader knows it. */
+  const labelOf = (v: unknown) => (schema['x-labels'] ?? schema.items?.['x-labels'])?.[String(v)] ?? String(v);
+  // enum lists: the chosen values in order, then the ones that can be added
+  const unused = $derived((schema.items?.enum ?? []).filter((o) => !list.includes(o)));
+  let order = $state<HTMLElement>();
+  /** Moving a value re-inserts its element, which loses the focus: put it back on the same button (or the other arrow at an end). */
+  async function moveChip(i: number, d: number) {
+    move(i, d);
+    await tick();
+    const chip = order?.children[i + d];
+    const arrow = chip?.querySelector<HTMLButtonElement>(`[data-move="${d}"]:not(:disabled)`) ?? chip?.querySelector<HTMLButtonElement>('[data-move]:not(:disabled)');
+    arrow?.focus();
+  }
 
   let iconOpen = $state(false);
   const icons = $derived((schema.enum ?? iconNames) as string[]);
@@ -132,11 +152,42 @@
     {@render head()}
     {@render errors()}
     {#if schema.items?.enum}
-      <div class="f-chips">
-        {#each schema.items.enum as opt (opt)}
-          {@const on = list.includes(opt)}
-          <button type="button" class:on onclick={() => set(on ? list.filter((x) => x !== opt) : [...list, opt])}>{String(opt)}</button>
+      <ol class="f-order" aria-label={`${label}（按顺序）`} bind:this={order}>
+        {#each list as opt, i (opt)}
+          <li>
+            <button type="button" class="st-icon tiny" data-move="-1" disabled={i === 0} onclick={() => moveChip(i, -1)} aria-label={`${labelOf(opt)} 往前移`}><Ico name="left" small /></button>
+            <span>{labelOf(opt)}</span>
+            <button type="button" class="st-icon tiny" data-move="1" disabled={i === list.length - 1} onclick={() => moveChip(i, 1)} aria-label={`${labelOf(opt)} 往后移`}><Ico name="right" small /></button>
+            <button type="button" class="st-icon tiny" onclick={() => removeItem(i)} aria-label={`去掉 ${labelOf(opt)}`}><Ico name="close" small /></button>
+          </li>
+        {:else}
+          <li class="none">一个都没选</li>
         {/each}
+      </ol>
+      {#if unused.length}
+        <div class="f-chips">
+          {#each unused as opt (opt)}
+            <button type="button" onclick={() => set([...list, opt])}><Ico name="plus" small />{labelOf(opt)}</button>
+          {/each}
+        </div>
+      {/if}
+    {:else if schema.items?.['x-widget'] === 'image'}
+      <div class="f-images">
+        {#each list as item, i (i)}
+          <div class="item">
+            <ImagePick value={typeof item === 'string' ? item : undefined} set={(v) => (v === undefined ? removeItem(i) : setItem(i, v))} compact />
+            <div class="tools">
+              <button type="button" class="st-icon tiny" disabled={i === 0} onclick={() => move(i, -1)} aria-label={`第 ${i + 1} 张往前移`}><Ico name="left" small /></button>
+              <button type="button" class="st-icon tiny" disabled={i === list.length - 1} onclick={() => move(i, 1)} aria-label={`第 ${i + 1} 张往后移`}><Ico name="right" small /></button>
+              <button type="button" class="st-icon tiny" onclick={() => removeItem(i)} aria-label={`去掉第 ${i + 1} 张`}><Ico name="trash" small /></button>
+            </div>
+            {#each problems.get(`${path}.${i}`) ?? [] as e (e)}<small class="st-err">{e}</small>{/each}
+          </div>
+        {/each}
+        <div class="item">
+          <!-- a new image goes to the end of the list -->
+          {#key list.length}<ImagePick value={undefined} set={(v) => v && set([...list, v])} compact adding empty="加一张" />{/key}
+        </div>
       </div>
     {:else if schema.items?.type === 'object'}
       <ol class="f-cards">
@@ -213,7 +264,7 @@
     {:else}
       <select value={shown ?? ''} onchange={(e) => set(e.currentTarget.value === '' ? undefined : e.currentTarget.value)}>
         {#if !required}<option value="">（不设置）</option>{/if}
-        {#each schema.enum ?? [] as opt (opt)}<option value={opt}>{String(opt)}</option>{/each}
+        {#each schema.enum ?? [] as opt (opt)}<option value={opt}>{labelOf(opt)}</option>{/each}
       </select>
     {/if}
     {@render errors()}
@@ -234,6 +285,8 @@
     {@render head()}
     {#if schema['x-widget'] === 'textarea'}
       <textarea rows="3" value={typeof value === 'string' ? value : ''} oninput={(e) => setString(e.currentTarget.value)}></textarea>
+    {:else if schema['x-widget'] === 'image'}
+      <ImagePick value={typeof value === 'string' ? value : undefined} set={(v) => setString(v ?? '')} />
     {:else}
       <input type={schema.format === 'uri' ? 'url' : 'text'} value={typeof value === 'string' ? value : ''}
         placeholder={typeof schema.default === 'string' ? schema.default : ''} oninput={(e) => setString(e.currentTarget.value)} spellcheck="false" />

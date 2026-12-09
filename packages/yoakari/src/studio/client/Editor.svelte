@@ -1,10 +1,11 @@
 <script lang="ts">
-  // The writing pane: toolbar, CodeMirror on the post body (the frontmatter is edited in 属性), status line.
+  // The writing pane: toolbar, CodeMirror on the document's body (the frontmatter is edited in 属性), status line.
   import { onMount } from 'svelte';
-  import { addAsset, type Doc, setBody } from './docs.svelte.ts';
+  import { addAsset, type Doc, setBody, setField } from './docs.svelte.ts';
   import { block, createEditor, insertText, link, linePrefix, wrap } from './editor.ts';
-  import { split } from './frontmatter.ts';
+  import { split, tryRead } from './frontmatter.ts';
   import Ico from './Ico.svelte';
+  import { fileNameFor } from './names.ts';
   import { fail } from './ui.svelte.ts';
 
   interface Props { doc: Doc; onScrollLine: (line: number) => void; onSave: () => void }
@@ -22,16 +23,18 @@
     return (t.match(/[぀-ヿ㐀-鿿豈-﫿가-힯]/g)?.length ?? 0) + (t.match(/[A-Za-z0-9]+/g)?.length ?? 0);
   });
 
-  /** Images go into the post's folder; returns the Markdown that shows them. */
+  /**
+   * Images go into the document's folder; returns the Markdown that shows them. A moment's pictures are not
+   * placed in the text but listed in `images` (the grid under the note), so nothing is inserted for them.
+   */
   async function onFiles(files: File[]) {
-    const out: string[] = [];
-    for (const f of files) {
-      const ext = f.type.split('/')[1]?.replace('jpeg', 'jpg').replace('svg+xml', 'svg') ?? 'png';
-      const wanted = f.name && f.name !== 'image.png' ? f.name : `image-${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}.${ext}`;
-      const name = addAsset(doc, f, wanted);
-      out.push(`![](./${encodeURI(name)})`);
+    const names = files.map((f) => addAsset(doc, f, fileNameFor(f)));
+    if (doc.kind === 'moments') {
+      const images = tryRead(split(doc.text).fm).fields?.images;
+      setField(doc, 'images', [...(Array.isArray(images) ? images : []), ...names.map((n) => `./${n}`)]);
+      return '';
     }
-    return out.join('\n');
+    return names.map((n) => `![](./${encodeURI(n)})`).join('\n');
   }
 
   onMount(() => {
@@ -95,7 +98,7 @@
     <button type="button" onclick={run((v) => wrap(v, ':spoiler[', ']'))} title="剧透（鼠标移上去才显示）"><Ico name="spoiler" /></button>
     <span class="sep"></span>
     <button type="button" onclick={run(link)} title="链接（⌘K）"><Ico name="link" /></button>
-    <button type="button" onclick={() => picker?.click()} title="图片（也可以直接粘贴或拖进来）" disabled={!doc.folder}><Ico name="image" /></button>
+    <button type="button" onclick={() => picker?.click()} title={doc.kind === 'moments' ? '图片（显示在文字下面；也可以直接粘贴或拖进来）' : '图片（也可以直接粘贴或拖进来）'} disabled={!doc.folder}><Ico name="image" /></button>
     <input type="file" accept="image/*" multiple hidden bind:this={picker} onchange={pickImages} />
     <span class="sep"></span>
     <button type="button" onclick={run((v) => linePrefix(v, '> '))} title="引用"><Ico name="quote" /></button>
@@ -122,6 +125,6 @@
   <div class="st-status">
     <span>第 {pos.line} 行 · 第 {pos.col} 列</span>
     <span>{words} 字</span>
-    {#if !doc.folder}<span class="warn">单文件文章，不能放图片</span>{/if}
+    {#if !doc.folder}<span class="warn">{doc.kind === 'pages' ? '单文件页面，不能放图片' : '单文件文章，不能放图片'}</span>{/if}
   </div>
 </div>

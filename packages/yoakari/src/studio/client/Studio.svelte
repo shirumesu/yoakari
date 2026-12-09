@@ -1,21 +1,21 @@
 <script lang="ts">
-  // The writing studio: post list | editor | preview (| properties), and the site settings.
-  // Works without signing in (posts stay in this browser and can be downloaded); signed in with GitHub,
-  // it lists the posts in the repository and commits changes, which the site's build then deploys.
+  // The writing studio: list | editor | preview (| properties) for posts, moments and pages, and the site
+  // settings. Works without signing in (drafts stay in this browser and can be downloaded); signed in with
+  // GitHub, it lists what is in the repository and commits changes, which the site's build then deploys.
   import { onMount } from 'svelte';
   import Account from './Account.svelte';
   import { account, checkSignIn, probeGitHub, signedIn } from './account.svelte.ts';
   import { closeDeploy, deploy } from './deploy.svelte.ts';
-  import { currentDoc, flushDocs, isDirty, loadDocs } from './docs.svelte.ts';
+  import DocList from './DocList.svelte';
+  import { createMoment, currentDoc, flushDocs, isDirty, loadDocs } from './docs.svelte.ts';
   import Editor from './Editor.svelte';
   import { configPath, site } from './env.ts';
   import Ico from './Ico.svelte';
-  import NewPost from './NewPost.svelte';
-  import PostList from './PostList.svelte';
+  import { titleOf } from './kinds.ts';
+  import NewDoc from './NewDoc.svelte';
   import Preview from './Preview.svelte';
   import Props from './Props.svelte';
   import Publish from './Publish.svelte';
-  import { titleOf } from './publish.ts';
   import { loadSettings } from './settings.svelte.ts';
   import { dismiss, fail, loadRepo, toast, ui } from './ui.svelte.ts';
   import { downloadDoc } from './download.ts';
@@ -29,7 +29,7 @@
     const flush = () => flushDocs();
     addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', flush);
-    const onHash = () => (ui.tab = location.hash === '#settings' ? 'settings' : 'posts');
+    const onHash = () => (ui.tab = location.hash === '#settings' ? 'settings' : 'write');
     addEventListener('hashchange', onHash);
     // another tab with the studio open: wait until the user moves the editing here (takeOver)
     (async () => {
@@ -60,15 +60,15 @@
     }
   }
 
-  // signed in (or out): read the posts and settings from the matching place
+  // signed in (or out): read the documents and settings from the matching place
   $effect(() => {
     const on = signedIn();
     if (!ready) return;
-    if (on) loadRepo().catch((err) => fail(err, '读取文章列表失败'));
+    if (on) loadRepo().catch((err) => fail(err, '读取博客内容失败'));
     if (configPath) loadSettings(on).catch((err) => fail(err, '读取设置失败'));
   });
 
-  function setTab(tab: 'posts' | 'settings') {
+  function setTab(tab: 'write' | 'settings') {
     history.replaceState(null, '', tab === 'settings' ? '#settings' : location.pathname);
     ui.tab = tab;
   }
@@ -105,11 +105,11 @@
   <header class="st-top">
     <a class="st-brand" href="/" title="回到博客"><svg class="i flower" aria-hidden="true"><use href="#i-flower" /></svg>写作室</a>
     <nav class="st-tabs" aria-label="写作室">
-      <button type="button" class:on={ui.tab === 'posts'} onclick={() => setTab('posts')}><Ico name="pen" small />文章</button>
+      <button type="button" class:on={ui.tab === 'write'} onclick={() => setTab('write')}><Ico name="pen" small />写作</button>
       <button type="button" class:on={ui.tab === 'settings'} onclick={() => setTab('settings')}><Ico name="gear" small />设置</button>
     </nav>
 
-    {#if ui.tab === 'posts' && doc}
+    {#if ui.tab === 'write' && doc}
       <div class="st-doctitle">
         <span class="t">{titleOf(doc)}</span>
         {#if isDirty(doc)}<span class="st-badge warn" title="修改都保存在这个浏览器里，还没有提交到仓库">{doc.path ? '未提交' : '本地草稿'}</span>{:else}<span class="st-badge ok">已提交</span>{/if}
@@ -119,7 +119,7 @@
     {/if}
 
     <div class="st-actions">
-      {#if ui.tab === 'posts' && doc}
+      {#if ui.tab === 'write' && doc}
         <div class="st-seg" role="group" aria-label="显示方式">
           <button type="button" class:on={ui.view === 'edit'} onclick={() => (ui.view = 'edit')} title="只看编辑"><Ico name="pen" small /></button>
           <button type="button" class:on={ui.view === 'split'} onclick={() => (ui.view = 'split')} title="左写右看"><Ico name="split" small /></button>
@@ -144,9 +144,9 @@
     </div>
   </header>
 
-  {#if ui.tab === 'posts'}
+  {#if ui.tab === 'write'}
     <div class="st-main" class:props={ui.props && doc}>
-      <PostList />
+      <DocList />
       {#if doc}
         {#key doc.key}
           <section class="st-work">
@@ -156,11 +156,22 @@
           {#if ui.props}<Props {doc} />{/if}
         {/key}
       {:else}
+        {@const after = signedIn() ? '，写完点「提交」就会发到博客' : '；登录 GitHub 后可以直接提交到博客'}
         <section class="st-empty">
           <svg class="i flower" aria-hidden="true"><use href="#i-flower" /></svg>
-          <h1>今天写点什么？</h1>
-          <p>从左边选一篇接着写，或者新建一篇。写的内容会自动存在这个浏览器里{signedIn() ? '，写完点「提交」就会发到博客' : '；登录 GitHub 后可以直接提交到博客'}。</p>
-          <button type="button" class="st-btn primary" onclick={() => (ui.newPost = true)}><Ico name="plus" small />新建文章</button>
+          {#if ui.kind === 'moments'}
+            <h1>此刻在想什么？</h1>
+            <p>动态是几句话加几张图片，不用起标题。写的内容会自动存在这个浏览器里{after}。</p>
+            <button type="button" class="st-btn primary" onclick={createMoment}><Ico name="plus" small />写一条动态</button>
+          {:else if ui.kind === 'pages'}
+            <h1>单独的一页</h1>
+            <p>「关于」「现在」「在用什么」这样的页面，每个是一个 Markdown 文件，网址就是它的名字（about → /about/）。写的内容会自动存在这个浏览器里{after}。</p>
+            <button type="button" class="st-btn primary" onclick={() => (ui.newDoc = true)}><Ico name="plus" small />新建页面</button>
+          {:else}
+            <h1>今天写点什么？</h1>
+            <p>从左边选一篇接着写，或者新建一篇。写的内容会自动存在这个浏览器里{after}。</p>
+            <button type="button" class="st-btn primary" onclick={() => (ui.newDoc = true)}><Ico name="plus" small />新建文章</button>
+          {/if}
           {#if !signedIn() && account.github?.available === false}
             <p class="note">这个部署没有 GitHub 登录接口（/studio/auth/），可以用右上角的「令牌登录」。</p>
           {/if}
@@ -184,7 +195,7 @@
       </div>
     </div>
   {/if}
-  {#if ui.newPost}<NewPost />{/if}
+  {#if ui.newDoc}<NewDoc />{/if}
   {#if ui.publish && doc}<Publish {doc} />{/if}
 
   <div class="st-toasts" aria-live="polite">
