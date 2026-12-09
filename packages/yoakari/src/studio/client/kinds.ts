@@ -59,11 +59,12 @@ export function frontmatterFor(kind: Kind, title: string, published: string) {
 
 /** Where a document ends up on the site (null for a moment when the site has no moments page). */
 export function docUrl(doc: { kind: Kind; text: string; slug: string }): string | null {
-  if (doc.kind === 'moments') return site.moments ? site.moments.path : null;
   // Astro makes the id from the folder or file name (or the `slug` field); with broken YAML (reported by
   // problems()) the name still gives the URL
   const slugField = tryRead(split(doc.text).fm).fields?.slug;
   const id = typeof slugField === 'string' && slugField ? slugField : new GithubSlugger().slug(doc.slug);
+  // a moment is a card on the moments page, anchored `#m-<id>` (routes/moments.astro)
+  if (doc.kind === 'moments') return site.moments ? `${site.moments.path}#m-${id}` : null;
   return doc.kind === 'posts' ? `/posts/${id}/` : `/${id}/`;
 }
 
