@@ -1,6 +1,7 @@
 <script lang="ts">
   // The preview pane: the post rendered with the site's Markdown plugins and its prose styles,
   // headed like the post page (title, date, category, tags), kept level with the editor.
+  import { initProse } from '../../client/prose.ts';
   import { assetUrl, assetVersion, type Doc } from './docs.svelte.ts';
   import { site } from './env.ts';
   import { split, tryRead } from './frontmatter.ts';
@@ -71,6 +72,12 @@
       for (const b of blocks) b.dataset.error = (err as Error).message;
       console.error('yoakari studio: mermaid failed', err);
     });
+  });
+
+  // tabs, footnote popovers, the lightbox and click-to-load videos, as on the site; rewired after each render
+  $effect(() => {
+    html;
+    if (paper) return initProse(paper);
   });
 
   // keep the block the editor shows at the top in view
