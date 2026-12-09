@@ -2,13 +2,16 @@
 
 柔和的樱色 Astro 博客主题，以 **Astro 集成** 的形式安装：主题是一个 npm 包，文章留在你自己的站点仓库里，升级主题只需要升级依赖。
 
-- 配色全部用 OKLCH，一个色相（`hue`）推出整站颜色，浅色 / 深色两套
-- 斜切封面卡片、胶囊导航、波浪横幅、樱花飘落（可关）、会开花的目录
-- 提示块（`:::tip` / `> [!NOTE]`）、黑幕、注音、公式（KaTeX）、Mermaid、Expressive Code 代码块
-- Pagefind 站内搜索、RSS、Sitemap、Astro ClientRouter 页面切换
+- 配色全部用 OKLCH，一个色相（`hue`）推出整站颜色，浅色 / 深色两套；访客可以在顶栏的调色板里换主题色、字号、文章列表样式、动效强度
+- 斜切封面卡片、胶囊导航、波浪横幅（可轮播、可放视频）、樱花飘落、会开花的目录；点开文章时，卡片上的封面放大成文章的横幅
+- 写作组件：提示块、标签页、步骤、时间线、文件树、折叠块、链接卡片、GitHub 卡片、B 站视频、图片组和大图查看、侧边脚注；中文排版（标点挤压、中西文间距）
+- 系列文章、相关文章、过时提醒、代码块行号与长代码折叠
+- 可选页面：动态、项目、友链、书签、Bangumi 番组计划，以及用 Markdown 写的独立页面（关于、此刻…）
+- 可选的 Waline：动态页上访客可以发言，文章的浏览量和喜欢，顶栏登录；评论默认只在动态页
+- 每篇文章自动生成分享图，全文 RSS（浏览器里打开是排好版的订阅页）、Sitemap、JSON-LD
+- Pagefind 站内搜索，Astro ClientRouter 页面切换
 - 图片按屏幕宽度生成多个尺寸，加载完之前先显示图片自己的颜色；字体随站点部署，不连 Google
-- 可选页面：书签导航、Bangumi 番组计划（浏览器里实时读取收藏）
-- 可选的写作室 `/studio/`：在浏览器里写文章、改主题设置，登录 GitHub 后直接提交到仓库
+- 可选的写作室 `/studio/`：在浏览器里写文章、动态和页面，改主题设置，登录 GitHub 后直接提交到仓库
 
 示例站点：<https://yoakari-demo.konataizumi.com>
 
@@ -40,31 +43,86 @@ export default defineConfig({
 }
 ```
 
-`$schema` 指向构建时生成的 JSON Schema，编辑器里会有补全和说明。拼错或不存在的选项会让构建直接报错，而不是悄悄不生效。也可以把选项直接写成 `yoakari({ title: '我的博客', … })`，这时设置页只能看、不能改。
+`$schema` 指向构建时生成的 JSON Schema，编辑器里会有补全和说明。拼错或不存在的选项会让构建直接报错，而不是悄悄不生效。也可以把选项直接写成 `yoakari({ title: '我的博客', … })`，这时设置页只能看、不能改。全部配置项见 [`packages/yoakari/src/config.ts`](https://github.com/shirumesu/yoakari/blob/main/packages/yoakari/src/config.ts)，每一项都有中文说明。
 
-`src/content.config.ts`：
+`src/content.config.ts`（`moments` 和 `pages` 用不到就不写）：
 
 ```ts
 import { defineCollection } from 'astro:content';
-import { postsLoader } from 'astro-yoakari/loaders';
-import { postsSchema } from 'astro-yoakari/schema';
+import { momentsLoader, pagesLoader, postsLoader } from 'astro-yoakari/loaders';
+import { momentsSchema, pagesSchema, postsSchema } from 'astro-yoakari/schema';
 
-export const collections = { posts: defineCollection({ loader: postsLoader(), schema: postsSchema }) };
+export const collections = {
+  posts: defineCollection({ loader: postsLoader(), schema: postsSchema }),
+  moments: defineCollection({ loader: momentsLoader(), schema: momentsSchema }),
+  pages: defineCollection({ loader: pagesLoader(), schema: pagesSchema }),
+};
 ```
-
-文章放在 `src/content/posts/`，frontmatter 字段与 Firefly / Fuwari 一致（`title`、`published`、`image`、`tags`、`category`、`pinned`、`draft`…）。全部配置项见 [`packages/yoakari/src/config.ts`](https://github.com/shirumesu/yoakari/blob/main/packages/yoakari/src/config.ts)。
-
-### 图片与字体
-
-- 横幅 `hero.image` 和头像 `author.avatar` 写成 `./src/assets/hero.webp` 这样以 `./` 开头、相对项目根目录的路径时，构建时会压成合适的尺寸（横幅按屏幕宽度生成多档，头像按显示的 104px 生成 1–3 倍）。写成 `/hero.webp`（`public/` 下的文件）或网址就原样使用。
-- 文章封面（frontmatter 里的 `image: ./cover.webp`）和正文里 `![](./photo.jpg)` 这样的相对路径图片，也按版面宽度生成多档尺寸，并在加载完之前用图片自己的颜色铺底：构建时把图片缩到 2×2 像素，取色做成一条渐变。带透明部分的图片不铺底。
-- `webFonts`（默认开）：正文用[资源圆体](https://github.com/CyanoHao/Resource-Han-Rounded)（中文字形的圆体，SIL OFL 1.1，完整字体随主题包附带）。构建结束时会扫一遍所有页面，把字体裁成只含站点用到的字，每个字重一个文件、全站共用，一个博客通常只有一两百 KB。代码用 JetBrains Mono。字体都随站点一起部署，构建和访问时都不连 Google 或任何 CDN。`astro dev` 时直接用完整字体。页面加载后才出现的字（比如番组计划从接口取回的标题）不在裁好的字体里，会用系统字体显示。设成 `false` 就全部用系统字体。
 
 站点自己在 `src/pages/` 里写了同一路由的页面时（比如自己的首页），会用站点的，主题不再注入。
 
-### 自己的页面
+### 文章
 
-「关于」这类页面用主题的 `Page` 布局，正文可以直接引入一个 Markdown 文件：
+文章放在 `src/content/posts/`，frontmatter 字段与 Firefly / Fuwari 一致（`title`、`published`、`updated`、`description`、`image`、`tags`、`category`、`pinned`、`draft`、`lang`），另外还有：
+
+| 字段 | 作用 |
+| --- | --- |
+| `series` | 系列名。同系列的文章在文末列出目录，并有上一篇 / 下一篇；`/series/<名字>/` 是系列页 |
+| `seriesOrder` | 在系列里的顺序（数字小的在前）；不写就按发布时间 |
+| `timely` | 有时效性。最后更新超过 `outdatedAfter` 天（默认 365）后，开头提示内容可能过时 |
+| `comments` | 这篇文章开评论（需要 Waline）。默认不开，评论集中在动态页 |
+
+文末会按标签和分类推荐几篇相关文章。
+
+### 写作语法
+
+```md
+:::tip[标题]
+提示块，还有 :::note、:::warning，也认 GitHub 的 > [!NOTE]
+:::
+
+:spoiler[黑幕]　:ruby[漢字]{rt="かんじ"}　:mark[高亮]　:button[按钮]{href="/archive/"}
+
+::link{url="https://astro.build"}
+::github{repo="withastro/astro"}
+::bilibili{id="BV1xx411c7mD"}
+
+正文里的脚注[^1]在宽屏上显示在旁边。
+
+[^1]: 脚注内容。
+```
+
+- `::::tabs` 里放几个 `:::tab[名字]` 是标签页；`:::steps` 包一个有序列表是步骤；`:::timeline` 包一个每项以粗体日期开头的列表是时间线；`:::filetree` 包一个嵌套列表是文件树；`:::fold[标题]` 是折叠块。
+- 链接卡片和 GitHub 卡片在构建时取标题、简介、图片和星标数，取不到就按 Markdown 里写的显示，构建照常进行。在 CI 里设 `GITHUB_TOKEN` 可以避开 GitHub 每小时 60 次的限额。
+- B 站视频在访客点击之前只是一张封面，不会向 B 站发出请求。
+- 一个段落里只放两张以上图片，就排成图片组；正文图片点开是大图，可以左右翻。
+- 公式用 KaTeX（`$…$`、`$$…$$`），` ```mermaid ` 代码块在浏览器里画成图。
+- 代码块用 Expressive Code，带行号（`code.lineNumbers`），超过 `code.maxLines` 行（默认 24）的先收起。
+
+示例站点的[《写文章时能用的几个组件》](https://yoakari-demo.konataizumi.com/posts/markdown-components/)把每种组件都演示了一遍。
+
+### 图片与字体
+
+- 横幅 `hero.image` 和头像 `author.avatar` 写成 `./src/assets/hero.webp` 这样以 `./` 开头、相对项目根目录的路径时，构建时会压成合适的尺寸（横幅按屏幕宽度生成多档，头像按显示的尺寸生成 1–3 倍）。写成 `/hero.webp`（`public/` 下的文件）或网址就原样使用。
+- 文章封面（frontmatter 里的 `image: ./cover.webp`）和正文里 `![](./photo.jpg)` 这样的相对路径图片，也按版面宽度生成多档尺寸，并在加载完之前用图片自己的颜色铺底：构建时把图片缩到 2×2 像素，取色做成一条渐变。带透明部分的图片不铺底。
+- `webFonts`（默认开）：正文用[资源圆体](https://github.com/CyanoHao/Resource-Han-Rounded)（中文字形的圆体，SIL OFL 1.1，完整字体随主题包附带）。构建结束时会扫一遍所有页面，把字体裁成只含站点用到的字，每个字重一个文件、全站共用，一个博客通常只有一两百 KB。代码用 JetBrains Mono。字体都随站点一起部署，构建和访问时都不连 Google 或任何 CDN。`astro dev` 时直接用完整字体。页面加载后才出现的字（比如番组计划从接口取回的标题）不在裁好的字体里，会用系统字体显示。设成 `false` 就全部用系统字体。
+
+### 首页与侧栏
+
+- `hero.slides` 放几张图，首页横幅就在它们和 `hero.image` 之间轮流淡入淡出（`interval` 秒数，`shuffle` 随机开场）；`hero.video` 是静音循环的背景视频，`hero.image` 是它的封面。访客减少动效时只显示图片。
+- `listStyle` 是首页文章列表的默认样式：交错卡片、网格或瀑布流。
+- `sidebar` 按顺序列出侧栏卡片：资料卡、导航、公告、站点统计、最近文章、分类、标签云、发文日历、最新评论（需要 Waline）。文章页的侧栏是目录。
+- 找不到的页面是主题自己的 404 页，会给一篇随机文章。
+
+### 访客的调色板
+
+顶栏的调色板里，访客可以选浅色 / 深色 / 跟随系统、主题色（站点默认、`seasons` 里的四季色、跟着季节变，或者自己拖色相）、字号、首页列表样式、完整或减少的动效，并关掉樱花飘落、点击花瓣、离开时换标题和背景音乐这些特效。选择存在访客自己的浏览器里，站点的选项只是默认值。
+
+### 页面
+
+`src/content/pages/` 里的 Markdown 文件各自是一个页面：`now.md` 就是 `/now/`。frontmatter 有 `title`、`chip`（标题上方的小字）、`description` 和 `updated`。
+
+要写组件或别的逻辑时，用主题的 `Page` 布局在 `src/pages/` 里写一个 `.astro` 页面：
 
 ```astro
 ---
@@ -75,21 +133,52 @@ import { Content } from '../content/about.md';
 <Page title="关于" chip="ABOUT" text="一句副标题"><Content /></Page>
 ```
 
-### 书签与番组计划
+### 可选页面
 
 在配置里写上就会生成对应的页面，不写就没有：
 
 ```json
 {
+  "moments": { "path": "/moments/" },
+  "projects": {
+    "items": [{ "title": "yoakari", "url": "https://github.com/shirumesu/yoakari", "description": "这个主题", "tags": ["Astro"], "status": "active" }]
+  },
+  "friends": {
+    "items": [{ "name": "朋友的站", "url": "https://example.org/", "avatar": "https://example.org/avatar.png", "description": "一句话介绍" }]
+  },
   "bookmarks": {
-    "path": "/links/",
     "groups": [{ "name": "常用", "icon": "code", "items": [{ "title": "Astro", "url": "https://astro.build/", "description": "Web 框架" }] }]
   },
-  "bangumi": { "path": "/bangumi/", "user": "你的 Bangumi 用户名", "types": ["anime", "book", "game"] }
+  "bangumi": { "user": "你的 Bangumi 用户名", "types": ["anime", "book", "game"] }
 }
 ```
 
-书签没写 `icon` 时会通过 `favicon` 指定的服务取网站图标（默认 `a.favicon.im`），设成 `false` 就只显示首字。番组计划在访客的浏览器里请求 `api.bgm.tv`，所以总是最新的，不需要重新构建。
+- **动态**：短短的几句话，可以带图，放在 `src/content/moments/`，在写作室里写最方便。配了 Waline 时多一个「大家说」，访客在这里发言，每条动态也可以单独点赞、评论。
+- **项目**：每个项目一张卡片，带状态（在做、维护中、暂停、已归档）和标签。
+- **友链**：每个朋友一张卡片，上面是对方网站的截图，下面是他最新的一篇文章；再往下是「大家最近在写」，把所有人的文章按时间排在一起；最后是本站自己的信息，方便别人复制。这些都在构建时取回来：
+  - 文章来自对方的 RSS 或 Atom。没写 `feed` 时，用对方首页 `<link rel="alternate">` 声明的那个。
+  - 截图默认用 [11ty 的截图服务](https://www.11ty.dev/docs/services/screenshots/)，取回来转成 WebP，和站点放在一起，访客不会去连截图服务。有的网站截出来是加载动画或人机验证页，这时给那位朋友填 `screenshot`，换成你自己截的图（写作室里可以直接上传）。`friends.screenshot` 换成别的服务的网址模板，或设成 `false` 不截图。
+  - 取不到的部分会在构建日志里给出警告，卡片照常显示，只是少了截图或文章。
+  - 构建之间不会自己更新，想让「大家最近在写」跟上，见下面的[定时重新构建](#定时重新构建)。
+- **书签**：没写 `icon` 的链接通过 `favicon` 指定的服务取网站图标（默认 `a.favicon.im`），设成 `false` 就只显示首字。
+- **番组计划**：构建时先取每类最近的 30 部，页面一打开就有内容，其余的在访客的浏览器里从 `api.bgm.tv` 补全，所以总是最新的。
+
+### 评论与互动（Waline）
+
+[Waline](https://waline.js.org/) 的服务端需要自己部署（可以放在 Cloudflare Workers + D1 上），然后：
+
+```json
+{ "waline": { "server": "https://waline.example.com" } }
+```
+
+就会有：动态页的「大家说」和每条动态的点赞、评论；文章的浏览量和「喜欢」；顶栏的登录按钮；侧栏可以放最新评论。文章默认没有评论区，单篇在 frontmatter 写 `comments: true`（写作室里是「开启评论」开关）。`login` 控制能不能匿名发言，`pageview: false` 不统计浏览量。
+
+### 分享、订阅与统计
+
+- 每篇文章构建时生成一张 1200×630 的分享图（封面、标题、作者），其他页面用站点的那张；页面带 Open Graph、Twitter Card 和 JSON-LD。
+- `/rss.xml` 是全文 RSS。在浏览器里直接打开时显示成排好版的订阅页（不支持 XSLT 的浏览器也有一份纯 CSS 的样式）。`follow` 填上 Folo 认领订阅源时给的 `feedId` 和 `userId`。
+- `analytics.cloudflare` 填 Cloudflare Web Analytics 的站点 token，或者 `analytics.umami` 填 Umami 的脚本地址和网站 ID。
+- `music.tracks` 放几首歌，角落里就有一个小播放器，换页不中断，不会自动播放。
 
 ## 写作室
 
@@ -101,11 +190,11 @@ import { Content } from '../content/about.md';
 }
 ```
 
-`root` 是站点在仓库里的子目录（站点就是整个仓库时留空），`posts` 是文章目录（默认 `src/content/posts`，和 `postsLoader` 的 `base` 一致）。
+`root` 是站点在仓库里的子目录（站点就是整个仓库时留空）；`posts`、`moments`、`pages` 是文章、动态和页面的目录（默认 `src/content/…`，和对应 loader 的 `base` 一致）。
 
 - 不登录也能写：草稿存在这个浏览器里（IndexedDB），关掉标签页也不丢，可以下载成 Markdown（带图片时是 zip）。
-- 登录 GitHub 后会列出仓库里的文章。提交时，文章和它的图片合成一个 commit；提交后跟踪这次提交的构建状态（GitHub 的 Checks 和 commit statuses）。如果你打开文章之后，别处又改过这篇文章或同名图片，提交会被拦下，由你选择是否覆盖。
-- 「设置」是 `yoakari.config.json` 的表单，提交后站点按新设置重新构建。
+- 登录 GitHub 后会列出仓库里的文章、动态和页面。图片拖进编辑器就行，提交时和文字合成一个 commit；提交后跟踪这次提交的构建状态（GitHub 的 Checks 和 commit statuses）。如果你打开之后，别处又改过这个文件或同名图片，提交会被拦下，由你选择是否覆盖。
+- 「设置」是 `yoakari.config.json` 的表单，提交后站点按新设置重新构建。第一次登录时会有一个快速设置向导，分几步填站点、作者、首页横幅、颜色和要开的页面；设置页里随时可以重新走一遍。
 - 同一时间只能在一个标签页里编辑，另一个标签页可以接手。
 
 ### 登录是怎么做到的
@@ -149,6 +238,16 @@ client secret 存成 Worker 的 secret：`npx wrangler secret put GITHUB_CLIENT_
 
 部署在别的平台上时，用 `astro-yoakari/studio/auth.ts` 里的 `handleAuth(request, env)` 接一个处理 `/studio/auth/*` 的函数即可。
 
+### 定时重新构建
+
+友链的文章和截图、番组计划的快照、GitHub 卡片的星标数都是构建时取的。用 Workers Builds 部署时，同一个 Worker 可以定时触发重新构建：
+
+1. Cloudflare 后台 → 这个 Worker → Settings → Builds → Deploy Hooks，建一个构建生产分支的 hook，复制它的网址。
+2. 存成 secret：`npx wrangler secret put DEPLOY_HOOK_URL`。
+3. `wrangler.jsonc` 里加上触发时间，比如每 6 小时一次：`"triggers": { "crons": ["0 */6 * * *"] }`。
+
+取回来的数据缓存在 `node_modules/.astro/` 里（Workers Builds 打开 Build cache 后会在构建之间保留）：订阅一小时、链接卡片一天、截图一周，所以定时构建只会重新取过期的部分。
+
 ## 仓库结构
 
 - `packages/yoakari` — 主题包
@@ -160,6 +259,7 @@ client secret 存成 Worker 的 secret：`npx wrangler secret put GITHUB_CLIENT_
 - 主题包的分发方式参考了 [Shirone](https://github.com/LyraVoid/Shirone) 与 [Starlight](https://github.com/withastro/starlight)
 - 文章字段沿用 [Fuwari](https://github.com/saicaca/fuwari) / [Firefly](https://github.com/CuteLeaf/Firefly) 的约定，方便迁移
 - 图片加载前的取色占位和构建时裁剪字体参考了 Firefly 和 [cosine 的博客](https://blog.cosine.ren/post/astro-lqip-implementation)
+- 友链截图来自 [Eleventy 的截图服务](https://www.11ty.dev/docs/services/screenshots/)
 - 正文字体是 Cyano Hao 的[资源圆体](https://github.com/CyanoHao/Resource-Han-Rounded)（SIL OFL 1.1，许可见 `packages/yoakari/fonts/OFL.txt`）
 
 ## License
