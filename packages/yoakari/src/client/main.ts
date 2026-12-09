@@ -5,6 +5,7 @@ import { heroMotion } from './hero.ts';
 import { calendar } from './widgets.ts';
 import { waline } from './waline.ts';
 import { coverMorph } from './morph.ts';
+import { music } from './music.ts';
 import { motionReduced, palette } from './palette.ts';
 import { startPetals } from './petals.ts';
 
@@ -230,6 +231,7 @@ function mermaid() {
 
 startPetals();
 coverMorph();
+music();
 clickPetals();
 awayTitle();
 loadingBar();

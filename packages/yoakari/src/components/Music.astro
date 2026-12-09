@@ -1,0 +1,27 @@
+---
+// The corner music player (`music`): stays across page changes (transition:persist), never starts on its own.
+// Driven by client/music.ts.
+import config from 'virtual:yoakari/config';
+import { url } from '../utils/posts.ts';
+import Icon from './Icon.astro';
+
+const { music } = config;
+const local = (src: string) => (src.startsWith('/') ? url(src) : src);
+const tracks = music?.tracks.map((t) => ({ ...t, src: local(t.src), cover: t.cover && local(t.cover) }));
+---
+{music && (
+  <div class="music" id="yk-music" transition:persist="yk-music" data-tracks={JSON.stringify(tracks)} data-volume={music.volume}>
+    <button class="disc" type="button" data-m="toggle" aria-label="播放音乐" title="播放">
+      <img alt="" hidden />
+      <Icon name="music" />
+      <span class="state"><Icon name="play" small /><Icon name="pause" small /></span>
+    </button>
+    <div class="m-info" aria-live="polite">
+      <b class="m-title"></b>
+      <small class="m-artist"></small>
+      <span class="m-bar" aria-hidden="true"><i></i></span>
+    </div>
+    {music.tracks.length > 1 && <button class="m-next" type="button" data-m="next" aria-label="下一首" title="下一首"><Icon name="next" small /></button>}
+    <audio preload="none"></audio>
+  </div>
+)}
