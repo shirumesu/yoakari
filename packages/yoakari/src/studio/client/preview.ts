@@ -21,6 +21,7 @@ import { rehypeYoakari } from '../../markdown/rehype-yoakari.ts';
 import { remarkYoakari } from '../../markdown/remark-yoakari.ts';
 import { site } from './env.ts';
 import { rehypeHighlight } from './highlight.ts';
+import { isExternal } from './names.ts';
 
 /** Marks top-level blocks (and list items) with their source line, for keeping the preview level with the editor. */
 function remarkLines() {
@@ -55,7 +56,7 @@ function rehypeAssets(resolve: ResolveAsset) {
     visit(tree, 'element', (el) => {
       if (el.tagName !== 'img' || typeof el.properties.src !== 'string') return;
       const src = el.properties.src;
-      if (/^([a-z][\w+.-]*:|\/|#)/i.test(src)) return; // URLs and site paths load as they are
+      if (isExternal(src) || src.startsWith('#')) return; // URLs and site paths load as they are
       const name = decodeURI(src.replace(/^\.\//, ''));
       const url = resolve(name);
       if (url) el.properties.src = url;
