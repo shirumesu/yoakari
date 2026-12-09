@@ -7,6 +7,7 @@ import { music } from './music.ts';
 import { motionReduced, palette } from './palette.ts';
 import { startPetals } from './petals.ts';
 import { initProse } from './prose.ts';
+import { nextStyles } from './styles.ts';
 import { waline } from './waline.ts';
 import { daysSince } from '../utils/days.ts';
 import { calendar } from './widgets.ts';
@@ -310,6 +311,7 @@ function mermaid() {
 }
 
 startPetals();
+nextStyles();
 coverMorph();
 music();
 clickPetals();

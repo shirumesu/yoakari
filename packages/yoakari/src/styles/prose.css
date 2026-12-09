@@ -57,6 +57,9 @@
 /* 代码块交给 Expressive Code，这里只调外边距；颜色、边框在集成里用 token 覆盖，折叠长代码的样式也在那边
    （markdown/expressive-code.ts：它的样式不分层，又会重置块内所有元素，这里的分层样式够不进去） */
 .prose .expressive-code{margin:1.4em 0}
+/* Expressive Code 把它的样式表放在第一个代码块旁边（正文里），换页时比页面晚一帧生效；这一帧里长代码行别把整页撑宽
+   （手机上视口一变，浏览器就放弃这次换页过渡）。和它自己的这一条一样 */
+.prose .expressive-code pre{overflow-x:auto}
 /* Mermaid 图在客户端渲染：渲染前占位并写着「正在绘制」，画不出来时显示源码和出错原因（client/main.ts） */
 .prose pre.mermaid{position:relative;display:flex;justify-content:center;margin:1.4em 0;padding:16px;border-radius:12px;background:var(--code-bg);border:1px solid var(--line);color:transparent;min-height:80px}
 .prose pre.mermaid:not([data-done])::after{content:"正在绘制图表…";position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
