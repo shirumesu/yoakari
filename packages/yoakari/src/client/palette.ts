@@ -110,7 +110,7 @@ export function palette() {
   };
   const onClick = (e: MouseEvent) => {
     const t = e.target as Element;
-    if (t.closest('[data-yk-palette-toggle]')) return open(panel.hidden);
+    if (t.closest('[data-yk-palette-toggle]')) return open(!!panel.hidden);
     if (!panel.hidden && !box.contains(t)) return open(false);
     const b = t.closest<HTMLButtonElement>('[data-pref]');
     if (b && panel.contains(b)) {

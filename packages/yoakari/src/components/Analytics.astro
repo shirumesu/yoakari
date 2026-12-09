@@ -1,0 +1,10 @@
+---
+// Visit counting that only shows up in the owner's dashboards (`analytics`). Both scripts follow the
+// ClientRouter's page changes on their own (history API), so they load once.
+import config from 'virtual:yoakari/config';
+const { analytics } = config;
+---
+{analytics?.cloudflare && (
+  <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: analytics.cloudflare, spa: true })}></script>
+)}
+{analytics?.umami && <script is:inline defer src={analytics.umami.src} data-website-id={analytics.umami.id}></script>}

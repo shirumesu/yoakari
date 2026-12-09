@@ -140,7 +140,7 @@ button{font:inherit;color:inherit}
 .stats div{display:flex;flex-direction:column;line-height:1.35}
 .stats div+div{border-left:1px solid var(--line)}
 .stats b{font-size:19px;font-variant-numeric:tabular-nums}
-.stats span{font-size:12px;color:var(--muted)}
+.stats b+span{font-size:12px;color:var(--muted)}
 .side-nav{padding:8px;display:flex;flex-direction:column;gap:2px}
 .side-nav a{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:11px;text-decoration:none;font-size:14.5px;transition:background .2s,color .2s,transform .32s var(--ease)}
 .side-nav a:hover{background:var(--primary-soft);color:var(--primary-text);transform:translateX(3px)}

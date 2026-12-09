@@ -7,6 +7,7 @@ import 'katex/dist/katex.min.css';
 import '../../styles/post.css';
 import Base from '../../components/Base.astro';
 import Cover from '../../components/Cover.astro';
+import type { HeroMeta } from '../../components/Hero.astro';
 import Icon from '../../components/Icon.astro';
 import Toc from '../../components/Toc.astro';
 import {
@@ -32,11 +33,15 @@ const { post, prev, next, series, related } = Astro.props;
 const { data } = post;
 const { Content, headings } = await render(post);
 const stats = readingStats(post.body);
-const meta = [
+// likes, views and comments are counted under the post's path (client/waline.ts)
+const path = decodeURI(postUrl(post));
+const comments = !!config.waline && data.comments;
+const meta: HeroMeta[] = [
   { icon: 'calendar', text: formatDate(data.published) },
   ...(data.updated ? [{ icon: 'pen', text: `更新于 ${formatDate(data.updated)}` }] : []),
   { icon: 'pen', text: `${stats.words} 字` },
   { icon: 'clock', text: `${stats.minutes} 分钟` },
+  ...(config.waline?.pageview ? [{ icon: 'eye', text: ' 次浏览', count: { kind: 'pageview' as const, path } }] : []),
 ];
 const og = typeof data.image === 'string'
   ? data.image
@@ -84,6 +89,12 @@ const place = series.findIndex((p) => p.id === post.id);
       <Content />
     </div>
     <div class="post-foot">
+      {config.waline && (
+        <div class="post-actions">
+          <button type="button" class="like" data-yk-like={path} aria-pressed="false"><Icon name="heart" /><span>喜欢</span><b></b></button>
+          {comments && <a class="to-comments" href="#comments"><Icon name="chat" /><span>评论</span><b data-yk-count="comments" data-path={path}></b></a>}
+        </div>
+      )}
       {data.tags.length > 0 && (
         <div class="post-tags">{data.tags.map((t) => <a href={tagUrl(t)}><Icon name="tag" small />{t}</a>)}</div>
       )}
@@ -121,6 +132,12 @@ const place = series.findIndex((p) => p.id === post.id);
           </li>
         ))}
       </ul>
+    </section>
+  )}
+  {comments && (
+    <section class="card comments" id="comments" aria-labelledby="yk-comments">
+      <h2 id="yk-comments"><Icon name="chat" small />评论</h2>
+      <div data-yk-waline={path}></div>
     </section>
   )}
 </Base>

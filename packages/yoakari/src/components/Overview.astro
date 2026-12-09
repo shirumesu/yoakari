@@ -80,7 +80,7 @@ const widgets = Astro.props.drawer && !config.sidebar.includes('nav') ? (['nav',
           <div><dt>文章</dt><dd><b class="roll" data-roll={posts.length}>{posts.length}</b> 篇</dd></div>
           <div><dt>字数</dt><dd><b class="roll" data-roll={words.toLocaleString('en-US')}>{words.toLocaleString('en-US')}</b> 字</dd></div>
           {lastChange && <div><dt>最近更新</dt><dd><time datetime={lastChange.toISOString()}>{formatDate(lastChange)}</time></dd></div>}
-          {config.waline?.pageview && <div><dt>本页浏览</dt><dd><b class="waline-pageview-count" data-path={here}>…</b> 次</dd></div>}
+          {config.waline?.pageview && <div><dt>本页浏览</dt><dd><b data-yk-count="pageview" data-path={decodeURI(here)}>…</b> 次</dd></div>}
         </dl>
       </div>
     );

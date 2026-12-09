@@ -3,6 +3,7 @@
 import { awayTitle, clickPetals, loadingBar, rollNumbers } from './effects.ts';
 import { heroMotion } from './hero.ts';
 import { calendar } from './widgets.ts';
+import { waline } from './waline.ts';
 import { coverMorph } from './morph.ts';
 import { motionReduced, palette } from './palette.ts';
 import { startPetals } from './petals.ts';
@@ -122,7 +123,7 @@ document.addEventListener('astro:before-swap', () => {
 document.addEventListener('astro:page-load', () => {
   lastY = sideY = scrollY;
   $('#yk-nav')?.classList.toggle('scrolled', scrollY >= NAV_TOP);
-  cleanups.push(sidebar(), toc(), uptime(), outdated(), mermaid(), palette(), rollNumbers(), heroMotion(), calendar(), lost());
+  cleanups.push(sidebar(), toc(), uptime(), outdated(), mermaid(), palette(), rollNumbers(), heroMotion(), calendar(), lost(), waline());
   onScroll();
   closeDrawer();
 });

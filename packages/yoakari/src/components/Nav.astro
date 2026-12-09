@@ -38,8 +38,17 @@ const isActive = (href: string) => {
     </nav>
     <button class="icon-btn nav-search" type="button" data-yk-open="search" aria-label="搜索文章"><Icon name="search" /></button>
     <Palette />
+    {/* the visitor's Waline account (comments, moments): logs in, or opens a small menu once logged in */}
     {config.waline && config.waline.login !== 'disable' && (
-      <button class="icon-btn nav-user" type="button" data-yk-user aria-label="登录" title="登录"><Icon name="user" /></button>
+      <div class="nav-user-wrap">
+        <button class="icon-btn nav-user" type="button" data-yk-user aria-label="登录" title="登录" aria-controls="yk-user-menu" aria-expanded="false"><Icon name="user" /></button>
+        <div class="user-menu" id="yk-user-menu" hidden>
+          <b data-yk-user-name></b>
+          <a href={`${config.waline.server.replace(/\/$/, '')}/ui/profile`} target="_blank" rel="noopener"><Icon name="user" small />个人资料</a>
+          <a href={`${config.waline.server.replace(/\/$/, '')}/ui/`} target="_blank" rel="noopener" data-yk-admin hidden><Icon name="chat" small />管理评论</a>
+          <button type="button" data-yk-logout><Icon name="logout" small />退出登录</button>
+        </div>
+      </div>
     )}
     {/* the studio is its own app without the ClientRouter: load it as a whole page */}
     {config.studio && <a class="icon-btn nav-studio" href={url('/studio/')} aria-label="写作室" title="写作室" data-astro-reload><Icon name="pen" /></a>}

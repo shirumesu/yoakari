@@ -10,6 +10,7 @@ import '../styles/prose.css';
 import '../styles/palette.css';
 import '../styles/effects.css';
 import '../styles/widgets.css';
+import '../styles/waline.css';
 import 'virtual:yoakari/custom-css';
 import Footer from './Footer.astro';
 import Hero, { type HeroProps } from './Hero.astro';
@@ -17,6 +18,7 @@ import Icon from './Icon.astro';
 import Nav from './Nav.astro';
 import Overview from './Overview.astro';
 import Prefs from './Prefs.astro';
+import Analytics from './Analytics.astro';
 import Search from './Search.svelte';
 import Sprite from './Sprite.astro';
 
@@ -55,6 +57,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     <meta name="generator" content={Astro.generator} />
     <!-- the visitor's palette (light / dark, colour, size…) before the first paint and after each navigation -->
     <Prefs />
+    <Analytics />
     <ClientRouter />
   </head>
   <body>

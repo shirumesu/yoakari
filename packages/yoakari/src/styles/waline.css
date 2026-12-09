@@ -1,0 +1,64 @@
+/* Waline 跟着主题走：它的变量全换成主题的颜色，明暗也就随之切换（所以不用 Waline 自己的 dark 选项）。
+   这一段故意不放进 @layer：Waline 自带的样式不在层里，层里的规则总是输给它 */
+[data-waline]{
+  --waline-font-size:15px;
+  --waline-white:var(--on-accent);
+  --waline-light-grey:var(--muted);
+  --waline-dark-grey:var(--muted);
+  --waline-theme-color:var(--btn);
+  --waline-active-color:var(--primary-text);
+  --waline-color:var(--fg);
+  --waline-bg-color:transparent;
+  --waline-bg-color-light:var(--bg2);
+  --waline-bg-color-hover:var(--hover);
+  --waline-border-color:var(--line);
+  --waline-disable-bg-color:var(--bg2);
+  --waline-disable-color:var(--muted);
+  --waline-code-bg-color:var(--bg2);
+  --waline-bq-color:var(--primary-soft);
+  --waline-avatar-size:3rem;
+  --waline-m-avatar-size:2.4rem;
+  --waline-avatar-radius:50%;
+  --waline-badge-color:var(--primary-text);
+  --waline-info-bg-color:var(--bg2);
+  --waline-info-color:var(--muted);
+  --waline-border:1px solid var(--line);
+  --waline-box-shadow:none;
+  font-family:inherit;
+}
+[data-waline] .wl-panel{border-radius:14px;margin:0 0 1.2em}
+[data-waline] .wl-editor{min-height:6em}
+[data-waline] .wl-btn{border-radius:999px}
+[data-waline] .wl-btn.primary{box-shadow:0 4px 12px var(--btn-shadow)}
+[data-waline] .wl-content{font-size:15px;line-height:1.8}
+[data-waline] .wl-card .wl-nick{font-weight:700}
+[data-waline] .wl-power{opacity:.55}
+
+@layer yoakari {
+/* 文章底部：喜欢、去评论 */
+.post-actions{display:flex;justify-content:center;gap:12px;margin:4px 0 6px}
+.post-actions>*{display:inline-flex;align-items:center;gap:6px;padding:8px 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:14px;text-decoration:none;cursor:pointer;transition:transform .2s,background .2s,color .2s,border-color .2s}
+.post-actions>*:hover{transform:translateY(-2px);border-color:var(--primary);color:var(--primary-text)}
+.post-actions b{font-weight:400;font-variant-numeric:tabular-nums}
+.like[aria-pressed="true"]{color:var(--primary-text);border-color:var(--primary);background:var(--primary-soft)}
+.like[aria-pressed="true"] .i{fill:currentColor}
+.like.pop .i{animation:like-pop .5s var(--ease-expo)}
+@keyframes like-pop{0%{scale:1}35%{scale:1.35}100%{scale:1}}
+:root[data-motion="reduced"] .like.pop .i{animation:none}
+
+.comments{padding:18px clamp(16px,4vw,30px) 14px}
+.comments h2{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:16px;letter-spacing:.06em}
+.comments h2 .i{color:var(--primary)}
+
+/* 顶栏的账号按钮和菜单 */
+.nav-user-wrap{position:relative}
+.nav-user.signed{padding:0;overflow:hidden}
+.nav-user.signed .i{display:none}
+.nav-user img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.user-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:160px;display:flex;flex-direction:column;padding:8px;border-radius:14px;background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:var(--shadow-hover);border:1px solid var(--line)}
+.user-menu[hidden]{display:none}
+.user-menu b{padding:4px 10px 8px;font-size:13.5px;border-bottom:1px dashed var(--line);margin-bottom:4px}
+.user-menu a,.user-menu button{display:flex;align-items:center;gap:8px;padding:7px 10px;border:0;border-radius:9px;background:transparent;color:var(--fg);font:inherit;font-size:13.5px;text-align:left;text-decoration:none;cursor:pointer}
+.user-menu a:hover,.user-menu button:hover{background:var(--primary-soft);color:var(--primary-text)}
+.user-menu a[hidden]{display:none}
+}

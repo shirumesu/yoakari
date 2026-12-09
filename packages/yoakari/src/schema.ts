@@ -25,8 +25,9 @@ export const postsSchema = ({ image }: SchemaContext) =>
     series: z.preprocess(blankToUndefined, z.string().optional()),
     /** The content can go out of date: after `outdatedAfter` days without an update the post says so at its top. */
     timely: z.boolean().default(false),
-    /** Comments at the end of the post (when the site has Waline). */
-    comments: z.boolean().default(true),
+    /** Comments at the end of the post (when the site has Waline). Off by default: the site's conversation
+     *  lives on the moments page, and a post opens its own only when it asks for one. */
+    comments: z.boolean().default(false),
   });
 
 export type PostData = z.output<ReturnType<typeof postsSchema>>;

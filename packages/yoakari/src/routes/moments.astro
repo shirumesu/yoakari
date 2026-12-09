@@ -16,14 +16,15 @@ const entries = (await getCollection('moments', (m) => import.meta.env.DEV || !m
   .sort((a, b) => Number(b.data.pinned) - Number(a.data.pinned) || b.data.published.getTime() - a.data.published.getTime());
 const moments = await Promise.all(entries.map(async (m) => ({ m, Content: (await render(m)).Content })));
 const pagePath = url(page.path);
-const momentPath = (id: string) => `${pagePath}${id}/`;
+// a moment's likes and comments are kept under the page's path with its anchor, so a link to a comment lands on it
+const momentPath = (id: string) => `${pagePath}#m-${id}`;
 const { author } = config;
 ---
 <Base title={page.title} description={page.description} view="page" hero={{ variant: 'page', chip: 'MOMENTS', title: page.title, text: page.description }}>
   {config.waline && (
     <div class="moments-tabs" role="tablist" aria-label="动态">
       <button type="button" role="tab" aria-selected="true" aria-controls="yk-m-mine" data-yk-tab="mine"><Icon name="feather" small />{author.name}的动态<small>{moments.length}</small></button>
-      <button type="button" role="tab" aria-selected="false" aria-controls="yk-m-all" data-yk-tab="all"><Icon name="chat" small />大家说<small class="waline-comment-count" data-path={pagePath}></small></button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="yk-m-all" data-yk-tab="all"><Icon name="chat" small />大家说<small data-yk-count="comments" data-path={pagePath}></small></button>
     </div>
   )}
   <section class="moments" id="yk-m-mine" role={config.waline ? 'tabpanel' : undefined}>
@@ -51,17 +52,17 @@ const { author } = config;
         {config.waline && (
           <footer class="m-actions">
             <button type="button" class="like" data-yk-like={momentPath(m.id)} aria-pressed="false"><Icon name="heart" small /><span>喜欢</span><b></b></button>
-            <button type="button" class="reply" data-yk-thread={momentPath(m.id)} aria-expanded="false"><Icon name="chat" small /><span>评论</span><b class="waline-comment-count" data-path={momentPath(m.id)}></b></button>
+            <button type="button" class="reply" data-yk-thread={momentPath(m.id)} aria-expanded="false" aria-controls={`m-${m.id}-thread`}><Icon name="chat" small /><span>评论</span><b data-yk-count="comments" data-path={momentPath(m.id)}></b></button>
           </footer>
         )}
-        {config.waline && <div class="m-thread" data-yk-thread-box={momentPath(m.id)} hidden></div>}
+        {config.waline && <div class="m-thread" id={`m-${m.id}-thread`} data-yk-thread-box={momentPath(m.id)} hidden><div data-yk-waline={momentPath(m.id)}></div></div>}
       </article>
     ))}
   </section>
   {config.waline && (
     <section class="card moments-wall" id="yk-m-all" role="tabpanel" hidden>
       <p class="wall-lead">这里谁都可以发一条：打个招呼、留个言、聊聊最近在看的番……可以匿名，也可以登录。</p>
-      <div data-yk-waline={pagePath}></div>
+      <div data-yk-waline={pagePath} data-placeholder="说点什么吧～ 打招呼、留言、安利番剧都可以"></div>
     </section>
   )}
 </Base>

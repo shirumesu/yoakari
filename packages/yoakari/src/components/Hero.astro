@@ -7,9 +7,11 @@ import { placeholder, sourceOf } from '../utils/lqip.ts';
 import { type Post, toneOf } from '../utils/posts.ts';
 import Icon from './Icon.astro';
 
+/** A line under a post's title; `count` is a Waline counter filled in the browser (client/waline.ts). */
+export type HeroMeta = { icon: string; text: string; count?: { kind: 'pageview' | 'comments'; path: string } };
 export type HeroProps =
   | { variant: 'home' }
-  | { variant: 'post'; post: Post; meta: Array<{ icon: string; text: string }> }
+  | { variant: 'post'; post: Post; meta: HeroMeta[] }
   | { variant: 'page'; title: string; chip?: string; text?: string };
 
 const hero = Astro.props as HeroProps;
@@ -71,7 +73,7 @@ const tone = hero.variant === 'post' && !cover ? toneOf(hero.post.id) : null;
     <div class="hero-copy hero-plate">
       {hero.post.data.category && <span class="chip-hero">{hero.post.data.category}</span>}
       <h1 class="post-h">{hero.post.data.title}</h1>
-      <div class="hero-meta">{hero.meta.map((m) => <span><Icon name={m.icon} small />{m.text}</span>)}</div>
+      <div class="hero-meta">{hero.meta.map((m) => <span><Icon name={m.icon} small />{m.count && <b data-yk-count={m.count.kind} data-path={m.count.path}>…</b>}{m.text}</span>)}</div>
     </div>
   )}
   {hero.variant === 'page' && (

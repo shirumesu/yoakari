@@ -24,6 +24,11 @@
       "icon": "archive"
     },
     {
+      "label": "动态",
+      "href": "/moments/",
+      "icon": "feather"
+    },
+    {
       "label": "书签",
       "href": "/links/",
       "icon": "link"
@@ -36,7 +41,24 @@
     {
       "label": "关于",
       "href": "/about/",
-      "icon": "user"
+      "icon": "user",
+      "children": [
+        {
+          "label": "此刻",
+          "href": "/now/",
+          "icon": "compass"
+        },
+        {
+          "label": "项目",
+          "href": "/projects/",
+          "icon": "box"
+        },
+        {
+          "label": "装备",
+          "href": "/uses/",
+          "icon": "laptop"
+        }
+      ]
     }
   ],
   "socials": [
@@ -155,5 +177,46 @@
     "categories",
     "tags",
     "calendar"
-  ]
+  ],
+  "moments": {
+    "path": "/moments/",
+    "title": "动态",
+    "description": "比文章短、比书签长的碎碎念"
+  },
+  "projects": {
+    "path": "/projects/",
+    "title": "项目",
+    "description": "写过和正在写的东西",
+    "items": [
+      {
+        "title": "yoakari",
+        "url": "https://github.com/shirumesu/yoakari",
+        "description": "这个站点用的 Astro 博客主题：调色板、写作室、动态页。",
+        "tags": [
+          "Astro",
+          "TypeScript",
+          "CSS"
+        ],
+        "status": "active"
+      },
+      {
+        "title": "雪見の小屋",
+        "url": "https://example.com/",
+        "description": "这个示例站点本身。",
+        "tags": [
+          "Markdown"
+        ],
+        "status": "maintained"
+      },
+      {
+        "title": "旧博客",
+        "url": "https://example.com/old/",
+        "description": "Hexo 时代的老站，只读存档。",
+        "tags": [
+          "Hexo"
+        ],
+        "status": "archived"
+      }
+    ]
+  }
 }
