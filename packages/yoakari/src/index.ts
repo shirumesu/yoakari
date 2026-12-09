@@ -19,6 +19,7 @@ import { bodyFontCss, type FontBuild, fontCssPlugin, monoStylesheets, subsetBody
 import { rehypePostImages } from './markdown/rehype-post-images.ts';
 import { rehypeYoakari } from './markdown/rehype-yoakari.ts';
 import { remarkYoakari } from './markdown/remark-yoakari.ts';
+import { ogImages } from './og/vite.ts';
 import { devAuthMiddleware } from './studio/dev-auth.ts';
 
 export type { YoakariUserConfig } from './config.ts';
@@ -33,6 +34,8 @@ const ROUTES: Array<[pattern: string, file: string]> = [
   ['/categories/[category]', 'categories/[category]'],
   ['/series/[series]', 'series/[series]'],
   ['/rss.xml', 'rss.xml'],
+  ['/rss.xsl', 'rss.xsl'],
+  ['/og/[...path].jpg', 'og/[...path].jpg'],
   ['/404', '404'],
 ];
 const PAGE_EXTENSIONS = ['.astro', '.md', '.mdx', '.ts', '.js', '.html'];
@@ -90,7 +93,7 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
         for (const [pattern, file] of ROUTES) {
           const own = PAGE_EXTENSIONS.some((ext) => existsSync(new URL(`pages/${file}${ext}`, astroConfig.srcDir)));
           if (own) logger.info(`${pattern}: using the site's own page`);
-          else injectRoute({ pattern, entrypoint: `astro-yoakari/routes/${file}${file === 'rss.xml' ? '.ts' : '.astro'}` });
+          else injectRoute({ pattern, entrypoint: `astro-yoakari/routes/${file}${/\.(xml|xsl|jpg)$/.test(file) ? '.ts' : '.astro'}` });
         }
         // optional pages: only built when configured, at the path the site chose
         if (config.bookmarks) injectRoute({ pattern: config.bookmarks.path.replace(/\/$/, ''), entrypoint: 'astro-yoakari/routes/bookmarks.astro' });
@@ -159,6 +162,7 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
             plugins: [
               virtualModules(config, customCss, fonts, siteImages, studioInfo),
               fontCssPlugin(),
+              ogImages(),
               // `astro dev` answers /studio/auth/* itself (the deployed site has the Worker for that), reading GITHUB_* from .env
               ...(config.studio && command === 'dev' ? [devAuthMiddleware(devEnv(astroConfig.root))] : []),
             ],

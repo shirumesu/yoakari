@@ -17,10 +17,11 @@ import subsetFont from 'subset-font';
 export const BODY_FAMILY = 'Resource Han Rounded CN';
 /** The weights the theme uses (its few 500s render as 400). */
 const WEIGHTS = { 400: 'Regular', 700: 'Bold' } as const;
-type Weight = keyof typeof WEIGHTS;
+export type Weight = keyof typeof WEIGHTS;
 const weights = Object.keys(WEIGHTS).map(Number) as Weight[];
 
-const fontFile = (w: Weight) => fileURLToPath(new URL(`../fonts/ResourceHanRoundedCN-${WEIGHTS[w]}.woff2`, import.meta.url));
+/** The full font file of a weight (also cut down for the Open Graph images, og/render.ts). */
+export const fontFile = (w: Weight) => fileURLToPath(new URL(`../fonts/ResourceHanRoundedCN-${WEIGHTS[w]}.woff2`, import.meta.url));
 const placeholder = (w: Weight) => `__YOAKARI_BODY_FONT_${w}__`;
 
 /** @font-face rules of the body font, inlined in every page: the full fonts in dev, placeholders in a build. */
@@ -62,7 +63,8 @@ export interface FontBuild {
  */
 export async function subsetBodyFont({ outDir, base, assetsDir, skip }: FontBuild) {
   const root = fileURLToPath(outDir);
-  const pages = (await readdir(root, { recursive: true })).filter((f) => f.endsWith('.html'));
+  // the pages, and the feed's stylesheet (routes/rss.xsl.ts), which a browser shows as a page too
+  const pages = (await readdir(root, { recursive: true })).filter((f) => f.endsWith('.html') || f.endsWith('.xsl'));
   const html = new Map(await Promise.all(pages.map(async (p) => [p, await readFile(join(root, p), 'utf8')] as const)));
 
   const chars = new Set(ALWAYS);

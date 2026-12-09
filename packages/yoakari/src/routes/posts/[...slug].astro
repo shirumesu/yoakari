@@ -1,6 +1,5 @@
 ---
 import type { GetStaticPaths } from 'astro';
-import { getImage } from 'astro:assets';
 import { render } from 'astro:content';
 import config from 'virtual:yoakari/config';
 import 'katex/dist/katex.min.css';
@@ -43,15 +42,10 @@ const meta: HeroMeta[] = [
   { icon: 'clock', text: `${stats.minutes} 分钟` },
   ...(config.waline?.pageview ? [{ icon: 'eye', text: ' 次浏览', count: { kind: 'pageview' as const, path } }] : []),
 ];
-const og = typeof data.image === 'string'
-  ? data.image
-  : data.image
-    ? new URL((await getImage({ src: data.image, width: 1200, format: 'jpeg' })).src, Astro.site).href
-    : undefined;
 const toc = headings.some((h) => h.depth === 2 || h.depth === 3);
 const place = series.findIndex((p) => p.id === post.id);
 ---
-<Base title={data.title} description={excerptOf(post, 160)} view="post" ogImage={og} hero={{ variant: 'post', post, meta }}>
+<Base title={data.title} description={excerptOf(post, 160)} view="post" post={post} hero={{ variant: 'post', post, meta }}>
   <Fragment slot="side">
     {toc && <div class="card toc-card"><h2 class="toc-title"><Icon name="list" small />目录</h2><Toc headings={headings} /></div>}
   </Fragment>

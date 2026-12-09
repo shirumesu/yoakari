@@ -12,28 +12,28 @@ import '../styles/effects.css';
 import '../styles/widgets.css';
 import '../styles/waline.css';
 import 'virtual:yoakari/custom-css';
+import Analytics from './Analytics.astro';
 import Footer from './Footer.astro';
 import Hero, { type HeroProps } from './Hero.astro';
 import Icon from './Icon.astro';
+import Music from './Music.astro';
 import Nav from './Nav.astro';
 import Overview from './Overview.astro';
 import Prefs from './Prefs.astro';
-import Analytics from './Analytics.astro';
-import Music from './Music.astro';
 import Search from './Search.svelte';
+import Seo from './Seo.astro';
 import Sprite from './Sprite.astro';
+import type { Post } from '../utils/posts.ts';
 
 interface Props {
   title?: string;
   description?: string;
   view: 'home' | 'post' | 'page';
   hero: HeroProps;
-  /** Absolute URL of an image for link previews. */
-  ogImage?: string;
+  /** The post the page shows: its meta tags, JSON-LD and link-preview image come from it (Seo.astro). */
+  post?: Post;
 }
-const { title, description = config.description, view, hero, ogImage } = Astro.props;
-const fullTitle = title ? `${title} - ${config.title}` : config.title;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const { title, description = config.description, view, hero, post } = Astro.props;
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 ---
 <!doctype html>
@@ -41,20 +41,10 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{fullTitle}</title>
-    {description && <meta name="description" content={description} />}
-    <link rel="canonical" href={canonical} />
+    <Seo title={title} description={description} view={view} post={post} />
     {config.favicon && <link rel="icon" href={config.favicon} />}
     {/* the body font (`webFonts`): two @font-face rules, their URLs filled in once the build has cut the font down */}
     {fontFaces && <style is:inline set:html={fontFaces} />}
-    <link rel="alternate" type="application/rss+xml" title={config.title} href={`${base}rss.xml`} />
-    <link rel="sitemap" href={`${base}sitemap-index.xml`} />
-    <meta property="og:site_name" content={config.title} />
-    <meta property="og:title" content={title ?? config.title} />
-    <meta property="og:type" content={view === 'post' ? 'article' : 'website'} />
-    <meta property="og:url" content={canonical} />
-    {description && <meta property="og:description" content={description} />}
-    {ogImage && <meta property="og:image" content={ogImage} />}
     <meta name="generator" content={Astro.generator} />
     <!-- the visitor's palette (light / dark, colour, size…) before the first paint and after each navigation -->
     <Prefs />
