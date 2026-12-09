@@ -78,3 +78,24 @@ export function homePages(posts: Post[]) {
   };
 }
 export const pageUrl = (n: number) => (n === 1 ? url('/') : url(`/page/${n}/`));
+
+export const seriesUrl = (series: string) => url(`/series/${encodeURIComponent(series)}/`);
+
+/** Posts of a series in reading order (oldest first). */
+export const seriesPosts = (posts: Post[], series: string) =>
+  posts.filter((p) => p.data.series === series).sort((a, b) => a.data.published.getTime() - b.data.published.getTime());
+
+/**
+ * Up to `n` other posts on the same subjects: two points per shared tag, one for the same category; posts of
+ * the same series are left out (the series box lists them). Ties go to the newer post.
+ */
+export function relatedPosts(posts: Post[], post: Post, n = 3) {
+  const tags = new Set(post.data.tags);
+  return posts
+    .filter((p) => p.id !== post.id && !(post.data.series && p.data.series === post.data.series))
+    .map((p) => ({ p, score: p.data.tags.filter((t) => tags.has(t)).length * 2 + (post.data.category && p.data.category === post.data.category ? 1 : 0) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || b.p.data.published.getTime() - a.p.data.published.getTime())
+    .slice(0, n)
+    .map((x) => x.p);
+}

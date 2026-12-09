@@ -1,0 +1,46 @@
+---
+// The visitor's own settings from the palette, applied before the first paint and again after every
+// client-side navigation, so the page never flashes the defaults first. Stored in localStorage:
+// `yoakari-theme` (light / dark; absent = follow the system; the studio reads this key too) and
+// `yoakari-prefs` (everything else, see client/palette.ts). The palette edits them and calls
+// `window.yoakariPrefs.apply()`.
+import config from 'virtual:yoakari/config';
+
+const site = { hue: config.hue, seasons: config.seasons, list: config.listStyle };
+---
+<script is:inline define:vars={{ site }}>
+  // month (0–11) → season of the visitor's calendar (northern hemisphere)
+  const SEASON = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
+  const read = (key) => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null; // storage blocked: the visitor gets the site's defaults
+    }
+  };
+  const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+  const calmMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  const prefs = () => {
+    const raw = read('yoakari-prefs');
+    return raw ? JSON.parse(raw) : {};
+  };
+  const apply = () => {
+    const root = document.documentElement;
+    const mode = read('yoakari-theme');
+    const p = prefs();
+    if (mode === 'light' || mode === 'dark') root.dataset.theme = mode;
+    else root.removeAttribute('data-theme');
+    root.dataset.dark = (mode ? mode === 'dark' : darkMQ.matches) ? '1' : '0';
+    const hue = p.hue === 'season' ? site.seasons[SEASON[new Date().getMonth()]] : typeof p.hue === 'number' ? p.hue : site.hue;
+    root.style.setProperty('--h', String(hue));
+    root.dataset.motion = p.motion ?? (calmMQ.matches ? 'reduced' : 'full');
+    root.dataset.list = p.list ?? site.list;
+    if (p.size) root.dataset.size = p.size;
+    else root.removeAttribute('data-size');
+  };
+  window.yoakariPrefs = { apply, prefs, season: () => SEASON[new Date().getMonth()] };
+  apply();
+  darkMQ.addEventListener('change', apply);
+  calmMQ.addEventListener('change', apply);
+  document.addEventListener('astro:after-swap', apply);
+</script>

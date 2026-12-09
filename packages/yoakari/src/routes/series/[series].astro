@@ -1,0 +1,33 @@
+---
+// One series: its posts in reading order.
+import type { GetStaticPaths } from 'astro';
+import Base from '../../components/Base.astro';
+import Cover from '../../components/Cover.astro';
+import { excerptOf, formatDate, getPosts, postUrl, seriesPosts } from '../../utils/posts.ts';
+import '../../styles/post.css';
+
+export const getStaticPaths = (async () => {
+  const posts = await getPosts();
+  const names = [...new Set(posts.map((p) => p.data.series).filter((s): s is string => !!s))];
+  return names.map((series) => ({ params: { series }, props: { series, posts: seriesPosts(posts, series) } }));
+}) satisfies GetStaticPaths;
+
+const { series, posts } = Astro.props;
+---
+<Base title={`系列：${series}`} view="page" hero={{ variant: 'page', chip: 'SERIES', title: series, text: `共 ${posts.length} 篇，按顺序读` }}>
+  <ol class="card series-list">
+    {posts.map((p, i) => (
+      <li>
+        <a href={postUrl(p)}>
+          <span class="n">{String(i + 1).padStart(2, '0')}</span>
+          <span class="thumb"><Cover post={p} widths={[320]} sizes="160px" morph /></span>
+          <span class="body">
+            <b>{p.data.title}</b>
+            <small>{formatDate(p.data.published)}</small>
+            <span class="ex">{excerptOf(p, 90)}</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</Base>

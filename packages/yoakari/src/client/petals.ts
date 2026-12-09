@@ -1,5 +1,8 @@
 // Falling sakura petals on a fixed canvas. The canvas survives page swaps (transition:persist),
-// so this starts once per visit.
+// so this starts once per visit. Stops while the tab is hidden, with reduced motion, or when the visitor
+// switches petals off in the palette.
+import { effectOn, motionReduced } from './palette.ts';
+
 type Petal = { x: number; y: number; s: number; vy: number; vx: number; rot: number; vr: number; flip: number; vf: number; sway: number; ph: number; a: number };
 
 export function startPetals() {
@@ -7,7 +10,6 @@ export function startPetals() {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('yoakari: 2d canvas context unavailable');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let petals: Petal[] = [];
   let raf = 0;
   let W = 0;
@@ -62,7 +64,7 @@ export function startPetals() {
     cancelAnimationFrame(raf);
     raf = 0;
     ctx.clearRect(0, 0, W, H);
-    if (!on || reduce.matches) return;
+    if (!on || motionReduced() || !effectOn('petals')) return;
     const n = W < 700 ? 12 : 24;
     if (petals.length !== n) petals = Array.from({ length: n }, () => spawn(true));
     raf = requestAnimationFrame(frame);
@@ -70,6 +72,8 @@ export function startPetals() {
   resize();
   addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => run(!document.hidden));
-  reduce.addEventListener('change', () => run(!document.hidden));
+  // a palette change, or the system's reduced-motion setting (Prefs.astro turns it into data-motion)
+  new MutationObserver(() => run(!document.hidden)).observe(document.documentElement, { attributeFilter: ['data-motion'] });
+  document.addEventListener('yoakari:prefs', () => run(!document.hidden));
   run(true);
 }

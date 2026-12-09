@@ -4,22 +4,31 @@ import { getImage } from 'astro:assets';
 import { render } from 'astro:content';
 import config from 'virtual:yoakari/config';
 import 'katex/dist/katex.min.css';
+import '../../styles/post.css';
 import Base from '../../components/Base.astro';
 import Cover from '../../components/Cover.astro';
 import Icon from '../../components/Icon.astro';
 import Toc from '../../components/Toc.astro';
-import { categoryUrl, excerptOf, formatDate, getPosts, type Post, postUrl, readingStats, tagUrl, url } from '../../utils/posts.ts';
+import {
+  categoryUrl, excerptOf, formatDate, getPosts, type Post, postUrl, readingStats, relatedPosts, seriesPosts, seriesUrl, tagUrl, url,
+} from '../../utils/posts.ts';
 
 export const getStaticPaths = (async () => {
   const posts = await getPosts();
   return posts.map((post, i) => ({
     params: { slug: post.id },
     // posts are newest first: the previous (older) one is the next in the list
-    props: { post, prev: posts[i + 1] as Post | undefined, next: posts[i - 1] as Post | undefined },
+    props: {
+      post,
+      prev: posts[i + 1] as Post | undefined,
+      next: posts[i - 1] as Post | undefined,
+      series: post.data.series ? seriesPosts(posts, post.data.series) : [],
+      related: relatedPosts(posts, post),
+    },
   }));
 }) satisfies GetStaticPaths;
 
-const { post, prev, next } = Astro.props;
+const { post, prev, next, series, related } = Astro.props;
 const { data } = post;
 const { Content, headings } = await render(post);
 const stats = readingStats(post.body);
@@ -34,13 +43,12 @@ const og = typeof data.image === 'string'
   : data.image
     ? new URL((await getImage({ src: data.image, width: 1200, format: 'jpeg' })).src, Astro.site).href
     : undefined;
+const toc = headings.some((h) => h.depth === 2 || h.depth === 3);
+const place = series.findIndex((p) => p.id === post.id);
 ---
-<Base title={data.title} description={excerptOf(post, 160)} view="post" ogImage={og}
-  hero={{ variant: 'post', title: data.title, chip: data.category, meta }}>
+<Base title={data.title} description={excerptOf(post, 160)} view="post" ogImage={og} hero={{ variant: 'post', post, meta }}>
   <Fragment slot="side">
-    {headings.some((h) => h.depth <= 3) && (
-      <div class="card toc-card"><h2 class="toc-title"><Icon name="list" small />目录</h2><Toc headings={headings} /></div>
-    )}
+    {toc && <div class="card toc-card"><h2 class="toc-title"><Icon name="list" small />目录</h2><Toc headings={headings} /></div>}
   </Fragment>
 
   <article class="card article">
@@ -48,8 +56,27 @@ const og = typeof data.image === 'string'
       <a href={url('/')}><Icon name="home" small />首页</a>
       {data.category && <><span>›</span><a class="cur" href={categoryUrl(data.category)}>{data.category}</a></>}
     </div>
-    {headings.some((h) => h.depth <= 3) && (
-      <details class="toc-mobile"><summary>本文目录</summary><Toc headings={headings} /></details>
+    {toc && <details class="toc-mobile"><summary>本文目录</summary><Toc headings={headings} /></details>}
+    {data.timely && (
+      // shown by client/main.ts once the post is older than `outdatedAfter` days on the visitor's date
+      <aside class="outdated" data-yk-outdated={(data.updated ?? data.published).toISOString()} data-days={config.outdatedAfter} hidden>
+        <Icon name="clock" small /><span>这篇文章最后更新于 <b></b> 天前，里面的信息可能已经过时了。</span>
+      </aside>
+    )}
+    {series.length > 1 && (
+      <details class="series" open={series.length <= 6}>
+        <summary>
+          <Icon name="layers" small /><span>系列 <a href={seriesUrl(data.series!)}>{data.series}</a></span>
+          <small>第 {place + 1} 篇 · 共 {series.length} 篇</small>
+        </summary>
+        <ol>
+          {series.map((p) => (
+            <li class:list={{ cur: p.id === post.id }}>
+              {p.id === post.id ? <span aria-current="page">{p.data.title}</span> : <a href={postUrl(p)}>{p.data.title}</a>}
+            </li>
+          ))}
+        </ol>
+      </details>
     )}
     <div class="prose" data-pagefind-body data-pagefind-meta={`title:${data.title}`} lang={data.lang}>
       {/* the title lives in the hero, outside the indexed area: repeat it (and the tags) for search only */}
@@ -66,12 +93,34 @@ const og = typeof data.image === 'string'
           {data.updated && <><br />最后更新于 {formatDate(data.updated)}</>}
         </div>
       )}
+      {series.length > 1 && (place > 0 || place < series.length - 1) && (
+        <nav class="series-step" aria-label="系列里的上一篇和下一篇">
+          {place > 0 ? <a href={postUrl(series[place - 1])}><small>系列上一篇</small>{series[place - 1].data.title}</a> : <span></span>}
+          {place < series.length - 1 && <a class="next" href={postUrl(series[place + 1])}><small>系列下一篇</small>{series[place + 1].data.title}</a>}
+        </nav>
+      )}
       {(prev || next) && (
         <nav class="post-nav" aria-label="上一篇和下一篇">
-          {prev ? <a href={postUrl(prev)}><Cover post={prev} widths={[480]} sizes="480px" /><small>上一篇</small><span>{prev.data.title}</span></a> : <span></span>}
-          {next && <a href={postUrl(next)} class="next"><Cover post={next} widths={[480]} sizes="480px" /><small>下一篇</small><span>{next.data.title}</span></a>}
+          {prev ? <a href={postUrl(prev)}><Cover post={prev} widths={[480]} sizes="480px" morph /><small>上一篇</small><span>{prev.data.title}</span></a> : <span></span>}
+          {next && <a href={postUrl(next)} class="next"><Cover post={next} widths={[480]} sizes="480px" morph /><small>下一篇</small><span>{next.data.title}</span></a>}
         </nav>
       )}
     </div>
   </article>
+  {related.length > 0 && (
+    <section class="card related" aria-labelledby="yk-related">
+      <h2 id="yk-related"><Icon name="flower" small />相关文章</h2>
+      <ul>
+        {related.map((p) => (
+          <li>
+            <a href={postUrl(p)}>
+              <span class="thumb"><Cover post={p} widths={[240]} sizes="120px" morph /></span>
+              <span class="t">{p.data.title}</span>
+              <small>{formatDate(p.data.published)}{p.data.category && ` · ${p.data.category}`}</small>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
 </Base>

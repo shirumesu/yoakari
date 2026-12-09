@@ -145,5 +145,15 @@
   "studio": {
     "repo": "shirumesu/yoakari",
     "root": "examples/demo"
-  }
+  },
+  "sidebar": [
+    "profile",
+    "nav",
+    "notice",
+    "stats",
+    "recent",
+    "categories",
+    "tags",
+    "calendar"
+  ]
 }

@@ -1,11 +1,13 @@
 ---
-// Profile card + site navigation + notice. Used in the sidebar and in the mobile drawer.
+// The sidebar cards (in the order of `sidebar`), also shown in the mobile drawer.
 import { Image } from 'astro:assets';
 import config from 'virtual:yoakari/config';
 import images from 'virtual:yoakari/images';
-import { categoriesOf, countBy, getPosts, tagsOf, url } from '../utils/posts.ts';
+import { categoriesOf, categoryUrl, countBy, formatDate, getPosts, postUrl, readingStats, tagsOf, tagUrl, url } from '../utils/posts.ts';
+import Cover from './Cover.astro';
 import Icon from './Icon.astro';
 
+interface Props { drawer?: boolean }
 const posts = await getPosts();
 const here = Astro.url.pathname;
 const isActive = (href: string) => {
@@ -14,34 +16,118 @@ const isActive = (href: string) => {
 };
 const { author } = config;
 const avatarText = (author.avatarText ?? author.name).slice(0, 1);
+const categories = [...countBy(posts, categoriesOf)].sort((a, b) => b[1] - a[1]);
+const tags = [...countBy(posts, tagsOf)].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+const maxTag = Math.max(1, ...tags.map(([, n]) => n));
+const words = posts.reduce((sum, p) => sum + readingStats(p.body).words, 0);
+const lastChange = posts.reduce<Date | null>((d, p) => {
+  const t = p.data.updated && p.data.updated > p.data.published ? p.data.updated : p.data.published;
+  return !d || t > d ? t : d;
+}, null);
+// the calendar is drawn in the browser (it shows the visitor's current month); it gets the posts' days
+const days = posts.map((p) => ({ d: formatDate(p.data.published), t: p.data.title, u: postUrl(p) }));
+// the drawer is the only navigation on narrow screens: it always has the links
+const widgets = Astro.props.drawer && !config.sidebar.includes('nav') ? (['nav', ...config.sidebar] as const) : config.sidebar;
 ---
-<div class="card profile">
-  <div class="avatar">
-    {/* a `./path` avatar is cut down to the 104px it is shown at (twice and three times for sharp screens) */}
-    {images.avatar ? (
-      <Image src={images.avatar} alt={author.name} width={104} densities={[1, 2, 3]} />
-    ) : author.avatar ? (
-      <img src={author.avatar} alt={author.name} width="104" height="104" />
-    ) : (
-      <span>{avatarText}</span>
-    )}
-  </div>
-  <p class="pname">{author.name}</p>
-  {author.bio.length > 0 && <p class="bio">{author.bio.map((line, i) => <>{i > 0 && <br />}{line}</>)}</p>}
-  {config.socials.length > 0 && (
-    <div class="socials">
-      {config.socials.map((s) => <a href={s.href} aria-label={s.label} title={s.label} rel="me noopener"><Icon name={s.icon} /></a>)}
-    </div>
-  )}
-  <div class="stats">
-    <div><b>{posts.length}</b><span>文章</span></div>
-    <div><b>{countBy(posts, categoriesOf).size}</b><span>分类</span></div>
-    <div><b>{countBy(posts, tagsOf).size}</b><span>标签</span></div>
-  </div>
-</div>
-<nav class="card side-nav" aria-label="站内导航">
-  {config.nav.map((l) => (
-    <a href={url(l.href)} class:list={{ active: isActive(l.href) }}>{l.icon && <Icon name={l.icon} />}{l.label}</a>
-  ))}
-</nav>
-{config.notice && <div class="card notice"><h3><Icon name="megaphone" small />公告</h3>{config.notice}</div>}
+{widgets.map((widget) => {
+  switch (widget) {
+    case 'profile': return (
+      <div class="card profile">
+        <div class="avatar">
+          {/* a `./path` avatar is cut down to the 104px it is shown at (twice and three times for sharp screens) */}
+          {images.avatar ? (
+            <Image src={images.avatar} alt={author.name} width={104} densities={[1, 2, 3]} />
+          ) : author.avatar ? (
+            <img src={author.avatar} alt={author.name} width="104" height="104" />
+          ) : (
+            <span>{avatarText}</span>
+          )}
+        </div>
+        <p class="pname">{author.name}</p>
+        {author.bio.length > 0 && <p class="bio">{author.bio.map((line, i) => <>{i > 0 && <br />}{line}</>)}</p>}
+        {config.socials.length > 0 && (
+          <div class="socials">
+            {config.socials.map((s) => <a href={s.href} aria-label={s.label} title={s.label} rel="me noopener"><Icon name={s.icon} /></a>)}
+          </div>
+        )}
+        <div class="stats">
+          <div><b class="roll" data-roll={posts.length}>{posts.length}</b><span>文章</span></div>
+          <div><b class="roll" data-roll={categories.length}>{categories.length}</b><span>分类</span></div>
+          <div><b class="roll" data-roll={tags.length}>{tags.length}</b><span>标签</span></div>
+        </div>
+      </div>
+    );
+    case 'nav': return (
+      <nav class="card side-nav" aria-label="站内导航">
+        {config.nav.map((l) => (
+          <>
+            <a href={url(l.href)} class:list={{ active: isActive(l.href) }}>{l.icon && <Icon name={l.icon} />}{l.label}</a>
+            {l.children?.length ? (
+              <div class="side-sub">
+                {l.children.map((c) => <a href={url(c.href)} class:list={{ active: isActive(c.href) }}>{c.icon && <Icon name={c.icon} small />}{c.label}</a>)}
+              </div>
+            ) : null}
+          </>
+        ))}
+      </nav>
+    );
+    case 'notice': return config.notice ? <div class="card notice widget"><h3><Icon name="megaphone" small />公告</h3>{config.notice}</div> : null;
+    case 'stats': return (
+      <div class="card widget site-stats">
+        <h3><Icon name="flower" small />站点统计</h3>
+        <dl>
+          {config.since && <div><dt>运行</dt><dd><b class="roll" data-yk-since-roll={config.since}></b> 天</dd></div>}
+          <div><dt>文章</dt><dd><b class="roll" data-roll={posts.length}>{posts.length}</b> 篇</dd></div>
+          <div><dt>字数</dt><dd><b class="roll" data-roll={words.toLocaleString('en-US')}>{words.toLocaleString('en-US')}</b> 字</dd></div>
+          {lastChange && <div><dt>最近更新</dt><dd><time datetime={lastChange.toISOString()}>{formatDate(lastChange)}</time></dd></div>}
+          {config.waline?.pageview && <div><dt>本页浏览</dt><dd><b class="waline-pageview-count" data-path={here}>…</b> 次</dd></div>}
+        </dl>
+      </div>
+    );
+    case 'recent': return posts.length > 0 && (
+      <div class="card widget recent">
+        <h3><Icon name="clock" small />最近文章</h3>
+        <ul>
+          {posts.slice(0, 5).map((p) => (
+            <li>
+              <a href={postUrl(p)}>
+                <span class="thumb"><Cover post={p} widths={[160]} sizes="64px" /></span>
+                <span class="t">{p.data.title}</span>
+                <time datetime={p.data.published.toISOString()}>{formatDate(p.data.published)}</time>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+    case 'categories': return categories.length > 0 && (
+      <div class="card widget cats">
+        <h3><Icon name="folder" small />分类</h3>
+        <ul>{categories.map(([c, n]) => <li><a href={categoryUrl(c)}><span>{c}</span><small>{n}</small></a></li>)}</ul>
+      </div>
+    );
+    case 'tags': return tags.length > 0 && (
+      <div class="card widget cloud">
+        <h3><Icon name="tag" small />标签</h3>
+        <p>{tags.map(([t, n]) => <a href={tagUrl(t)} style={`--w:${(n / maxTag).toFixed(2)}`} title={`${n} 篇`}>{t}</a>)}</p>
+      </div>
+    );
+    case 'calendar': return (
+      <div class="card widget calendar" data-yk-calendar={JSON.stringify(days)}>
+        <h3><Icon name="calendar" small />发文日历</h3>
+        <div class="cal-head">
+          <button type="button" data-cal="-1" aria-label="上个月"><Icon name="prev" small /></button>
+          <b class="cal-month"></b>
+          <button type="button" data-cal="1" aria-label="下个月"><Icon name="next" small /></button>
+        </div>
+        <div class="cal-grid" role="grid"></div>
+      </div>
+    );
+    case 'comments': return config.waline && (
+      <div class="card widget recent-comments">
+        <h3><Icon name="chat" small />最新评论</h3>
+        <ol data-yk-recent-comments><li class="muted">加载中…</li></ol>
+      </div>
+    );
+  }
+})}

@@ -1,0 +1,23 @@
+/* 点击花瓣、滚动的数字 */
+@layer yoakari {
+/* 点击处迸出的几片花瓣：先往外飞，再带着旋转飘落、淡出 */
+.burst{position:fixed;inset:0;z-index:70;pointer-events:none;overflow:hidden}
+.burst i{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:0 100% 0 100%;
+  background:linear-gradient(135deg, oklch(.96 .03 calc(var(--h) + var(--t,0))), oklch(.84 .09 calc(var(--h) + var(--t,0))));
+  box-shadow:0 1px 3px oklch(.6 .08 var(--h) / .25);scale:var(--s);
+  animation:burst .9s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes burst{
+  0%{opacity:0;transform:translate(0,0) rotate(0) scale(.4)}
+  12%{opacity:1}
+  55%{transform:translate(var(--dx),var(--dy)) rotate(calc(var(--r) * .6)) scale(1)}
+  100%{opacity:0;transform:translate(calc(var(--dx) * 1.25),calc(var(--dy) + 46px)) rotate(var(--r)) scale(.85)}
+}
+
+/* 滚动数字：每一位是 0–9 竖排的一列，进入视野时滑到自己的那一位，低位先停 */
+.roll{display:inline-flex;align-items:flex-end;line-height:1.2em;font-variant-numeric:tabular-nums}
+.stats .roll{align-self:center}
+.roll-col{display:inline-block;height:1.2em;line-height:1.2em;overflow:hidden;vertical-align:bottom}
+.roll-col>span{display:block;width:1ch;word-break:break-all;white-space:normal;
+  transition:transform 1.4s var(--ease-expo);transition-delay:calc(var(--k) * 70ms)}
+.rolled .roll-col>span{transform:translateY(calc(var(--d) * -1.2em))}
+}

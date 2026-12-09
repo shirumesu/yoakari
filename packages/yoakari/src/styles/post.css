@@ -1,0 +1,64 @@
+/* 文章页：过时提醒、系列、相关文章（只在文章页加载） */
+@layer yoakari {
+.outdated{display:flex;align-items:flex-start;gap:8px;margin:6px 0 14px;padding:10px 14px;border-radius:12px;font-size:13.5px;line-height:1.7;
+  background:oklch(.95 .035 80 / .7);color:oklch(.45 .07 70);box-shadow:inset 0 0 0 1px oklch(.85 .06 80 / .6)}
+.outdated .i{margin-top:4px}
+:root[data-dark="1"] .outdated{background:oklch(.32 .04 75 / .45);color:oklch(.86 .07 85);box-shadow:inset 0 0 0 1px oklch(.5 .06 80 / .4)}
+
+/* 系列：一张折起来的目录，当前这篇高亮 */
+.series{margin:6px 0 18px;border-radius:14px;background:linear-gradient(120deg,var(--primary-soft),oklch(.80 .06 var(--h2) / .08));padding:2px 16px}
+.series summary{display:flex;align-items:center;gap:8px;padding:10px 0;cursor:pointer;font-size:14px;list-style:none}
+.series summary::-webkit-details-marker{display:none}
+.series summary .i{color:var(--primary-text)}
+.series summary a{color:var(--primary-text);font-weight:700;text-decoration:none}
+.series summary a:hover{text-decoration:underline}
+.series summary small{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.series ol{margin:0 0 12px;padding:0 0 0 1.6em;font-size:14px;line-height:1.9;counter-reset:s}
+.series li::marker{color:var(--primary);font-variant-numeric:tabular-nums}
+.series li a{text-decoration:none;color:var(--muted)}
+.series li a:hover{color:var(--primary-text)}
+.series li.cur{font-weight:700;color:var(--primary-text)}
+.series-step{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.series-step a{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:12px;border:1px dashed var(--ring);text-decoration:none;font-size:14px;line-height:1.5;transition:background .2s,border-color .2s}
+.series-step a:hover{background:var(--primary-soft);border-color:var(--primary)}
+.series-step small{font-size:12px;color:var(--muted)}
+.series-step .next{text-align:right}
+
+/* 相关文章：三张带小封面的横条 */
+.related{padding:18px clamp(18px,4vw,30px) 20px}
+.related h2{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:16px;letter-spacing:.06em}
+.related h2 .i{color:var(--primary)}
+.related ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.related a{display:flex;flex-direction:column;gap:6px;text-decoration:none}
+.related .thumb{position:relative;display:block;aspect-ratio:16/9;border-radius:10px;overflow:hidden}
+.related .thumb .cover-art{position:absolute;inset:0;transition:transform .9s var(--ease-expo)}
+.related a:hover .cover-art{transform:scale(1.05)}
+.related .t{font-weight:700;font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.related a:hover .t{color:var(--primary-text)}
+.related small{font-size:12px;color:var(--muted)}
+@media (max-width:700px){
+  .related ul{grid-template-columns:minmax(0,1fr)}
+  .related a{display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;row-gap:2px}
+  .related .thumb{grid-row:1/3}
+  .series-step{grid-template-columns:1fr}
+}
+}
+
+/* 系列页：按阅读顺序编号的一列 */
+@layer yoakari {
+.series-list{list-style:none;margin:0;padding:10px;display:flex;flex-direction:column;gap:4px}
+.series-list a{display:grid;grid-template-columns:auto 132px minmax(0,1fr);gap:16px;align-items:center;padding:10px 12px;border-radius:12px;text-decoration:none;transition:background .2s}
+.series-list a:hover{background:var(--primary-soft)}
+.series-list .n{font-family:var(--font-mono);font-size:22px;font-weight:700;color:var(--ring);font-variant-numeric:tabular-nums}
+.series-list a:hover .n{color:var(--primary)}
+.series-list .thumb{position:relative;display:block;aspect-ratio:16/10;border-radius:10px;overflow:hidden}
+.series-list .thumb .cover-art{position:absolute;inset:0}
+.series-list .body{display:flex;flex-direction:column;gap:2px;min-width:0}
+.series-list b{font-size:15.5px;line-height:1.45}
+.series-list small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.series-list .ex{font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:560px){
+  .series-list a{grid-template-columns:auto minmax(0,1fr)}
+  .series-list .thumb{display:none}
+}
+}

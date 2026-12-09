@@ -1,38 +1,19 @@
 // Browser behaviour of the theme. Bundled once; per-page parts re-run on every `astro:page-load`
 // (Astro's ClientRouter swaps the page without reloading this module).
+import { awayTitle, clickPetals, loadingBar, rollNumbers } from './effects.ts';
+import { heroMotion } from './hero.ts';
+import { calendar } from './widgets.ts';
+import { coverMorph } from './morph.ts';
+import { motionReduced, palette } from './palette.ts';
 import { startPetals } from './petals.ts';
 
 const root = document.documentElement;
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
 const $$ = <T extends Element = HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
 
-/* ---------- light / dark: the head script sets data-theme / data-dark; the button flips and remembers ---------- */
-const THEME_KEY = 'yoakari-theme';
-const darkMQ = matchMedia('(prefers-color-scheme: dark)');
-darkMQ.addEventListener('change', () => {
-  if (!root.dataset.theme) root.dataset.dark = darkMQ.matches ? '1' : '0';
-});
-function toggleTheme() {
-  const next = root.dataset.dark === '1' ? 'light' : 'dark';
-  const flip = () => {
-    root.dataset.theme = next;
-    root.dataset.dark = next === 'dark' ? '1' : '0';
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch {
-      /* storage blocked: the choice lasts for this page view only */
-    }
-    document.dispatchEvent(new CustomEvent('yoakari:theme'));
-  };
-  if (document.startViewTransition && !reduce.matches) document.startViewTransition(flip);
-  else flip();
-}
-
-/* ---------- clicks: theme, search, drawer ---------- */
+/* ---------- clicks: search, drawer (light / dark and the rest live in the palette, palette.ts) ---------- */
 document.addEventListener('click', (e) => {
   const t = e.target as Element;
-  if (t.closest('[data-yk-theme]')) return toggleTheme();
   const opener = t.closest<HTMLElement>('[data-yk-open]');
   if (opener?.dataset.ykOpen === 'search') {
     closeDrawer();
@@ -93,7 +74,7 @@ addEventListener('scroll', () => {
 }, { passive: true });
 addEventListener('resize', () => placeSide(0), { passive: true });
 document.addEventListener('click', (e) => {
-  if ((e.target as Element).closest('#yk-top')) scrollTo({ top: 0, behavior: reduce.matches ? 'auto' : 'smooth' });
+  if ((e.target as Element).closest('#yk-top')) scrollTo({ top: 0, behavior: motionReduced() ? 'auto' : 'smooth' });
 });
 // Tabbing into a hidden navbar shows it (CSS: .hide:not(:focus-within)); away from the hero it has to be the capsule.
 document.addEventListener('focusin', (e) => {
@@ -141,7 +122,7 @@ document.addEventListener('astro:before-swap', () => {
 document.addEventListener('astro:page-load', () => {
   lastY = sideY = scrollY;
   $('#yk-nav')?.classList.toggle('scrolled', scrollY >= NAV_TOP);
-  cleanups.push(sidebar(), toc(), uptime(), mermaid());
+  cleanups.push(sidebar(), toc(), uptime(), outdated(), mermaid(), palette(), rollNumbers(), heroMotion(), calendar(), lost());
   onScroll();
   closeDrawer();
 });
@@ -181,7 +162,7 @@ function toc() {
     const a = (e.target as Element).closest<HTMLAnchorElement>('[data-yk-toc] a');
     if (!a) return;
     e.preventDefault();
-    document.getElementById(a.dataset.target!)?.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth' });
+    document.getElementById(a.dataset.target!)?.scrollIntoView({ behavior: motionReduced() ? 'auto' : 'smooth' });
     history.replaceState(history.state, '', `#${a.dataset.target}`);
     const d = a.closest('details');
     if (d) d.open = false;
@@ -194,10 +175,34 @@ function toc() {
   };
 }
 
-/* "running for N days" in the footer */
+/* "running for N days" in the footer and the stats card (which then rolls up, see effects.ts) */
 function uptime() {
-  const el = $('[data-yk-since]');
-  if (el) el.textContent = String(Math.floor((Date.now() - new Date(el.dataset.ykSince!).getTime()) / 864e5));
+  const days = (since: string) => String(Math.floor((Date.now() - new Date(since).getTime()) / 864e5));
+  for (const el of $$('[data-yk-since]')) el.textContent = days(el.dataset.ykSince!);
+  for (const el of $$('[data-yk-since-roll]')) el.textContent = el.dataset.roll = days(el.dataset.ykSinceRoll!);
+  return () => {};
+}
+
+/* 404: where the visitor tried to go, and "随便看看" picks a random post */
+function lost() {
+  const here = $('[data-yk-here]');
+  if (here) here.textContent = decodeURI(location.pathname);
+  const random = $<HTMLAnchorElement>('[data-yk-random]');
+  if (random) {
+    const urls = JSON.parse(random.dataset.ykRandom!) as string[];
+    random.href = urls[Math.floor(Math.random() * urls.length)];
+  }
+  return () => {};
+}
+
+/* "may be out of date": a timely post older than `outdatedAfter` days, counted on the visitor's date */
+function outdated() {
+  const note = $('[data-yk-outdated]');
+  if (note) {
+    const days = Math.floor((Date.now() - new Date(note.dataset.ykOutdated!).getTime()) / 864e5);
+    note.querySelector('b')!.textContent = String(days);
+    note.hidden = days < Number(note.dataset.days);
+  }
   return () => {};
 }
 
@@ -223,3 +228,7 @@ function mermaid() {
 }
 
 startPetals();
+coverMorph();
+clickPetals();
+awayTitle();
+loadingBar();

@@ -1,12 +1,15 @@
 ---
 // A post's cover: its image when it has one, otherwise the soft gradient picked from the post id.
+// `morph` marks it as this post's cover for client/morph.ts, which makes the cover that was clicked grow
+// into the post's banner (and back).
 import { Image } from 'astro:assets';
 import { placeholder, sourceOf } from '../utils/lqip.ts';
 import type { Post } from '../utils/posts.ts';
 import { toneOf } from '../utils/posts.ts';
 
-interface Props { post: Post; widths?: number[]; sizes?: string; eager?: boolean }
-const { post, widths = [480, 720, 960], sizes = '(max-width: 700px) 100vw, 420px', eager = false } = Astro.props;
+interface Props { post: Post; widths?: number[]; sizes?: string; eager?: boolean; morph?: boolean }
+const { post, widths = [480, 720, 960], sizes = '(max-width: 700px) 100vw, 420px', eager = false, morph = false } = Astro.props;
+const vt = morph ? post.id : undefined;
 const image = post.data.image;
 // the image's own colours fill the cover while it loads
 const lqip = typeof image === 'object' ? await placeholder(sourceOf(image)) : null;
@@ -14,9 +17,10 @@ const lqip = typeof image === 'object' ? await placeholder(sourceOf(image)) : nu
 const largest = typeof image === 'object' ? Math.min(Math.max(...widths), image.width) : undefined;
 ---
 {typeof image === 'string' ? (
-  <img class="cover-art" src={image} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  <img class="cover-art" src={image} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" data-vt-cover={vt} />
 ) : image ? (
-  <Image class="cover-art" src={image} alt="" width={largest} widths={widths} sizes={sizes} loading={eager ? 'eager' : 'lazy'} style={lqip ? `background:${lqip}` : undefined} />
+  <Image class="cover-art" src={image} alt="" width={largest} widths={widths} sizes={sizes} loading={eager ? 'eager' : 'lazy'}
+    style={lqip ? `background:${lqip}` : undefined} data-vt-cover={vt} />
 ) : (
-  <span class="cover-art" style={`--t:calc(var(--h) + ${toneOf(post.id)})`}></span>
+  <span class="cover-art" style={`--t:calc(var(--h) + ${toneOf(post.id)})`} data-vt-cover={vt}></span>
 )}

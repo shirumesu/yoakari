@@ -2,6 +2,7 @@
 import config from 'virtual:yoakari/config';
 import { url } from '../utils/posts.ts';
 import Icon from './Icon.astro';
+import Palette from './Palette.astro';
 
 const here = Astro.url.pathname;
 const isActive = (href: string) => {
@@ -14,16 +15,35 @@ const isActive = (href: string) => {
     <button class="icon-btn menu-btn" type="button" data-yk-open="drawer" aria-label="打开菜单"><Icon name="menu" /></button>
     <a class="brand" href={url('/')}><svg class="flower" aria-hidden="true"><use href="#i-flower" /></svg>{config.title}</a>
     <nav class="nav-links" aria-label="主导航">
-      {config.nav.map((l) => (
-        <a href={url(l.href)} class:list={{ active: isActive(l.href) }} aria-current={isActive(l.href) ? 'page' : undefined}>
-          {l.icon && <Icon name={l.icon} small />}{l.label}
-        </a>
-      ))}
+      {config.nav.map((l) => {
+        const on = isActive(l.href) || (l.children ?? []).some((c) => isActive(c.href));
+        const link = (
+          <a href={url(l.href)} class:list={{ active: on }} aria-current={isActive(l.href) ? 'page' : undefined}>
+            {l.icon && <Icon name={l.icon} small />}{l.label}{l.children?.length ? <Icon name="chevron" small class="chev" /> : null}
+          </a>
+        );
+        return l.children?.length ? (
+          <div class="nav-menu">
+            {link}
+            <div class="nav-sub">
+              {l.children.map((c) => (
+                <a href={url(c.href)} class:list={{ active: isActive(c.href) }} aria-current={isActive(c.href) ? 'page' : undefined}>
+                  {c.icon && <Icon name={c.icon} small />}{c.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        ) : link;
+      })}
     </nav>
     <button class="icon-btn nav-search" type="button" data-yk-open="search" aria-label="搜索文章"><Icon name="search" /></button>
-    <button class="icon-btn theme-btn" type="button" data-yk-theme aria-label="切换明暗"><Icon name="sun" class="sun" /><Icon name="moon" class="moon" /></button>
+    <Palette />
+    {config.waline && config.waline.login !== 'disable' && (
+      <button class="icon-btn nav-user" type="button" data-yk-user aria-label="登录" title="登录"><Icon name="user" /></button>
+    )}
     {/* the studio is its own app without the ClientRouter: load it as a whole page */}
-    {config.studio && <a class="icon-btn" href={url('/studio/')} aria-label="写作室" title="写作室" data-astro-reload><Icon name="pen" /></a>}
+    {config.studio && <a class="icon-btn nav-studio" href={url('/studio/')} aria-label="写作室" title="写作室" data-astro-reload><Icon name="pen" /></a>}
   </div>
 </header>
 <span class="progress" id="yk-progress" aria-hidden="true"></span>
+<span class="loading-bar" id="yk-loading" aria-hidden="true"></span>

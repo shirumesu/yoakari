@@ -31,6 +31,7 @@ const ROUTES: Array<[pattern: string, file: string]> = [
   ['/archive', 'archive'],
   ['/tags/[tag]', 'tags/[tag]'],
   ['/categories/[category]', 'categories/[category]'],
+  ['/series/[series]', 'series/[series]'],
   ['/rss.xml', 'rss.xml'],
   ['/404', '404'],
 ];
@@ -94,12 +95,18 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
         // optional pages: only built when configured, at the path the site chose
         if (config.bookmarks) injectRoute({ pattern: config.bookmarks.path.replace(/\/$/, ''), entrypoint: 'astro-yoakari/routes/bookmarks.astro' });
         if (config.bangumi) injectRoute({ pattern: config.bangumi.path.replace(/\/$/, ''), entrypoint: 'astro-yoakari/routes/bangumi.astro' });
+        if (config.moments) injectRoute({ pattern: config.moments.path.replace(/\/$/, ''), entrypoint: 'astro-yoakari/routes/moments.astro' });
+        if (config.projects) injectRoute({ pattern: config.projects.path.replace(/\/$/, ''), entrypoint: 'astro-yoakari/routes/projects.astro' });
         if (config.studio) injectRoute({ pattern: '/studio', entrypoint: 'astro-yoakari/routes/studio.astro' });
+        // Markdown pages of the site's own (`pages` collection, see loaders.ts): `src/content/pages/now.md` → /now/
+        if (existsSync(new URL('content/pages/', astroConfig.srcDir))) injectRoute({ pattern: '/[slug]', entrypoint: 'astro-yoakari/routes/page-entry.astro' });
 
         // images of the site given as `./path` (relative to the project) go through Astro's image pipeline
         const siteImages = {
           hero: localImage(config.hero.image, astroConfig.root, 'hero.image'),
           avatar: localImage(config.author.avatar, astroConfig.root, 'author.avatar'),
+          // a slide given as a public/ path or URL stays a string
+          slides: config.hero.slides.map((s, i) => localImage(s, astroConfig.root, `hero.slides.${i}`) ?? { url: s }),
         };
 
         const fonts = config.webFonts ? { css: bodyFontCss(command === 'dev', astroConfig.base), stylesheets: monoStylesheets() } : { css: '', stylesheets: [] };
@@ -174,7 +181,12 @@ declare module 'virtual:yoakari/fonts' {
 }
 declare module 'virtual:yoakari/images' {
   /** The hero and avatar images when the options give them as \`./path\` (null otherwise: a public/ path or a URL, used as written). */
-  const images: { hero: import('astro').ImageMetadata | null; avatar: import('astro').ImageMetadata | null };
+  const images: {
+    hero: import('astro').ImageMetadata | null;
+    avatar: import('astro').ImageMetadata | null;
+    /** \`hero.slides\`: imported images, or the public/ path or URL as written. */
+    slides: Array<import('astro').ImageMetadata | string>;
+  };
   export default images;
 }
 declare module 'virtual:yoakari/studio' {
@@ -220,15 +232,17 @@ function virtualModules(
   config: YoakariConfig,
   customCss: string[],
   fonts: { css: string; stylesheets: string[] },
-  images: Record<'hero' | 'avatar', string | null>,
+  images: { hero: string | null; avatar: string | null; slides: Array<string | { url: string }> },
   studio: StudioBuildInfo,
 ) {
   const imports = (paths: string[]) => paths.map((p) => `import ${JSON.stringify(p)};`).join('\n');
-  const imageEntries = Object.entries(images);
+  const single = [['hero', images.hero], ['avatar', images.avatar]] as const;
   const modules: Record<string, string> = {
     'virtual:yoakari/images': [
-      ...imageEntries.map(([name, path]) => (path ? `import ${name} from ${JSON.stringify(path)};` : '')),
-      `export default { ${imageEntries.map(([name, path]) => `${name}: ${path ? name : 'null'}`).join(', ')} };`,
+      ...single.map(([name, path]) => (path ? `import ${name} from ${JSON.stringify(path)};` : '')),
+      ...images.slides.map((s, i) => (typeof s === 'string' ? `import slide${i} from ${JSON.stringify(s)};` : '')),
+      `const slides = [${images.slides.map((s, i) => (typeof s === 'string' ? `slide${i}` : JSON.stringify(s.url))).join(', ')}];`,
+      `export default { ${single.map(([name, path]) => `${name}: ${path ? name : 'null'}`).join(', ')}, slides };`,
     ].join('\n'),
     'virtual:yoakari/config': `export default ${JSON.stringify(config)};`,
     'virtual:yoakari/custom-css': imports(customCss),

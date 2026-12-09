@@ -43,9 +43,6 @@ button{font:inherit;color:inherit}
 .menu-btn{display:none}
 .progress{position:fixed;left:0;right:0;top:0;z-index:41;height:3px;transform-origin:left;transform:scaleX(var(--p,0));background:var(--btn);opacity:0;transition:opacity .2s;pointer-events:none}
 :root[data-view="post"] .progress.show{opacity:1}
-.theme-btn .moon{display:none}
-:root[data-dark="1"] .theme-btn .sun{display:none}
-:root[data-dark="1"] .theme-btn .moon{display:block}
 
 /* ---------- 横幅 ---------- */
 .hero{position:relative;isolation:isolate;overflow:hidden;color:var(--on-hero);text-align:center;display:grid;place-items:center;
@@ -60,6 +57,21 @@ button{font:inherit;color:inherit}
   animation:drift 26s ease-in-out infinite alternate}
 @keyframes drift{to{transform:scale(1.06) translate(-1.5%,1%)}}
 .hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* 没有封面的文章：横幅画和卡片封面同一种渐变（--t 是这篇文章的色相） */
+.hero-art.tone{background:radial-gradient(ellipse at 28% 30%, oklch(var(--cl1) var(--cc1) var(--t)) 0, transparent 58%),
+    radial-gradient(ellipse at 78% 72%, oklch(var(--cl2) var(--cc2) calc(var(--t) + 45)) 0, transparent 55%),
+    linear-gradient(135deg in oklch, oklch(var(--cl3) var(--cc3) calc(var(--t) - 25)), oklch(var(--cl4) var(--cc4) calc(var(--t) + 20)))}
+/* 首页轮播：其余几张叠在第一张上面，轮到谁谁淡入（client/hero.ts） */
+.hero-img.slide{opacity:0;transition:opacity 1.6s var(--ease)}
+.hero-img.slide.on{opacity:1}
+.hero-video{opacity:0;transition:opacity 1s var(--ease)}
+.hero-video.playing{opacity:1}
+/* 文章页：封面放大成横幅，标题放在一块毛玻璃上，任何图上都读得清 */
+.hero.cover-hero{min-height:clamp(360px,62vh,620px);align-items:end;padding-bottom:118px}
+.hero-plate{padding:16px 28px 14px;border-radius:20px;background:var(--glass);border:1px solid oklch(1 0 0 / .35);
+  -webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:var(--shadow);color:var(--fg);text-shadow:none}
+.hero-plate .chip-hero{background:var(--primary-soft);color:var(--primary-text)}
+:root[data-dark="1"] .hero-plate{border-color:oklch(1 0 0 / .08)}
 .hero-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom, var(--hero-veil), transparent 45%, var(--hero-veil))}
 .bubble{position:absolute;z-index:-1;border-radius:50%;pointer-events:none;
   background:radial-gradient(circle at 32% 28%, oklch(1 0 0 / .85) 0 8%, transparent 22%),
@@ -83,7 +95,8 @@ button{font:inherit;color:inherit}
 @keyframes rise-focus{from{opacity:0;translate:0 1.75rem;filter:blur(10px)}}
 .hero-copy>:nth-child(2){--k:1}
 .hero-copy>:nth-child(3){--k:2}
-@media (prefers-reduced-motion: no-preference){
+/* data-motion 由 Prefs.astro 设定：跟随系统的「减少动态效果」，访客也可以在调色板里自己选 */
+:root:not([data-motion="reduced"]){
   .hero-copy>*{animation:rise-focus .9s var(--ease-expo) both;animation-delay:calc(.12s + var(--k,0) * .11s)}
   /* 只写分项、不写 animation 简写，并且故意不写 delay / play-state：
      写全了的话 lightningcss（Vite 8 默认的 CSS 压缩）会把它们并成 `animation:… scroll(root)`，
@@ -191,6 +204,19 @@ button{font:inherit;color:inherit}
 .more:hover{padding-right:28px}
 .flip .more{right:auto;left:0;border-radius:0 16px 0 0}
 .flip .more:hover{padding-right:18px;padding-left:28px}
+/* 列表的另外两种样式（data-list 由 Prefs.astro 设定：站点的 listStyle，或访客在调色板里选的）：
+   两种都把卡片竖过来，封面在上、下沿斜切；网格等高两列，瀑布流按封面自己的比例高低错落 */
+:root[data-list="grid"] .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+:root[data-list="masonry"] .list{display:block;columns:2;column-gap:20px}
+:root[data-list="masonry"] .list>.post-card{break-inside:avoid;margin-bottom:20px}
+:root:is([data-list="grid"],[data-list="masonry"]) .post-card{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+:root:is([data-list="grid"],[data-list="masonry"]) .post-card .cover{order:0;height:176px;clip-path:polygon(0 0,100% 0,100% 86%,0 100%)}
+:root:is([data-list="grid"],[data-list="masonry"]) .post-card:hover .cover{clip-path:polygon(0 0,100% 0,100% 92%,0 100%)}
+:root[data-list="masonry"] .post-card .cover{height:auto;aspect-ratio:var(--ar,16/10)}
+:root:is([data-list="grid"],[data-list="masonry"]) .flip .cover-tag{right:auto;left:12px}
+:root:is([data-list="grid"],[data-list="masonry"]) .flip .more{left:auto;right:0;border-radius:16px 0 0 0}
+:root:is([data-list="grid"],[data-list="masonry"]) .card-body{padding:14px 18px 48px}
+:root:is([data-list="grid"],[data-list="masonry"]) .card-title{font-size:17px}
 .pager{display:flex;justify-content:center;gap:8px;margin-top:28px}
 .pager a{min-width:36px;height:36px;padding:0 10px;display:grid;place-items:center;border-radius:10px;text-decoration:none;background:var(--card);box-shadow:var(--shadow);font-variant-numeric:tabular-nums;transition:transform .2s}
 .pager a:hover{transform:translateY(-2px)}
@@ -220,6 +246,7 @@ button{font:inherit;color:inherit}
 .post-nav span{font-weight:700;font-size:14.5px;line-height:1.45}
 .post-nav a.next{text-align:right}
 .main-col{display:flex;flex-direction:column;gap:22px;min-width:0}
+.page-updated{margin-top:2em;font-size:13px;color:var(--muted);text-align:right}
 
 /* ---------- 归档 ---------- */
 .archive{padding:24px clamp(18px,4vw,42px) 30px}
@@ -265,6 +292,17 @@ button{font:inherit;color:inherit}
 @keyframes beat{15%{transform:scale(1.25)}30%{transform:scale(1)}}
 
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.42s;animation-timing-function:var(--ease-expo)}
+/* 站点横幅在页面之间保持不动（只有高度变化）；点开的文章封面放大成文章横幅（client/morph.ts） */
+.hero-art[data-vt-site]{view-transition-name:site-hero}
+::view-transition-group(site-hero),::view-transition-group(.yk-cover){animation-duration:.62s;animation-timing-function:var(--ease-expo)}
+::view-transition-group(.yk-cover){overflow:clip;border-radius:14px}
+::view-transition-old(.yk-cover),::view-transition-new(.yk-cover),::view-transition-old(site-hero),::view-transition-new(site-hero){height:100%;object-fit:cover}
+::view-transition-old(.yk-cover){animation-duration:.3s}
+/* 放大的封面从顶栏和标题牌下面经过：这两样单独成组，叠在上面 */
+.nav{view-transition-name:site-nav}
+.hero-plate{view-transition-name:hero-plate}
+::view-transition-group(site-nav){z-index:3}
+::view-transition-group(hero-plate){z-index:2;animation-duration:.62s;animation-timing-function:var(--ease-expo)}
 
 @media (max-width:960px){
   .shell,:root[data-view="post"] .shell{grid-template-columns:minmax(0,1fr)}
@@ -274,6 +312,8 @@ button{font:inherit;color:inherit}
   .toc-mobile{display:block}
 }
 @media (max-width:700px){
+  :root[data-list="grid"] .list{grid-template-columns:minmax(0,1fr)}
+  :root[data-list="masonry"] .list{columns:1}
   .post-card,.post-card.flip{grid-template-columns:minmax(0,1fr)}
   .post-card .cover,.post-card.flip .cover{order:0;height:168px;clip-path:polygon(0 0,100% 0,100% 84%,0 100%)}
   .post-card:hover .cover,.post-card.flip:hover .cover{clip-path:polygon(0 0,100% 0,100% 91%,0 100%)}
@@ -285,10 +325,13 @@ button{font:inherit;color:inherit}
   .credit{bottom:84px}
   .hero{padding-top:100px}
 }
+/* 减少动态效果：页面脚本没跑起来时按系统设置，跑起来之后按 data-motion（访客可以改） */
 @media (prefers-reduced-motion: reduce){
-  html{scroll-behavior:auto}
-  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  :root:not([data-motion="full"]){scroll-behavior:auto}
+  :root:not([data-motion="full"]) *,:root:not([data-motion="full"]) *::before,:root:not([data-motion="full"]) *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
 }
+:root[data-motion="reduced"]{scroll-behavior:auto}
+:root[data-motion="reduced"] *,:root[data-motion="reduced"] *::before,:root[data-motion="reduced"] *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
 }
 
 /* ---------- 原型之外：真实图片、链接化的元信息、空状态 ---------- */

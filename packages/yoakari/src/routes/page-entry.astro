@@ -1,0 +1,19 @@
+---
+// A page of its own from `src/content/pages/<name>.md`, at `/<name>/` (about, now, uses…).
+import type { GetStaticPaths } from 'astro';
+import { getCollection, render } from 'astro:content';
+import Page from '../components/Page.astro';
+import { formatDate } from '../utils/posts.ts';
+
+export const getStaticPaths = (async () => {
+  const pages = await getCollection('pages');
+  return pages.map((page) => ({ params: { slug: page.id }, props: { page } }));
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+const { Content } = await render(page);
+---
+<Page title={page.data.title} chip={page.data.chip} text={page.data.description || undefined} description={page.data.description || undefined}>
+  <Content />
+  {page.data.updated && <p class="page-updated">最后更新于 {formatDate(page.data.updated)}</p>}
+</Page>

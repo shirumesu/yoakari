@@ -1,0 +1,85 @@
+---
+// The palette in the navbar: the visitor's own light / dark, colour, text size, list layout, motion and
+// effects. Choices live in this browser only (client/palette.ts); "恢复默认" goes back to the site's.
+import config from 'virtual:yoakari/config';
+import Icon from './Icon.astro';
+
+const seasons = [
+  ['spring', '春', config.seasons.spring],
+  ['summer', '夏', config.seasons.summer],
+  ['autumn', '秋', config.seasons.autumn],
+  ['winter', '冬', config.seasons.winter],
+] as const;
+const effects = [
+  ...(config.petals ? [['petals', '樱花飘落']] : []),
+  ...(config.clickPetals ? [['clickPetals', '点击花瓣']] : []),
+  ...(config.awayTitle !== false ? [['awayTitle', '离开时换标题']] : []),
+  ...(config.music ? [['music', '背景音乐播放器']] : []),
+] as Array<[string, string]>;
+---
+<div class="palette" data-yk-palette>
+  <button class="icon-btn" type="button" aria-label="调色板" title="调色板" aria-expanded="false" aria-controls="yk-palette" data-yk-palette-toggle>
+    <Icon name="palette" />
+  </button>
+  <div class="palette-panel" id="yk-palette" role="dialog" aria-label="调色板" hidden>
+    <section>
+      <h3>明暗</h3>
+      <div class="seg" role="group" aria-label="明暗">
+        <button type="button" data-pref="mode" data-value="light"><Icon name="sun" small />浅色</button>
+        <button type="button" data-pref="mode" data-value="dark"><Icon name="moon" small />深色</button>
+        <button type="button" data-pref="mode" data-value="auto">跟随系统</button>
+      </div>
+    </section>
+    <section>
+      <h3>主题色</h3>
+      <div class="swatches" role="group" aria-label="主题色">
+        <button type="button" data-pref="hue" data-value="default" style={`--sw:${config.hue}`} title="站点默认的颜色"><span></span>默认</button>
+        {seasons.map(([key, label, h]) => (
+          <button type="button" data-pref="hue" data-value={String(h)} data-season={key} style={`--sw:${h}`}><span></span>{label}</button>
+        ))}
+        <button type="button" data-pref="hue" data-value="season" class="follow" title="跟着季节变"><span></span>随季节</button>
+      </div>
+      <label class="hue-range">
+        <span class="sr">自定义色相</span>
+        <input type="range" min="0" max="360" step="1" data-pref-range="hue" aria-label="自定义色相" />
+      </label>
+    </section>
+    <section>
+      <h3>字号</h3>
+      <div class="seg" role="group" aria-label="字号">
+        <button type="button" data-pref="size" data-value="s"><span class="aa s">A</span>小</button>
+        <button type="button" data-pref="size" data-value="m"><span class="aa">A</span>标准</button>
+        <button type="button" data-pref="size" data-value="l"><span class="aa l">A</span>大</button>
+      </div>
+    </section>
+    <section>
+      <h3>首页文章列表</h3>
+      <div class="seg" role="group" aria-label="首页文章列表">
+        <button type="button" data-pref="list" data-value="cards"><Icon name="rows" small />交错</button>
+        <button type="button" data-pref="list" data-value="grid"><Icon name="grid" small />网格</button>
+        <button type="button" data-pref="list" data-value="masonry"><Icon name="columns" small />瀑布流</button>
+      </div>
+    </section>
+    <section>
+      <h3>动效</h3>
+      <div class="seg" role="group" aria-label="动效">
+        <button type="button" data-pref="motion" data-value="full">完整</button>
+        <button type="button" data-pref="motion" data-value="reduced">减少</button>
+      </div>
+    </section>
+    {effects.length > 0 && (
+      <section>
+        <h3>特效</h3>
+        <div class="toggles">
+          {effects.map(([key, label]) => (
+            <label class="switch"><input type="checkbox" data-pref-toggle={key} /><span></span>{label}</label>
+          ))}
+        </div>
+      </section>
+    )}
+    <footer>
+      <small>只保存在这个浏览器里</small>
+      <button type="button" class="reset" data-pref-reset>恢复默认</button>
+    </footer>
+  </div>
+</div>

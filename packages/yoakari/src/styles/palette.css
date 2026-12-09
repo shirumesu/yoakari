@@ -1,0 +1,74 @@
+/* 顶栏的下拉菜单、调色板面板、换页进度条 */
+@layer yoakari {
+/* ---------- 下拉菜单：悬停或键盘聚焦时从链接下面展开 ---------- */
+.nav-menu{position:relative}
+.nav-menu>a .chev{width:12px;height:12px;margin-left:-2px;opacity:.7;transition:rotate .3s var(--ease)}
+.nav-menu:hover>a .chev,.nav-menu:focus-within>a .chev{rotate:180deg}
+.nav-sub{position:absolute;left:50%;top:calc(100% + 10px);min-width:148px;padding:6px;border-radius:14px;display:flex;flex-direction:column;gap:2px;
+  background:var(--card);color:var(--fg);box-shadow:var(--shadow-hover);text-shadow:none;
+  opacity:0;visibility:hidden;translate:-50% -6px;transition:opacity .2s var(--ease),translate .32s var(--ease-expo),visibility 0s .2s}
+.nav-sub::before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}  /* 鼠标从链接移到菜单时不断开 */
+.nav-menu:hover .nav-sub,.nav-menu:focus-within .nav-sub{opacity:1;visibility:visible;translate:-50% 0;transition-delay:0s}
+.nav-links .nav-sub a{padding:8px 12px;border-radius:10px;white-space:nowrap}
+.nav-links .nav-sub a:hover{background:var(--primary-soft);color:var(--primary-text)}
+.nav-links .nav-sub a.active{background:var(--primary-soft);color:var(--primary-text)}
+
+/* ---------- 调色板 ---------- */
+.palette{position:relative}
+.palette-panel{position:absolute;right:-6px;top:calc(100% + 12px);z-index:50;width:304px;max-height:calc(100svh - 90px);overflow:auto;
+  padding:14px 14px 12px;border-radius:18px;background:var(--card);color:var(--fg);box-shadow:var(--shadow-hover);text-shadow:none;
+  display:flex;flex-direction:column;gap:14px;transform-origin:calc(100% - 24px) -8px;animation:palette-in .36s var(--ease-expo)}
+@keyframes palette-in{from{opacity:0;scale:.92;translate:0 -6px}}
+.palette-panel h3{margin:0 0 7px 2px;font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--muted)}
+.palette-panel .seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--bg2)}
+.palette-panel .seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:6px 4px;border:0;border-radius:9px;
+  background:transparent;font-size:13px;cursor:pointer;color:var(--muted);transition:background .2s,color .2s,box-shadow .2s}
+.palette-panel .seg button:hover{color:var(--fg)}
+.palette-panel .seg button[aria-pressed="true"]{background:var(--card);color:var(--primary-text);box-shadow:var(--shadow)}
+.palette-panel .aa{font-weight:700;line-height:1}
+.palette-panel .aa.s{font-size:11px}
+.palette-panel .aa.l{font-size:16px}
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.swatches button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0;border:0;border-radius:10px;background:transparent;
+  font-size:11.5px;color:var(--muted);cursor:pointer;transition:color .2s,background .2s}
+.swatches button:hover{background:var(--hover);color:var(--fg)}
+.swatches span{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px oklch(0 0 0 / .06);transition:transform .32s var(--ease-expo),box-shadow .2s;
+  background:radial-gradient(circle at 32% 28%, oklch(.96 .03 var(--sw)), transparent 60%),linear-gradient(135deg in oklch, oklch(.84 .085 var(--sw)), oklch(.78 .09 calc(var(--sw) + 30)))}
+.swatches .follow span{background:conic-gradient(from 200deg in oklch longer hue, oklch(.84 .085 var(--sw)), oklch(.84 .085 calc(var(--sw) + 359)))}
+.swatches button[aria-pressed="true"]{color:var(--primary-text)}
+.swatches button[aria-pressed="true"] span{transform:scale(1.08);box-shadow:0 0 0 2px var(--card),0 0 0 4px oklch(.80 .085 var(--sw))}
+.hue-range{display:block;margin-top:10px}
+.hue-range input{width:100%;height:14px;margin:0;border-radius:999px;appearance:none;-webkit-appearance:none;cursor:pointer;
+  background:linear-gradient(to right in oklch longer hue, oklch(.82 .09 0), oklch(.82 .09 359.9))}
+.hue-range input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--card);box-shadow:0 0 0 3px var(--primary),var(--shadow)}
+.hue-range input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--card);box-shadow:0 0 0 3px var(--primary),var(--shadow)}
+.toggles{display:flex;flex-direction:column;gap:2px}
+.switch{display:flex;align-items:center;gap:10px;padding:5px 4px;font-size:13.5px;cursor:pointer;border-radius:8px}
+.switch input{position:absolute;opacity:0;pointer-events:none}
+.switch span{position:relative;flex:none;width:34px;height:20px;border-radius:999px;background:var(--line);transition:background .25s}
+.switch span::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px oklch(0 0 0 / .2);transition:translate .3s var(--ease-expo)}
+.switch input:checked+span{background:var(--primary)}
+.switch input:checked+span::after{translate:14px 0}
+.switch input:focus-visible+span{outline:2px solid var(--primary);outline-offset:2px}
+.palette-panel footer{display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px dashed var(--line)}
+.palette-panel footer small{font-size:12px;color:var(--muted)}
+.palette-panel .reset{border:0;background:transparent;color:var(--primary-text);font-size:13px;cursor:pointer;padding:4px 8px;border-radius:8px}
+.palette-panel .reset:hover{background:var(--primary-soft)}
+
+/* ---------- 换页进度条：点下链接、新页面还没到的时候从左往右走 ---------- */
+.loading-bar{position:fixed;left:0;top:0;z-index:42;width:100%;height:3px;pointer-events:none;transform-origin:left;transform:scaleX(0);opacity:0;
+  background:linear-gradient(to right, oklch(.82 .09 var(--h)), oklch(.80 .08 var(--h3)), oklch(.82 .07 var(--h2)));box-shadow:0 0 8px oklch(.8 .09 var(--h) / .6)}
+.loading-bar.run{opacity:1;transform:scaleX(.82);transition:transform 2.4s cubic-bezier(.1,.7,.2,1),opacity .1s}
+.loading-bar.done{opacity:0;transform:scaleX(1);transition:transform .2s var(--ease),opacity .35s .15s}
+
+/* ---------- 字号：只放大缩小正文（data-size 由 Prefs.astro 设定） ---------- */
+:root[data-size="s"]{--fs:.92}
+:root[data-size="l"]{--fs:1.12}
+:root[data-size] .prose{font-size:calc(16px * var(--fs))}
+
+/* 手机上调色板改成从底部升起的面板 */
+@media (max-width:700px){
+  .palette-panel{position:fixed;left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;max-height:78svh;transform-origin:50% 100%;animation-name:sheet-in}
+  @keyframes sheet-in{from{opacity:0;translate:0 24px}}
+}
+}

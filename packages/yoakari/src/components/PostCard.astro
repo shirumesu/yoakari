@@ -8,10 +8,12 @@ const { post, index } = Astro.props;
 const { data } = post;
 const href = postUrl(post);
 const stats = readingStats(post.body);
+const image = data.image;
 ---
-<article class:list={['card post-card', { flip: index % 2 === 1 }]} style={`--i:${index}`}>
+<article class:list={['card post-card', { flip: index % 2 === 1 }]} style={[`--i:${index}`, typeof image === 'object' && `--ar:${image.width}/${image.height}`].filter(Boolean).join(';')}>
+  {/* the cover grows into the post's banner on the way in, and back (client/morph.ts) */}
   <a class="cover" href={href} tabindex="-1" aria-hidden="true">
-    <Cover post={post} eager={index < 2} />
+    <Cover post={post} eager={index < 2} morph />
     {data.category && <span class="cover-tag">{data.category}</span>}
   </a>
   <div class="card-body">
