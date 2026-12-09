@@ -1,5 +1,6 @@
 // The RSS feed: every published post in full (content:encoded) with its excerpt as the description. A browser
-// opening it gets rss.xsl, which shows it as a page about subscribing.
+// opening it gets rss.xsl, which shows it as a page about subscribing; browsers without XSLT (Chrome since 158,
+// Edge) skip that one and lay the feed out with rss.css.
 import mdxRenderer from '@astrojs/mdx/server.js';
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
@@ -49,7 +50,7 @@ export async function GET(context: APIContext) {
     config.follow ? `<follow_challenge><feedId>${xml(config.follow.feedId)}</feedId><userId>${xml(config.follow.userId)}</userId></follow_challenge>` : '',
   ];
 
-  return rss({
+  const feed = await rss({
     title: config.title,
     description: config.description,
     site,
@@ -58,4 +59,6 @@ export async function GET(context: APIContext) {
     items,
     customData: channel.join(''),
   });
+  const body = (await feed.text()).replace(/(<\?xml-stylesheet [^?]*\?>)/, `$1<?xml-stylesheet href="${url('/rss.css')}" type="text/css"?>`);
+  return new Response(body, { headers: feed.headers });
 }
