@@ -331,19 +331,24 @@ kbd{font-family:var(--font-mono);font-size:11px;padding:1px 6px;border:1px solid
 @keyframes beat{15%{transform:scale(1.25)}30%{transform:scale(1)}}
 
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.42s;animation-timing-function:var(--ease-expo)}
-/* 站点横幅在页面之间保持不动（只有高度变化）；点开的文章封面放大成文章横幅（client/morph.ts） */
-.hero-art[data-vt-site]{view-transition-name:site-hero}
-::view-transition-group(site-hero),::view-transition-group(.yk-cover){animation-duration:.62s;animation-timing-function:var(--ease-expo)}
-::view-transition-group(.yk-cover){overflow:clip;border-radius:14px}
-::view-transition-old(.yk-cover),::view-transition-new(.yk-cover),::view-transition-old(site-hero),::view-transition-new(site-hero){height:100%;object-fit:cover}
+/* 换页是整页一起淡入淡出（站点横幅两页是同一张图，看起来不动）。有名字的元素会被单独提到整页之上，盖住页面里原本压在它
+   上面的东西，所以只给这几样：
+   点开的文章封面放大成这篇文章的整块横幅（裁好边、带着波浪；返回时缩回去，client/morph.ts）；
+   顶栏和这篇文章的标题牌叠在它上面（标题牌的名字也由 morph.ts 在这时给） */
+::view-transition-group(.yk-cover){animation-duration:.62s;animation-timing-function:var(--ease-expo);overflow:clip;border-radius:14px}
+::view-transition-old(.yk-cover),::view-transition-new(.yk-cover){height:100%;object-fit:cover}
 ::view-transition-old(.yk-cover){animation-duration:.3s}
-/* 放大的封面从顶栏和标题牌下面经过：这两样单独成组，叠在上面 */
 .nav{view-transition-name:site-nav}
-.hero-plate{view-transition-name:hero-plate}
 ::view-transition-group(site-nav){z-index:3}
-::view-transition-group(hero-plate){z-index:2;animation-duration:.62s;animation-timing-function:var(--ease-expo)}
-/* 调色板的切换（明暗、主题色、列表样式）是整页一起淡入淡出：上面这些名字只给换页用，留着的话横幅会被单独提到整页上面，
-   不受横幅区域裁切，盖住标题和调色板（client/palette.ts crossfade） */
+/* 标题牌只在一边有名字，整层淡入（新文章）或淡出（离开的文章）：只淡它的图像的话，浏览器会把它的毛玻璃一直按满强度叠在
+   下面的页面上，牌子还没出现就先糊掉一块 */
+::view-transition-group(hero-plate){z-index:2}
+::view-transition-group(.plate-in){animation:plate-in .62s var(--ease-expo) both}
+::view-transition-group(.plate-out){animation:plate-out .3s var(--ease) both}
+::view-transition-new(.plate-in),::view-transition-old(.plate-out){animation:none}
+@keyframes plate-in{from{opacity:0}}
+@keyframes plate-out{to{opacity:0}}
+/* 调色板的切换（明暗、主题色、列表样式）也是整页一起淡入淡出，顶栏不单独成层（client/palette.ts crossfade） */
 :root[data-vt="prefs"] *{view-transition-name:none!important}
 
 @media (max-width:960px){

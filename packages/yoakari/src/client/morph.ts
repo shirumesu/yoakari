@@ -1,6 +1,7 @@
 // The cover a post was opened from grows into the post's banner (and shrinks back into the list when going
-// back), as one view-transition group. Every cover carries `data-vt-cover="<post id>"`; only the one
-// involved in a navigation gets a view-transition name, so the other cards on the page don't fly around.
+// back), as one view-transition group. Every cover, and a post's banner, carries `data-vt-cover="<post id>"`;
+// only the one involved in a navigation gets a view-transition name, so the other cards on the page don't fly
+// around. Everything else changes as one cross-fade of the page (theme.css).
 // Astro's ClientRouter takes the old page's picture right after `astro:after-preparation` and swaps in the
 // new page at `astro:before-swap`.
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -15,9 +16,9 @@ const nameOf = (id: string) => `yk-cover-${[...id].map((c) => (/[A-Za-z0-9_-]/.t
 let target: string | null = null;
 let source: Element | null = null;
 
-function mark(doc: Document, preferred: Element | null) {
+function mark(doc: Document, preferred: Element | null, side: 'old' | 'new') {
   const all = [...doc.querySelectorAll<HTMLElement>('[data-vt-cover]')];
-  for (const el of all) {
+  for (const el of [...all, ...doc.querySelectorAll<HTMLElement>('.hero-plate')]) {
     el.style.viewTransitionName = '';
     el.style.viewTransitionClass = '';
   }
@@ -26,6 +27,12 @@ function mark(doc: Document, preferred: Element | null) {
   if (!el) return;
   el.style.viewTransitionName = nameOf(target);
   el.style.viewTransitionClass = 'yk-cover';
+  // the post's own banner: its title plate rides above it while it grows or shrinks. Only this side's plate gets
+  // the name, so two pages' plates never morph into each other (post to post: the new one fades in)
+  const plate = el.classList.contains('hero') ? el.querySelector<HTMLElement>('.hero-plate') : null;
+  if (!plate) return;
+  plate.style.viewTransitionName = 'hero-plate';
+  plate.style.viewTransitionClass = side === 'new' ? 'plate-in' : 'plate-out';
 }
 
 export function coverMorph() {
@@ -35,6 +42,6 @@ export function coverMorph() {
     // a click inside a card picks that card's cover even if the same post shows up twice on the page
     source = e.sourceElement?.closest('.post-card, .post-nav a, .related a') ?? null;
   });
-  document.addEventListener('astro:after-preparation', () => mark(document, source));
-  document.addEventListener('astro:before-swap', (e) => mark(e.newDocument, null));
+  document.addEventListener('astro:after-preparation', () => mark(document, source, 'old'));
+  document.addEventListener('astro:before-swap', (e) => mark(e.newDocument, null, 'new'));
 }

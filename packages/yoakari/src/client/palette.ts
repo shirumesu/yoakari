@@ -44,8 +44,8 @@ function store(key: string, value: string | null) {
 
 let fading: ViewTransition | undefined;
 /** Makes `change` (a new colour, mode or list style) one cross-fade of the whole page. `data-vt="prefs"` takes
- *  away the names the navbar and banner carry for the morph between pages (theme.css): with them, the banner
- *  would be lifted out above the page, unclipped, over its own title and the palette. */
+ *  away the names some elements carry for page changes (theme.css): a named element is lifted out above the
+ *  page, over whatever sits on it there (the palette, say). */
 function crossfade(change: () => void) {
   if (!document.startViewTransition || motionReduced()) return change();
   root.dataset.vt = 'prefs';

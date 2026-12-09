@@ -21,7 +21,7 @@ const fullWidths = (img: ImageMetadata) => [640, 960, 1280, 1920, 2560].filter((
 const lqipOf = (img: ImageMetadata) => placeholder(sourceOf(img));
 
 // The site's background: one image (every page) or, on the home page, a slideshow and / or a video.
-// A post shows its own cover instead: the cover clicked on the list grows into it (client/morph.ts).
+// A post shows its own cover instead: the cover clicked on the list grows into its banner (client/morph.ts).
 const siteArt = images.hero;
 const slides = hero.variant === 'home' ? images.slides : [];
 const video = hero.variant === 'home' ? config.hero.video : undefined;
@@ -32,9 +32,10 @@ const lqip = hero.variant === 'post'
 const slideLqip = await Promise.all(slides.map((s) => (typeof s === 'object' ? lqipOf(s) : null)));
 const tone = hero.variant === 'post' && !cover ? toneOf(hero.post.id) : null;
 ---
-<section class:list={['hero', { short: hero.variant === 'page', 'cover-hero': hero.variant === 'post' }]} id="yk-hero">
+{/* a post's whole banner (trimmed, waves and all) is what its cover grows into (client/morph.ts) */}
+<section class:list={['hero', { short: hero.variant === 'page', 'cover-hero': hero.variant === 'post' }]} id="yk-hero" data-vt-cover={hero.variant === 'post' ? hero.post.id : undefined}>
   <div class:list={['hero-art', { tone: tone !== null }]} style={[lqip && `--hero-lqip:${lqip}`, tone !== null && `--t:calc(var(--h) + ${tone})`].filter(Boolean).join(';') || undefined}
-    data-vt-cover={hero.variant === 'post' ? hero.post.id : undefined} data-vt-site={hero.variant === 'post' ? undefined : ''} data-interval={slides.length ? config.hero.interval : undefined} data-shuffle={slides.length && config.hero.shuffle ? '' : undefined}>
+    data-interval={slides.length ? config.hero.interval : undefined} data-shuffle={slides.length && config.hero.shuffle ? '' : undefined}>
     {hero.variant === 'post' ? (
       typeof cover === 'object' ? (
         <Image class="hero-img" src={cover} alt="" widths={fullWidths(cover)} sizes="100vw" loading="eager" fetchpriority="high" />
