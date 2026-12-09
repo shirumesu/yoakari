@@ -180,11 +180,12 @@ export const configSchema = z.strictObject({
     /** Bangumi user name or numeric id. */
     user: z.string().meta(m('Bangumi 用户', '用户名或数字 id')),
     /** Subject types shown as tabs, in this order. */
-    types: z.array(z.enum(bangumiTypes)).min(1).default(['anime', 'book', 'game', 'music']).meta(m('显示的类型', '按这个顺序显示成标签页')),
+    types: z.array(z.enum(bangumiTypes)).min(1).default(['anime', 'book', 'game', 'music'])
+      .meta({ ...m('显示的类型', '按这个顺序显示成标签页'), 'x-labels': { anime: '动画', book: '书籍', game: '游戏', music: '音乐', real: '三次元' } }),
     api: z.url().default('https://api.bgm.tv').meta(m('API 地址')),
     /** Where a card links to; the subject id is appended. */
     subjectUrl: z.url().default('https://bgm.tv/subject/').meta(m('条目链接', '卡片链接到这里，后面接条目 id')),
-  }).optional().meta(m('番组页', '列出 Bangumi 收藏的页面，在访客浏览器里加载；不填就不生成')),
+  }).optional().meta(m('番组页', '列出 Bangumi 收藏的页面：构建时先取每类最近的一些，打开就能看到，其余在访客浏览器里补全；不填就不生成')),
   /** Short notes the author writes in the studio (src/content/moments); with Waline, visitors post on the same page. */
   moments: z.strictObject({
     path: routePath.default('/moments/').meta(m('页面路径')),

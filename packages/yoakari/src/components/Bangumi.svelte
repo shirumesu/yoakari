@@ -1,27 +1,17 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  // The author's Bangumi collections, read from the public bgm.tv API (v0) in the browser.
-  type Kind = 'anime' | 'book' | 'game' | 'music' | 'real';
-  interface Props { api: string; user: string; types: Kind[]; subjectUrl: string; profile: string }
-  let { api, user, types, subjectUrl, profile }: Props = $props();
+  import { collectionsUrl, type Item, type Kind, type Page, trim } from '../utils/bangumi.ts';
+  // The author's Bangumi collections. The latest few of each type come from the build (`snapshot`) and show
+  // at once; the browser then reads the whole of the open tab from the public bgm.tv API (v0).
+  interface Props { api: string; user: string; types: Kind[]; subjectUrl: string; profile: string; snapshot: Partial<Record<Kind, Page>> }
+  let { api, user, types, subjectUrl, profile, snapshot }: Props = $props();
 
-  type Item = {
-    subject_id: number;
-    type: 1 | 2 | 3 | 4 | 5;
-    rate: number;
-    ep_status: number;
-    vol_status: number;
-    comment: string | null;
-    updated_at: string;
-    subject: { name: string; name_cn: string; date: string | null; eps: number; volumes: number; images: { common: string } | null };
-  };
-
-  const KIND: Record<Kind, { id: number; label: string; verb: string; unit: string }> = {
-    anime: { id: 2, label: '动画', verb: '看', unit: '话' },
-    book: { id: 1, label: '书籍', verb: '读', unit: '卷' },
-    game: { id: 4, label: '游戏', verb: '玩', unit: '' },
-    music: { id: 3, label: '音乐', verb: '听', unit: '首' },
-    real: { id: 6, label: '三次元', verb: '看', unit: '集' },
+  const KIND: Record<Kind, { label: string; verb: string; unit: string }> = {
+    anime: { label: '动画', verb: '看', unit: '话' },
+    book: { label: '书籍', verb: '读', unit: '卷' },
+    game: { label: '游戏', verb: '玩', unit: '' },
+    music: { label: '音乐', verb: '听', unit: '首' },
+    real: { label: '三次元', verb: '看', unit: '集' },
   };
   // bgm collection types: 1 wish, 2 done, 3 doing, 4 on hold, 5 dropped
   const ORDER = [3, 2, 1, 4, 5] as const;
@@ -31,77 +21,81 @@
   const PAGE = 100;
   const STEP = 30;
 
-  let counts = $state<Partial<Record<Kind, number>>>({});
-  let lists = $state<Partial<Record<Kind, Item[]>>>({});
-  let active = $state<Kind>(types[0]);
+  const fromSnapshot = <T,>(f: (p: Page) => T) =>
+    Object.fromEntries(Object.entries(snapshot).map(([k, p]) => [k, f(p)])) as Partial<Record<Kind, T>>;
+  let counts = $state(fromSnapshot((p) => p.total));
+  let lists = $state(fromSnapshot((p) => p.data));
+  /** Kinds whose list holds every item (the others only their latest few). */
+  let full = $state<Partial<Record<Kind, boolean>>>(fromSnapshot((p) => p.data.length >= p.total));
+  let errors = $state<Partial<Record<Kind, string>>>({});
+  let active = $state<Kind>(types.find((k) => counts[k]) ?? types[0]);
   let status = $state<number>(0);
+  /** The visitor picked a status on this tab: don't move it when more items arrive. */
+  let chosen = false;
   let shown = $state(STEP);
-  let error = $state<string>();
-  let loading = $state(false);
 
-  const endpoint = (kind: Kind, limit: number, offset: number) =>
-    `${api.replace(/\/$/, '')}/v0/users/${encodeURIComponent(user)}/collections?subject_type=${KIND[kind].id}&limit=${limit}&offset=${offset}`;
-
-  async function page(kind: Kind, limit: number, offset: number): Promise<{ total: number; data: Item[] }> {
-    const res = await fetch(endpoint(kind, limit, offset));
+  async function page(kind: Kind, limit: number, offset: number): Promise<Page> {
+    const res = await fetch(collectionsUrl(api, user, kind, limit, offset));
     if (!res.ok) throw new Error(`Bangumi 返回 ${res.status}${res.status === 404 ? '（用户不存在？）' : ''}`);
-    return res.json();
+    return trim(await res.json());
   }
 
-  // first page of every tab, fetched together on load: gives the tab counts and fills the small tabs at once
-  const firsts: Partial<Record<Kind, { total: number; data: Item[] }>> = {};
+  /** Open on what is being watched now, if anything (once, before the visitor picks a status). */
+  function openOn(kind: Kind) {
+    if (chosen || kind !== active) return;
+    status = lists[kind]?.some((i) => i.type === 3) ? 3 : 0;
+  }
 
+  const loading = new Set<Kind>();
   async function loadAll(kind: Kind) {
-    if (lists[kind]) return;
-    loading = true;
-    error = undefined;
+    if (full[kind] || loading.has(kind)) return;
+    loading.add(kind);
+    errors[kind] = undefined;
     try {
-      const first = firsts[kind] ?? (await page(kind, PAGE, 0));
+      // the first page shows as soon as it is here; the rest follows
+      const first = await page(kind, PAGE, 0);
+      counts[kind] = first.total;
+      if ((lists[kind]?.length ?? 0) < first.data.length) {
+        lists[kind] = first.data;
+        openOn(kind);
+      }
       const rest = await Promise.all(
         Array.from({ length: Math.ceil(first.total / PAGE) - 1 }, (_, i) => page(kind, PAGE, (i + 1) * PAGE)),
       );
       lists[kind] = [first, ...rest].flatMap((p) => p.data);
-      counts[kind] = first.total;
+      full[kind] = true;
     } catch (err) {
       console.error('yoakari: Bangumi request failed', err);
-      error = err instanceof Error ? err.message : String(err);
+      errors[kind] = err instanceof Error ? err.message : String(err);
     } finally {
-      loading = false;
+      loading.delete(kind);
     }
   }
 
   function pick(kind: Kind) {
     active = kind;
-    status = 0;
+    chosen = false;
     shown = STEP;
-    loadAll(kind).then(() => {
-      const list = lists[kind];
-      // open on what is being watched now, if anything
-      if (list && kind === active) status = list.some((i) => i.type === 3) ? 3 : 0;
-    });
+    openOn(kind);
+    loadAll(kind);
   }
 
-  async function start() {
-    error = undefined;
-    try {
-      const pages = await Promise.all(types.map((k) => page(k, PAGE, 0)));
-      types.forEach((k, i) => {
-        firsts[k] = pages[i];
-        counts[k] = pages[i].total;
-      });
-      pick(types.find((k) => counts[k]) ?? types[0]);
-    } catch (err) {
-      console.error('yoakari: Bangumi request failed', err);
-      error = err instanceof Error ? err.message : String(err);
-    }
-  }
-
-  onMount(start);
+  onMount(() => {
+    pick(active);
+    // tab counts for what the build could not read
+    for (const k of types) if (counts[k] === undefined && k !== active) loadAll(k);
+  });
 
   const list = $derived(lists[active] ?? []);
+  const error = $derived(errors[active]);
   const byStatus = $derived(Object.fromEntries(ORDER.map((s) => [s, list.filter((i) => i.type === s).length])) as Record<number, number>);
   const filtered = $derived(status ? list.filter((i) => i.type === status) : list);
   const visibleTypes = $derived(types.filter((k) => counts[k] !== 0 || k === active));
+  const choose = (s: number) => {
+    status = s;
+    chosen = true;
+    shown = STEP;
+  };
 
   const yearOf = (d: string | null) => (d ? d.slice(0, 4) : '');
   const sizeOf = (kind: Kind, i: Item) => {
@@ -127,21 +121,25 @@
 
   {#if error}
     <div class="card bgm-note" role="alert">
-      <p>没能从 Bangumi 读到收藏：{error}</p>
-      <button type="button" class="bgm-retry" onclick={() => (Object.keys(counts).length ? loadAll(active) : start())}>重试</button>
+      <p>没能从 Bangumi 读到{lists[active] ? '全部' : ''}收藏：{error}</p>
+      <button type="button" class="bgm-retry" onclick={() => loadAll(active)}>重试</button>
     </div>
-  {:else if loading || !lists[active]}
-    <div class="bgm-grid" aria-busy="true" aria-label="正在读取">
-      {#each Array(8) as _, i (i)}<div class="card bgm-card skeleton"><span class="bgm-cover"></span><span class="bgm-body"><span class="bar"></span><span class="bar short"></span></span></div>{/each}
-    </div>
+  {/if}
+  {#if !lists[active]}
+    {#if !error}
+      <div class="bgm-grid" aria-busy="true" aria-label="正在读取">
+        {#each Array(8) as _, i (i)}<div class="card bgm-card skeleton"><span class="bgm-cover"></span><span class="bgm-body"><span class="bar"></span><span class="bar short"></span></span></div>{/each}
+      </div>
+    {/if}
   {:else}
     <div class="bgm-filter" role="group" aria-label="收藏状态">
-      <button type="button" class:on={status === 0} aria-pressed={status === 0} onclick={() => { status = 0; shown = STEP; }}>全部<small>{list.length}</small></button>
+      <button type="button" class:on={status === 0} aria-pressed={status === 0} onclick={() => choose(0)}>全部<small>{counts[active] ?? list.length}</small></button>
       {#each ORDER.filter((s) => byStatus[s]) as s (s)}
-        <button type="button" class:on={status === s} aria-pressed={status === s} onclick={() => { status = s; shown = STEP; }}>
+        <button type="button" class:on={status === s} aria-pressed={status === s} onclick={() => choose(s)}>
           {statusLabel(active, s)}<small>{byStatus[s]}</small>
         </button>
       {/each}
+      {#if !full[active] && !error}<span class="bgm-partial" aria-live="polite">先显示最近的 {list.length} 部，正在读取全部…</span>{/if}
     </div>
 
     {#if filtered.length === 0}
