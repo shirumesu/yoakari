@@ -72,10 +72,6 @@ function cached<T>(key: string, what: string, load: () => Promise<T>): Promise<T
       },
       (err: Error) => {
         const reason = err.name === 'TimeoutError' ? `no answer in ${TIMEOUT / 1000}s` : err.message;
-        if (hit) {
-          console.warn(`[yoakari] could not fetch ${what} (${reason}); using the copy from ${new Date(hit.at).toISOString()}`);
-          return hit.data as T;
-        }
         console.warn(`[yoakari] could not fetch ${what} (${reason}); the card shows only what the Markdown says`);
         return null;
       },
