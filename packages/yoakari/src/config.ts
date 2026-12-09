@@ -192,7 +192,7 @@ export const configSchema = z.strictObject({
     title: z.string().default('动态').meta(m('标题')),
     description: z.string().optional().meta(m('说明')),
   }).optional().meta(m('动态页', '你在写作室里发的短动态；配了 Waline 时访客也能在这里发言。不填就不生成')),
-  /** A page of the author's projects; `repo` fills in stars and language from GitHub at build time. */
+  /** A page of the author's projects, each a card with its state and tags. */
   projects: z.strictObject({
     path: routePath.default('/projects/').meta(m('页面路径')),
     title: z.string().default('项目').meta(m('标题')),
@@ -203,8 +203,6 @@ export const configSchema = z.strictObject({
       description: z.string().optional().meta(m('说明')),
       /** Image URL or path under `public/`. */
       icon: z.string().optional().meta(m('图标', '图片网址或 public/ 下的路径')),
-      repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/, 'must be "owner/name"').optional()
-        .meta(m('GitHub 仓库', 'owner/name；构建时读取星标数和主要语言')),
       tags: z.array(z.string()).default([]).meta(m('标签')),
       status: z.enum(['active', 'maintained', 'paused', 'archived']).default('active')
         .meta({ ...m('状态'), 'x-labels': { active: '在做', maintained: '维护中', paused: '暂停', archived: '已归档' } }),
