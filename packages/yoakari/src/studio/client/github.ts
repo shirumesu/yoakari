@@ -163,17 +163,23 @@ export async function readText(path: string): Promise<{ oid: string; text: strin
 /**
  * The branch head and the id of each path in that very commit (null when the path does not exist there).
  * A path can be a folder (its tree id).
+ * Paths are looked up as `<head oid>:<path>` in a second request: `Commit.file` answers a missing path with
+ * a NOT_FOUND error instead of null, and the branch could move between two lookups by branch name.
  */
 export async function snapshot(paths: string[]): Promise<{ head: string; oids: Array<string | null> }> {
-  const fields = paths.map((p, i) => `f${i}: file(path: ${JSON.stringify(p)}) { oid }`).join('\n');
-  const data = await gql<{ repository: { ref: { target: Record<string, { oid: string } | null> & { oid: string } } | null } }>(
+  const data = await gql<{ repository: { ref: { target: { oid: string } } | null } }>(
     `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {
-      ref(qualifiedName: ${JSON.stringify(`refs/heads/${studio.branch}`)}) { target { oid ... on Commit { ${fields} } } }
+      ref(qualifiedName: ${JSON.stringify(`refs/heads/${studio.branch}`)}) { target { oid } }
     } }`,
   );
   const ref = data.repository.ref;
   if (!ref) throw new GitHubError(`仓库里没有分支 ${studio.branch}`, 404);
-  return { head: ref.target.oid, oids: paths.map((_, i) => { const f = ref.target[`f${i}`]; return f ? f.oid : null; }) };
+  const head = ref.target.oid;
+  const fields = paths.map((p, i) => `f${i}: object(expression: ${JSON.stringify(`${head}:${p}`)}) { oid }`).join('\n');
+  const found = await gql<{ repository: Record<string, { oid: string } | null> }>(
+    `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${fields} } }`,
+  );
+  return { head, oids: paths.map((_, i) => { const f = found.repository[`f${i}`]; return f ? f.oid : null; }) };
 }
 
 export interface FileChanges {
