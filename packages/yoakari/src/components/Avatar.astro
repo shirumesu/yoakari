@@ -1,0 +1,19 @@
+---
+// The author's avatar at a given size: a `./path` picture is cut down to that size (and its multiples for sharp
+// screens), a `public/` path or URL is used as is, and without either the initial stands in.
+import { Image } from 'astro:assets';
+import config from 'virtual:yoakari/config';
+import images from 'virtual:yoakari/images';
+import { avatarInitial } from '../utils/avatar.ts';
+
+interface Props { size: number; densities?: number[]; alt?: string }
+const { size, densities = [1, 2], alt = '' } = Astro.props;
+const { avatar } = config.author;
+---
+{images.avatar ? (
+  <Image src={images.avatar} alt={alt} width={size} densities={densities} />
+) : avatar ? (
+  <img src={avatar} alt={alt} width={size} height={size} />
+) : (
+  <span>{avatarInitial()}</span>
+)}

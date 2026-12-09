@@ -1,9 +1,8 @@
 ---
 // The sidebar cards (in the order of `sidebar`), also shown in the mobile drawer.
-import { Image } from 'astro:assets';
 import config from 'virtual:yoakari/config';
-import images from 'virtual:yoakari/images';
 import { categoriesOf, categoryUrl, countBy, formatDate, getPosts, postUrl, readingStats, tagsOf, tagUrl, url } from '../utils/posts.ts';
+import Avatar from './Avatar.astro';
 import Cover from './Cover.astro';
 import Icon from './Icon.astro';
 
@@ -15,7 +14,6 @@ const isActive = (href: string) => {
   return h === url('/') ? here === h || /\/page\/\d+\/?$/.test(here) : here.startsWith(h);
 };
 const { author } = config;
-const avatarText = (author.avatarText ?? author.name).slice(0, 1);
 const categories = [...countBy(posts, categoriesOf)].sort((a, b) => b[1] - a[1]);
 const tags = [...countBy(posts, tagsOf)].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 const maxTag = Math.max(1, ...tags.map(([, n]) => n));
@@ -33,16 +31,7 @@ const widgets = Astro.props.drawer && !config.sidebar.includes('nav') ? (['nav',
   switch (widget) {
     case 'profile': return (
       <div class="card profile">
-        <div class="avatar">
-          {/* a `./path` avatar is cut down to the 104px it is shown at (twice and three times for sharp screens) */}
-          {images.avatar ? (
-            <Image src={images.avatar} alt={author.name} width={104} densities={[1, 2, 3]} />
-          ) : author.avatar ? (
-            <img src={author.avatar} alt={author.name} width="104" height="104" />
-          ) : (
-            <span>{avatarText}</span>
-          )}
-        </div>
+        <div class="avatar"><Avatar size={104} densities={[1, 2, 3]} alt={author.name} /></div>
         <p class="pname">{author.name}</p>
         {author.bio.length > 0 && <p class="bio">{author.bio.map((line, i) => <>{i > 0 && <br />}{line}</>)}</p>}
         {config.socials.length > 0 && (

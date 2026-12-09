@@ -11,3 +11,6 @@ export async function avatarUrl(site: URL): Promise<string | undefined> {
   if (images.avatar) return new URL((await getImage({ src: images.avatar, width: 144, height: 144, format: 'png' })).src, site).href;
   return config.author.avatar && new URL(config.author.avatar, site).href;
 }
+
+/** The letter shown in place of an avatar picture (`author.avatarText`, else the first of the name). */
+export const avatarInitial = () => (config.author.avatarText ?? config.author.name).slice(0, 1);

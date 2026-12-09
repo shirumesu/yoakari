@@ -4,7 +4,7 @@
 import { Image } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import config from 'virtual:yoakari/config';
-import images from 'virtual:yoakari/images';
+import Avatar from '../components/Avatar.astro';
 import Base from '../components/Base.astro';
 import Icon from '../components/Icon.astro';
 import { url } from '../utils/posts.ts';
@@ -32,9 +32,7 @@ const { author } = config;
     {moments.map(({ m, Content }) => (
       <article class="card moment" id={`m-${m.id}`}>
         <header>
-          <span class="m-avatar">
-            {images.avatar ? <Image src={images.avatar} alt="" width={40} densities={[1, 2]} /> : author.avatar ? <img src={author.avatar} alt="" width="40" height="40" /> : <span>{(author.avatarText ?? author.name).slice(0, 1)}</span>}
-          </span>
+          <span class="m-avatar"><Avatar size={40} /></span>
           <b>{author.name}</b>
           {m.data.pinned && <span class="pin">置顶</span>}
           <a class="m-time" href={`#m-${m.id}`}><time datetime={m.data.published.toISOString()}>{dateFmt.format(m.data.published)}</time></a>

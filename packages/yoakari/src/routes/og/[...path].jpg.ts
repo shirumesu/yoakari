@@ -9,6 +9,7 @@ import images from 'virtual:yoakari/images';
 import fontFiles from 'virtual:yoakari/og-fonts';
 import { COVER_WIDTH, OG_HEIGHT, postCard, type SiteMark, siteCard } from '../../og/cards.ts';
 import { imageData, type OgFont, ogFonts, renderJpeg } from '../../og/render.ts';
+import { avatarInitial } from '../../utils/avatar.ts';
 import { sourceOf } from '../../utils/lqip.ts';
 import { formatDate, getPosts, type Post, toneOf } from '../../utils/posts.ts';
 
@@ -23,7 +24,7 @@ export const getStaticPaths = (async () => {
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
 const { author } = config;
-const avatarText = (author.avatarText ?? author.name).slice(0, 1);
+const avatarText = avatarInitial();
 /** Under the title of the site card. */
 const siteLine = config.hero.motto ?? (config.description || undefined);
 
