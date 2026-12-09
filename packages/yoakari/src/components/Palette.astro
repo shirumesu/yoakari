@@ -18,10 +18,12 @@ const effects = [
 ] as Array<[string, string]>;
 ---
 <div class="palette" data-yk-palette>
-  <button class="icon-btn" type="button" aria-label="调色板" title="调色板" aria-expanded="false" aria-controls="yk-palette" data-yk-palette-toggle>
+  {/* a popover: drawn above everything (the navbar's own layer and movement can't clip or shift it), closed by a
+      click elsewhere or Esc; client/palette.ts places it under the button */}
+  <button class="icon-btn" type="button" aria-label="调色板" title="调色板" popovertarget="yk-palette" data-yk-palette-toggle>
     <Icon name="palette" />
   </button>
-  <div class="palette-panel" id="yk-palette" role="dialog" aria-label="调色板" hidden>
+  <div class="palette-panel nav-pop" id="yk-palette" role="dialog" aria-label="调色板" popover>
     <section>
       <h3>明暗</h3>
       <div class="seg" role="group" aria-label="明暗">

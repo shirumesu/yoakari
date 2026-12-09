@@ -15,7 +15,7 @@ import remarkMath from 'remark-math';
 import { parseEnv } from 'node:util';
 import { z } from 'astro/zod';
 import { configSchema, parseConfig, type YoakariConfig, type YoakariUserConfig } from './config.ts';
-import { bodyFontCss, type FontBuild, fontCssPlugin, monoStylesheets, subsetBodyFont } from './fonts.ts';
+import { bodyFontCss, bodyFontPreload, type FontBuild, fontCssPlugin, monoStylesheets, subsetBodyFont } from './fonts.ts';
 import { codeBlocks } from './markdown/expressive-code.ts';
 import { rehypePostImages } from './markdown/rehype-post-images.ts';
 import { rehypeYoakari } from './markdown/rehype-yoakari.ts';
@@ -123,7 +123,9 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
           friends: (config.friends?.items ?? []).map((f, i) => localImage(f.screenshot, astroConfig.root, `friends.items.${i}.screenshot`)),
         };
 
-        const fonts = config.webFonts ? { css: bodyFontCss(command === 'dev', astroConfig.base), stylesheets: monoStylesheets() } : { css: '', stylesheets: [] };
+        const fonts = config.webFonts
+          ? { css: bodyFontCss(command === 'dev', astroConfig.base), preload: bodyFontPreload(command === 'dev', astroConfig.base), stylesheets: monoStylesheets() }
+          : { css: '', preload: '', stylesheets: [] };
         if (config.webFonts && command === 'build') {
           const studioPage = /^studio(?:[\\/]index)?\.html$/;
           fontBuild = { base: astroConfig.base, assetsDir: astroConfig.build.assets, skip: (page) => config.studio !== undefined && studioPage.test(page) };
@@ -179,6 +181,8 @@ declare module 'virtual:yoakari/fonts' {
   /** @font-face rules of the body font, to inline in the page's head ('' with \`webFonts: false\`). */
   const css: string;
   export default css;
+  /** URL of the body font's regular weight to preload ('' in dev and with \`webFonts: false\`). */
+  export const preload: string;
 }
 declare module 'virtual:yoakari/images' {
   /** The hero and avatar images when the options give them as \`./path\` (null otherwise: a public/ path or a URL, used as written). */
@@ -234,7 +238,7 @@ function localImage(value: string | undefined, root: URL, option: string): strin
 function virtualModules(
   config: YoakariConfig,
   customCss: string[],
-  fonts: { css: string; stylesheets: string[] },
+  fonts: { css: string; preload: string; stylesheets: string[] },
   images: { hero: string | null; avatar: string | null; slides: Array<string | { url: string }>; friends: Array<string | null> },
   studio: StudioBuildInfo,
 ) {
@@ -251,7 +255,7 @@ function virtualModules(
     ].join('\n'),
     'virtual:yoakari/config': `export default ${JSON.stringify(config)};`,
     'virtual:yoakari/custom-css': imports(customCss),
-    'virtual:yoakari/fonts': `${imports(fonts.stylesheets)}\nexport default ${JSON.stringify(fonts.css)};`,
+    'virtual:yoakari/fonts': `${imports(fonts.stylesheets)}\nexport default ${JSON.stringify(fonts.css)};\nexport const preload = ${JSON.stringify(fonts.preload)};`,
     'virtual:yoakari/studio': `export default ${JSON.stringify(studio)};`,
   };
   return {

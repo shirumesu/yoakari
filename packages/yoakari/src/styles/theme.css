@@ -4,9 +4,13 @@
 html{scroll-behavior:smooth}
 body{
   margin:0; font-family:var(--font-body); font-size:15px; line-height:1.75; color:var(--fg);
-  background-color:var(--bg); background-image:linear-gradient(180deg,var(--bg) 10%,var(--bg2) 100%); background-attachment:fixed;
-  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background-color:var(--bg); -webkit-font-smoothing:antialiased; overflow-x:hidden;
 }
+/* 整页的底色渐变固定在窗口上：放在一层 fixed 的伪元素里，滚动时不用每帧重画（background-attachment:fixed 会） */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,var(--bg) 10%,var(--bg2) 100%)}
+.skip-link{position:fixed;left:var(--gutter-l);top:10px;z-index:80;padding:8px 16px;border-radius:999px;background:var(--card);color:var(--primary-text);box-shadow:var(--shadow-hover);text-decoration:none;translate:0 -200%}
+.skip-link:focus{translate:0}
+.main-col:focus{outline:none}
 a{color:inherit}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
@@ -68,10 +72,10 @@ button{font:inherit;color:inherit}
 .hero-video.playing{opacity:1}
 /* 文章页：封面放大成横幅，标题放在一块毛玻璃上，任何图上都读得清 */
 .hero.cover-hero{min-height:clamp(360px,62vh,620px);align-items:end;padding-bottom:118px}
-.hero-plate{padding:16px 28px 14px;border-radius:20px;background:var(--glass);border:1px solid oklch(1 0 0 / .35);
+.hero-plate{padding:16px 28px 14px;border-radius:20px;background:var(--glass);border:1px solid light-dark(oklch(1 0 0 / .35),oklch(1 0 0 / .08));
   -webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:var(--shadow);color:var(--fg);text-shadow:none}
 .hero-plate .chip-hero{background:var(--primary-soft);color:var(--primary-text)}
-:root[data-dark="1"] .hero-plate{border-color:oklch(1 0 0 / .08)}
+
 .hero-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom, var(--hero-veil), transparent 45%, var(--hero-veil))}
 .bubble{position:absolute;z-index:-1;border-radius:50%;pointer-events:none;
   background:radial-gradient(circle at 32% 28%, oklch(1 0 0 / .85) 0 8%, transparent 22%),
@@ -81,13 +85,20 @@ button{font:inherit;color:inherit}
   animation:float 14s ease-in-out infinite alternate}
 @keyframes float{to{transform:translate(18px,-26px)}}
 .hero-copy{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:820px}
-.hero .en{font-size:clamp(26px,4.4vw,42px);font-weight:500;letter-spacing:.04em;line-height:1.2}
+/* 首页的标题直接压在横幅图上（文章、页面的有毛玻璃牌子）：有图时身后一团和字反色的柔光，复杂的图上也读得清；
+   和字一起淡入 */
+.hero:has(.hero-img) .hero-copy:not(.hero-plate){position:relative;isolation:isolate}
+.hero:has(.hero-img) .hero-copy:not(.hero-plate)::before{content:"";position:absolute;inset:-30% -16%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,light-dark(oklch(1 0 0 / .7),oklch(.16 .015 var(--hn) / .6)) 30%,transparent);animation:glow-in 1.2s var(--ease) .2s both}
+@keyframes glow-in{from{opacity:0}}
+.hero .en{font-size:clamp(26px,4.4vw,42px);font-weight:400;letter-spacing:.04em;line-height:1.2}
 .hero h1{margin:0;font-size:clamp(34px,6vw,54px);font-weight:700;letter-spacing:.08em;line-height:1.25;text-wrap:balance}
 .hero h1.post-h{font-size:clamp(26px,4.2vw,40px);letter-spacing:.03em}
 .motto{margin:10px 0 0;font-size:15px;letter-spacing:.28em}
 .hero-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-size:13.5px;margin-top:8px}
 .hero-meta span{display:inline-flex;align-items:center;gap:5px}
-.chip-hero{display:inline-block;padding:2px 12px;border-radius:999px;background:var(--hero-chip);font-size:13px;letter-spacing:.1em;text-shadow:none;margin-bottom:6px}
+.chip-hero{display:inline-block;padding:2px 12px;border-radius:999px;background:var(--hero-chip);font-size:13px;letter-spacing:.1em;text-shadow:none;margin-bottom:6px;text-decoration:none;transition:background .2s,color .2s}
+a.chip-hero:hover{background:var(--primary);color:var(--on-accent)}
 .credit{position:absolute;right:calc(var(--gutter-r) + 8px);bottom:92px;font-size:12px;opacity:.85;letter-spacing:.04em;text-shadow:0 1px 6px var(--hero-shadow)}
 /* 横幅随滚动：文字在前半屏内淡出并上移，背景以较慢速度下沉（视差）；载入时文字逐行带模糊升起 */
 @keyframes copy-out{to{opacity:0;translate:0 -9svh}}
@@ -118,6 +129,11 @@ button{font:inherit;color:inherit}
 .wave.back{opacity:.5;animation:wave 22s linear infinite}
 .wave.front{animation:wave 15s linear infinite reverse}
 @keyframes wave{to{transform:translateX(-50%)}}
+/* 横幅、页脚滚出窗口时，它们一直循环的动画停下（client/hero.ts: idleOffscreen），不在看不见的地方空转。
+   横幅背景的第二个动画是跟着滚动走的视差，不停 */
+.hero[data-still] :is(.bubble,.wave){animation-play-state:paused}
+.hero[data-still] .hero-art{animation-play-state:paused,running}
+.footer[data-still] .heart{animation-play-state:paused}
 
 /* ---------- 双栏 ---------- */
 .shell{position:relative;z-index:2;max-width:1240px;margin:-28px auto 0;display:grid;grid-template-columns:262px minmax(0,1fr);gap:28px;padding-left:var(--gutter-l);padding-right:var(--gutter-r);padding-block:0 56px}
@@ -187,8 +203,6 @@ button{font:inherit;color:inherit}
     radial-gradient(ellipse at 78% 72%, oklch(var(--cl2) var(--cc2) calc(var(--t) + 45)) 0, transparent 55%),
     linear-gradient(135deg in oklch, oklch(var(--cl3) var(--cc3) calc(var(--t) - 25)), oklch(var(--cl4) var(--cc4) calc(var(--t) + 20)))}
 .post-card:hover .cover-art{transform:scale(1.06);filter:saturate(1.1)}
-.cover-tag{position:absolute;left:12px;bottom:10px;font-size:11px;letter-spacing:.12em;color:var(--on-hero);opacity:.8;text-shadow:0 1px 4px var(--hero-shadow)}
-.flip .cover-tag{left:auto;right:12px}
 .card-body{display:flex;flex-direction:column;gap:6px;min-width:0;padding:18px 24px 50px}
 .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .meta span{display:inline-flex;align-items:center;gap:4px}
@@ -213,7 +227,6 @@ button{font:inherit;color:inherit}
 :root:is([data-list="grid"],[data-list="masonry"]) .post-card .cover{order:0;height:176px;clip-path:polygon(0 0,100% 0,100% 86%,0 100%)}
 :root:is([data-list="grid"],[data-list="masonry"]) .post-card:hover .cover{clip-path:polygon(0 0,100% 0,100% 92%,0 100%)}
 :root[data-list="masonry"] .post-card .cover{height:auto;aspect-ratio:var(--ar,16/10)}
-:root:is([data-list="grid"],[data-list="masonry"]) .flip .cover-tag{right:auto;left:12px}
 :root:is([data-list="grid"],[data-list="masonry"]) .flip .more{left:auto;right:0;border-radius:16px 0 0 0}
 :root:is([data-list="grid"],[data-list="masonry"]) .card-body{padding:14px 18px 48px}
 :root:is([data-list="grid"],[data-list="masonry"]) .card-title{font-size:17px}
@@ -268,23 +281,49 @@ button{font:inherit;color:inherit}
 .fab button:hover{transform:translateY(-2px) scale(1.05)}
 .fab .top{opacity:0;transform:translateY(10px);pointer-events:none}
 .fab .top.show{opacity:1;transform:none;pointer-events:auto}
-@keyframes pop{from{opacity:0;transform:scale(.94) translateY(8px)}}
-.backdrop{position:fixed;inset:0;z-index:60;background:var(--scrim);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;justify-content:center;align-items:flex-start;padding:12vh var(--gutter-r) 16px var(--gutter-l);animation:fade .2s}
-@keyframes fade{from{opacity:0}}
-.search-box{width:min(580px,100%);padding:14px;border-radius:18px;background:var(--card);box-shadow:var(--shadow-hover);animation:pop .32s var(--ease-expo)}
-.search-input{display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+/* 搜索框和手机菜单都是模态 <dialog>：画在最上层，后面的页面点不到、也滚不动；打开、关上都有过渡 */
+html{scrollbar-gutter:stable}
+/* 锁在 body 上（它的 overflow 会交给窗口）：锁在根元素上的话 body 自己成了滚动容器，侧栏的 sticky 会跟着跑 */
+body:has(dialog.search-dlg[open],dialog.drawer[open]){overflow:hidden}
+:is(.search-dlg,.drawer)::backdrop{background:var(--scrim,oklch(.25 .02 290 / .35));-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  opacity:0;transition:opacity .18s,overlay .18s allow-discrete,display .18s allow-discrete}
+:is(.search-dlg,.drawer)[open]::backdrop{opacity:1}
+@starting-style{:is(.search-dlg,.drawer)[open]::backdrop{opacity:0}}
+/* 对话框铺满窗口、本身透明，点到框外面（暗下去的页面）就是点到它自己 */
+.search-dlg{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0;background:transparent;color:var(--fg);
+  padding:12vh var(--gutter-r) 16px var(--gutter-l);justify-content:center;align-items:flex-start;
+  opacity:0;transition:opacity .16s ease-in,overlay .16s allow-discrete,display .16s allow-discrete}
+.search-dlg[open]{display:flex;opacity:1;transition-duration:.2s}
+@starting-style{.search-dlg[open]{opacity:0}}
+.search-box{width:min(580px,100%);padding:14px;border-radius:18px;background:var(--card);box-shadow:var(--shadow-hover);
+  scale:.97;translate:0 6px;transition:scale .16s ease-in,translate .16s ease-in}
+.search-dlg[open] .search-box{scale:1;translate:0;transition:scale .32s var(--ease-expo),translate .32s var(--ease-expo)}
+@starting-style{.search-dlg[open] .search-box{scale:.94;translate:0 8px}}
+.search-input{display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 .search-input:focus-within{border-color:var(--primary)}
-.search-input input{flex:1;min-width:0;border:0;background:transparent;outline:none;padding:12px 0;font:inherit;font-size:16px;color:var(--fg)}
-.search-input kbd{font-family:var(--font-mono);font-size:11px;padding:1px 6px;border:1px solid var(--line);border-radius:5px;color:var(--muted)}
-.results{list-style:none;margin:10px 0 0;padding:0;max-height:50vh;overflow:auto}
+.search-input input{flex:1;min-width:0;border:0;background:transparent;outline:none;padding:12px 0;font:inherit;font-family:var(--font-system);font-size:16px;color:var(--fg)}
+.search-close{flex:none;display:grid;place-items:center;min-width:34px;height:30px;padding:0 6px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:13px;cursor:pointer}
+.search-close:hover{background:var(--hover);color:var(--fg)}
+kbd{font-family:var(--font-mono);font-size:11px;padding:1px 6px;border:1px solid var(--line);border-radius:5px;color:var(--muted)}
+.search-close span{display:none}
+.results{list-style:none;margin:10px 0 0;padding:0;max-height:50vh;overflow:auto;overscroll-behavior:contain}
 .results a{display:flex;flex-direction:column;padding:10px 12px;border-radius:10px;text-decoration:none}
-.results a:hover,.results a:focus{background:var(--primary-soft);outline:none}
+.results a.on,.results a:focus-visible{background:var(--primary-soft);outline:none}
 .results b{font-size:14.5px;color:var(--primary-text)}
 .results small{font-size:12.5px;color:var(--muted)}
 .results .empty{padding:18px 12px;text-align:center;color:var(--muted);font-size:13.5px}
+.results .keys{display:block;margin-top:4px;font-size:12px;opacity:.75}
 .results mark{background:var(--mark);color:inherit;border-radius:3px}
-.drawer{position:fixed;z-index:61;top:0;bottom:0;left:0;width:min(300px,86vw);overflow:auto;background:var(--bg);box-shadow:var(--shadow-hover);padding:calc(env(safe-area-inset-top,0px) + 70px) 16px 24px max(16px, env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:16px;animation:slide .4s var(--ease-expo)}
-@keyframes slide{from{transform:translateX(-100%)}}
+/* 有键盘的（能悬停的指针）看 Esc 和方向键提示，触屏看「取消」 */
+@media (hover:none){.search-close kbd,.results .keys{display:none}.search-close span{display:inline}}
+.drawer{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:auto;overscroll-behavior:contain;
+  background:var(--bg);color:var(--fg);box-shadow:var(--shadow-hover);
+  translate:-100% 0;transition:translate .24s cubic-bezier(.5,0,.75,0),overlay .24s allow-discrete,display .24s allow-discrete}
+.drawer[open]{translate:0;transition:translate .42s var(--ease-expo),overlay .42s allow-discrete,display .42s allow-discrete}
+@starting-style{.drawer[open]{translate:-100% 0}}
+.drawer-inner{min-height:100%;display:flex;flex-direction:column;gap:16px;padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 24px max(16px, env(safe-area-inset-left,0px))}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+.drawer-head .brand{margin:0}
 .petals{position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none}
 .footer{text-align:center;padding:10px var(--gutter-r) calc(36px + env(safe-area-inset-bottom,0px)) var(--gutter-l);font-size:13px;color:var(--muted);line-height:2}
 .footer a{color:var(--primary-text);text-decoration:none}
@@ -319,7 +358,6 @@ button{font:inherit;color:inherit}
   .post-card:hover .cover,.post-card.flip:hover .cover{clip-path:polygon(0 0,100% 0,100% 91%,0 100%)}
   .flip .more{left:auto;right:0;border-radius:16px 0 0 0}
   .flip .more:hover{padding-left:18px;padding-right:28px}
-  .flip .cover-tag{right:auto;left:12px}
   .card-body{padding:14px 18px 48px}
   .post-nav{grid-template-columns:1fr}
   .credit{bottom:84px}
@@ -338,14 +376,15 @@ button{font:inherit;color:inherit}
 @layer yoakari {
   img.cover-art{width:100%;height:100%;object-fit:cover;display:block}
   .post-nav a .cover-art{position:absolute;inset:0;transition:transform .9s var(--ease-expo)}
-  .post-nav a::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,var(--hero-veil),transparent 70%)}
+  /* 字压在封面图的下半截：从底下铺一层和字反色的雾，任何图上都读得清 */
+  .post-nav a::after{content:"";position:absolute;inset:0;z-index:-1;
+    background:linear-gradient(to top,light-dark(oklch(.99 .005 var(--h) / .86),oklch(.17 .012 var(--hn) / .82)) 12%,transparent 82%)}
   .avatar img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
   .meta a{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
   .meta a:hover{color:var(--primary-text)}
   .tl a.cat{text-decoration:none}
   .crumbs a.cur:hover{color:var(--primary-text)}
   .license a{color:var(--primary-text)}
-  .drawer-layer{padding:0}
   .empty-note{padding:28px;text-align:center;color:var(--muted)}
   .results small{display:block;margin-top:2px}
   .results code{font-family:var(--font-mono);font-size:.9em}

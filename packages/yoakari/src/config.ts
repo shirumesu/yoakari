@@ -7,6 +7,7 @@ export const iconNames = [
   'megaphone', 'flower', 'image', 'book', 'music', 'heart', 'star', 'camera', 'globe', 'github', 'bilibili',
   'palette', 'chat', 'eye', 'play', 'pause', 'next', 'prev', 'volume', 'dice', 'layers', 'grid', 'rows', 'columns',
   'type', 'box', 'coffee', 'laptop', 'history', 'compass', 'external', 'file', 'chevron', 'login', 'logout', 'feather',
+  'close',
 ] as const;
 /** Form widgets of the studio's settings page beyond the plain inputs (Field.svelte). */
 export type FieldWidget = 'hue' | 'icon' | 'textarea' | 'image';
@@ -104,10 +105,11 @@ export const configSchema = z.strictObject({
     /** Line under the home title. */
     motto: z.string().optional().meta(m('标语', '首页标题下的一行字')),
   }).prefault({}).meta(m('横幅')),
-  /** Cards of the sidebar, in this order (post pages show the table of contents instead). */
-  sidebar: z.array(z.enum(sidebarWidgets)).default(['profile', 'nav', 'notice', 'stats', 'recent', 'tags'])
+  /** Cards of the sidebar, in this order (a post with headings shows its table of contents instead). The navbar
+   *  has the links on wide screens and the drawer always adds them on narrow ones, so `nav` here repeats them. */
+  sidebar: z.array(z.enum(sidebarWidgets)).default(['profile', 'notice', 'stats', 'recent', 'tags'])
     .meta({
-      ...m('侧栏卡片', '按这个顺序显示；文章页的侧栏是目录'),
+      ...m('侧栏卡片', '按这个顺序显示；有小标题的文章，侧栏换成目录。「导航」和顶栏的链接重复，一般不用放（手机菜单里总会有）'),
       'x-labels': { profile: '资料卡', nav: '导航', notice: '公告', stats: '站点统计', recent: '最近文章', categories: '分类', tags: '标签云', calendar: '发文日历', comments: '最新评论' },
     }),
   /** Layout of the post list on the home page; visitors can pick another one in the palette. */

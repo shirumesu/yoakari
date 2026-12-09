@@ -1,7 +1,8 @@
 ---
 // The sidebar cards (in the order of `sidebar`), also shown in the mobile drawer.
 import config from 'virtual:yoakari/config';
-import { categoriesOf, categoryUrl, countBy, formatDate, getPosts, postUrl, readingStats, tagsOf, tagUrl, url } from '../utils/posts.ts';
+import { daysSince } from '../utils/days.ts';
+import { categoriesOf, categoryUrl, countBy, formatDate, getPosts, navActive, postUrl, readingStats, tagsOf, tagUrl, url } from '../utils/posts.ts';
 import Avatar from './Avatar.astro';
 import Cover from './Cover.astro';
 import Icon from './Icon.astro';
@@ -9,10 +10,7 @@ import Icon from './Icon.astro';
 interface Props { drawer?: boolean }
 const posts = await getPosts();
 const here = Astro.url.pathname;
-const isActive = (href: string) => {
-  const h = url(href);
-  return h === url('/') ? here === h || /\/page\/\d+\/?$/.test(here) : here.startsWith(h);
-};
+const isActive = (href: string) => navActive(here, href);
 const { author } = config;
 const categories = [...countBy(posts, categoriesOf)].sort((a, b) => b[1] - a[1]);
 const tags = [...countBy(posts, tagsOf)].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -31,7 +29,7 @@ const widgets = Astro.props.drawer && !config.sidebar.includes('nav') ? (['nav',
   switch (widget) {
     case 'profile': return (
       <div class="card profile">
-        <div class="avatar"><Avatar size={104} densities={[1, 2, 3]} alt={author.name} /></div>
+        <div class="avatar"><Avatar size={104} densities={[1, 2, 3]} alt={author.name} eager={!Astro.props.drawer} /></div>
         <p class="pname">{author.name}</p>
         {author.bio.length > 0 && <p class="bio">{author.bio.map((line, i) => <>{i > 0 && <br />}{line}</>)}</p>}
         {config.socials.length > 0 && (
@@ -50,10 +48,10 @@ const widgets = Astro.props.drawer && !config.sidebar.includes('nav') ? (['nav',
       <nav class="card side-nav" aria-label="站内导航">
         {config.nav.map((l) => (
           <>
-            <a href={url(l.href)} class:list={{ active: isActive(l.href) }}>{l.icon && <Icon name={l.icon} />}{l.label}</a>
+            <a href={url(l.href)} class:list={{ active: isActive(l.href) }} aria-current={isActive(l.href) ? 'page' : undefined}>{l.icon && <Icon name={l.icon} />}{l.label}</a>
             {l.children?.length ? (
               <div class="side-sub">
-                {l.children.map((c) => <a href={url(c.href)} class:list={{ active: isActive(c.href) }}>{c.icon && <Icon name={c.icon} small />}{c.label}</a>)}
+                {l.children.map((c) => <a href={url(c.href)} class:list={{ active: isActive(c.href) }} aria-current={isActive(c.href) ? 'page' : undefined}>{c.icon && <Icon name={c.icon} small />}{c.label}</a>)}
               </div>
             ) : null}
           </>
@@ -65,7 +63,7 @@ const widgets = Astro.props.drawer && !config.sidebar.includes('nav') ? (['nav',
       <div class="card widget site-stats">
         <h3><Icon name="flower" small />站点统计</h3>
         <dl>
-          {config.since && <div><dt>运行</dt><dd><b class="roll" data-yk-since-roll={config.since}></b> 天</dd></div>}
+          {config.since && <div><dt>运行</dt><dd><b class="roll" data-yk-since-roll={config.since}>{daysSince(config.since)}</b> 天</dd></div>}
           <div><dt>文章</dt><dd><b class="roll" data-roll={posts.length}>{posts.length}</b> 篇</dd></div>
           <div><dt>字数</dt><dd><b class="roll" data-roll={words.toLocaleString('en-US')}>{words.toLocaleString('en-US')}</b> 字</dd></div>
           {lastChange && <div><dt>最近更新</dt><dd><time datetime={lastChange.toISOString()}>{formatDate(lastChange)}</time></dd></div>}
@@ -105,17 +103,19 @@ const widgets = Astro.props.drawer && !config.sidebar.includes('nav') ? (['nav',
       <div class="card widget calendar" data-yk-calendar={JSON.stringify(days)}>
         <h3><Icon name="calendar" small />发文日历</h3>
         <div class="cal-head">
-          <button type="button" data-cal="-1" aria-label="上个月"><Icon name="prev" small /></button>
-          <b class="cal-month"></b>
-          <button type="button" data-cal="1" aria-label="下个月"><Icon name="next" small /></button>
+          <button type="button" data-cal="-1" aria-label="上个月"><Icon name="chevron" small class="cal-prev" /></button>
+          <b class="cal-month" aria-live="polite"></b>
+          <button type="button" data-cal="1" aria-label="下个月"><Icon name="chevron" small class="cal-next" /></button>
         </div>
-        <div class="cal-grid" role="grid"></div>
+        <div class="cal-grid"></div>
+        <ul class="cal-day" hidden></ul>
       </div>
     );
     case 'comments': return config.waline && (
       <div class="card widget recent-comments">
         <h3><Icon name="chat" small />最新评论</h3>
-        <ol data-yk-recent-comments><li class="muted">加载中…</li></ol>
+        {/* placeholder rows about as tall as the comments, so the card doesn't jump when they arrive (client/waline.ts) */}
+        <ol data-yk-recent-comments aria-busy="true" aria-label="正在读取最新评论">{Array.from({ length: 4 }, () => <li class="sk"><span></span><span class="bar"></span><span class="bar short"></span></li>)}</ol>
       </div>
     );
   }

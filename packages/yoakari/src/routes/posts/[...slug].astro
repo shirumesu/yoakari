@@ -2,7 +2,8 @@
 import type { GetStaticPaths } from 'astro';
 import { render } from 'astro:content';
 import config from 'virtual:yoakari/config';
-import 'katex/dist/katex.min.css';
+import katexCss from 'katex/dist/katex.min.css?url';
+import '../../styles/prose.css';
 import '../../styles/post.css';
 import Base from '../../components/Base.astro';
 import Cover from '../../components/Cover.astro';
@@ -43,12 +44,15 @@ const meta: HeroMeta[] = [
   ...(config.waline?.pageview ? [{ icon: 'eye', text: ' 次浏览', count: { kind: 'pageview' as const, path } }] : []),
 ];
 const toc = headings.some((h) => h.depth === 2 || h.depth === 3);
+// KaTeX's stylesheet only on posts with maths in them: a Markdown post's HTML says so; an MDX one (rendered when
+// the page is) is judged by its source, where any `$…$` on a line might be maths
+const maths = post.rendered ? post.rendered.html.includes('class="katex') : /\$[^\n$]*\$/.test(post.body ?? '');
 const place = series.findIndex((p) => p.id === post.id);
 ---
 <Base title={data.title} description={excerptOf(post, 160)} view="post" post={post} hero={{ variant: 'post', post, meta }}>
-  <Fragment slot="side">
-    {toc && <div class="card toc-card"><h2 class="toc-title"><Icon name="list" small />目录</h2><Toc headings={headings} /></div>}
-  </Fragment>
+  {maths && <link slot="head" rel="stylesheet" href={katexCss} />}
+  {/* the table of contents takes the sidebar's place; a post without one keeps the usual sidebar */}
+  {toc && <div slot="side" class="card toc-card"><h2 class="toc-title"><Icon name="list" small />目录</h2><Toc headings={headings} /></div>}
 
   <article class="card article">
     <div class="crumbs">
@@ -131,7 +135,7 @@ const place = series.findIndex((p) => p.id === post.id);
   {comments && (
     <section class="card comments" id="comments" aria-labelledby="yk-comments">
       <h2 id="yk-comments"><Icon name="chat" small />评论</h2>
-      <div data-yk-waline={path}></div>
+      <div data-yk-waline={path}><p class="wl-wait">正在加载评论…</p></div>
     </section>
   )}
 </Base>

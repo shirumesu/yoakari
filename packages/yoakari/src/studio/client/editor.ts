@@ -26,7 +26,7 @@ const style = HighlightStyle.define([
 const look = EditorView.theme({
   '&': { height: '100%', backgroundColor: 'transparent', color: 'var(--fg)' },
   '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'var(--font-body)', fontSize: '15.5px', lineHeight: '1.95', padding: '28px 0 40vh' },
+  '.cm-scroller': { fontFamily: 'var(--font-system)', fontSize: '15.5px', lineHeight: '1.95', padding: '28px 0 40vh' },
   '.cm-content': { maxWidth: '74ch', margin: '0 auto', padding: '0 32px', caretColor: 'var(--primary-text)' },
   '.cm-line': { padding: '0' },
   '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--primary-text)' },
@@ -38,7 +38,7 @@ const look = EditorView.theme({
   '.cm-placeholder': { color: 'var(--muted)' },
   '.cm-panels': { backgroundColor: 'var(--bg)', color: 'var(--fg)' },
   '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--line)' },
-  '.cm-panel.cm-search': { padding: '8px 12px', fontFamily: 'var(--font-body)' },
+  '.cm-panel.cm-search': { padding: '8px 12px', fontFamily: 'var(--font-system)' },
   '.cm-panel.cm-search input, .cm-panel.cm-search button': { fontSize: '13px', borderRadius: '8px' },
   '.cm-textfield': { border: '1px solid var(--line)', backgroundColor: 'var(--card)', padding: '3px 8px' },
   '.cm-button': { border: '1px solid var(--line)', backgroundImage: 'none', backgroundColor: 'var(--card)', padding: '3px 10px' },

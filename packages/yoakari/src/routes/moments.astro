@@ -8,6 +8,7 @@ import Avatar from '../components/Avatar.astro';
 import Base from '../components/Base.astro';
 import Icon from '../components/Icon.astro';
 import { url } from '../utils/posts.ts';
+import '../styles/prose.css';
 import '../styles/moments.css';
 
 const page = config.moments!;
@@ -23,8 +24,8 @@ const { author } = config;
 <Base title={page.title} description={page.description} view="page" hero={{ variant: 'page', chip: 'MOMENTS', title: page.title, text: page.description }}>
   {config.waline && (
     <div class="moments-tabs" role="tablist" aria-label="动态">
-      <button type="button" role="tab" aria-selected="true" aria-controls="yk-m-mine" data-yk-tab="mine"><Icon name="feather" small />{author.name}的动态<small>{moments.length}</small></button>
-      <button type="button" role="tab" aria-selected="false" aria-controls="yk-m-all" data-yk-tab="all"><Icon name="chat" small />大家说<small data-yk-count="comments" data-path={pagePath}></small></button>
+      <button type="button" role="tab" aria-selected="true" aria-controls="yk-m-mine" data-yk-tab="mine" tabindex="0"><Icon name="feather" small />{author.name}的动态<small>{moments.length}</small></button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="yk-m-all" data-yk-tab="all" tabindex="-1"><Icon name="chat" small />大家说<small data-yk-count="comments" data-path={pagePath}></small></button>
     </div>
   )}
   <section class="moments" id="yk-m-mine" role={config.waline ? 'tabpanel' : undefined}>
@@ -53,14 +54,14 @@ const { author } = config;
             <button type="button" class="reply" data-yk-thread={momentPath(m.id)} aria-expanded="false" aria-controls={`m-${m.id}-thread`}><Icon name="chat" small /><span>评论</span><b data-yk-count="comments" data-path={momentPath(m.id)}></b></button>
           </footer>
         )}
-        {config.waline && <div class="m-thread" id={`m-${m.id}-thread`} data-yk-thread-box={momentPath(m.id)} hidden><div data-yk-waline={momentPath(m.id)}></div></div>}
+        {config.waline && <div class="m-thread" id={`m-${m.id}-thread`} data-yk-thread-box={momentPath(m.id)} hidden><div data-yk-waline={momentPath(m.id)}><p class="wl-wait">正在加载评论…</p></div></div>}
       </article>
     ))}
   </section>
   {config.waline && (
     <section class="card moments-wall" id="yk-m-all" role="tabpanel" hidden>
       <p class="wall-lead">这里谁都可以发一条：打个招呼、留个言、聊聊最近在看的番……可以匿名，也可以登录。</p>
-      <div data-yk-waline={pagePath} data-placeholder="说点什么吧～ 打招呼、留言、安利番剧都可以"></div>
+      <div data-yk-waline={pagePath} data-placeholder="说点什么吧～ 打招呼、留言、安利番剧都可以"><p class="wl-wait">正在加载留言…</p></div>
     </section>
   )}
 </Base>

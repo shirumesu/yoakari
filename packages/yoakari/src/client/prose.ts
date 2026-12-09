@@ -3,10 +3,13 @@
 // `initProse(scope)` wires everything inside `scope` and returns the cleanup: the site calls it on every
 // page load (the ClientRouter swaps pages without re-running scripts), the studio's preview after each render.
 
+import { tabFromKey } from './tabs.ts';
+
 const root = document.documentElement;
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
-/** The system's setting, or the visitor's own one from the palette. */
-const reducedMotion = () => reduceMQ.matches || root.dataset.motion === 'reduced';
+/** The visitor's choice from the palette (which starts from the system's setting); the studio has no palette and
+ *  follows the system. */
+const reducedMotion = () => (root.dataset.motion ? root.dataset.motion === 'reduced' : reduceMQ.matches);
 const EASE = 'cubic-bezier(.16,1,.3,1)';
 let uid = 0;
 
@@ -38,12 +41,8 @@ function controls(scope: ParentNode) {
   const onKey = (e: KeyboardEvent) => {
     const tab = (e.target as Element).closest<HTMLElement>('.tabs [role="tab"]');
     if (!tab) return;
-    const tabs = [...tab.parentElement!.querySelectorAll<HTMLElement>('[role="tab"]')];
-    const i = tabs.indexOf(tab);
-    const to = ({ ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 } as Record<string, number>)[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    const next = tabs[(to + tabs.length) % tabs.length];
+    const next = tabFromKey(e, [...tab.parentElement!.querySelectorAll<HTMLElement>('[role="tab"]')], tab);
+    if (!next) return;
     selectTab(next);
     next.focus();
   };

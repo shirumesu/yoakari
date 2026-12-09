@@ -9,7 +9,16 @@ export async function getPosts(): Promise<Post[]> {
   return posts.sort((a, b) => b.data.published.getTime() - a.data.published.getTime());
 }
 
-export const url = (path: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}${path}`;
+/** A site path under the base path; an absolute URL (`https://…`, `mailto:…`, `//host/…`) is returned as is. */
+export const url = (path: string) => (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(path) ? path : `${import.meta.env.BASE_URL.replace(/\/$/, '')}${path}`);
+const withSlash = (path: string) => (path.endsWith('/') ? path : `${path}/`);
+/** Whether a nav link (`href` as written in the config) points at the page `here` or a page under it. */
+export function navActive(here: string, href: string) {
+  const h = url(href);
+  if (!h.startsWith('/')) return false;
+  if (h === url('/')) return here === h || /\/page\/\d+\/?$/.test(here);
+  return withSlash(here).startsWith(withSlash(h));
+}
 export const postUrl = (post: Post) => url(`/posts/${post.id}/`);
 export const tagUrl = (tag: string) => url(`/tags/${encodeURIComponent(tag)}/`);
 export const categoryUrl = (category: string) => url(`/categories/${encodeURIComponent(category)}/`);

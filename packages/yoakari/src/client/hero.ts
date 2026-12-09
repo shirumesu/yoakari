@@ -1,5 +1,5 @@
-// The home hero: a slideshow through `hero.image` + `hero.slides`, and a background video. Both stay still
-// with reduced motion (the first image shows).
+// The hero: on the home page a slideshow through `hero.image` + `hero.slides` and a background video (both stay still
+// with reduced motion, the first image shows); on every page its endless animations pause once it is out of view.
 import { motionReduced } from './palette.ts';
 
 export function heroMotion() {
@@ -48,4 +48,14 @@ export function heroMotion() {
     stops.push(() => clearInterval(timer));
   }
   return () => stops.forEach((s) => s());
+}
+
+/** The hero's and the footer's endless animations (drift, waves, bubbles, the beating heart) pause out of view. */
+export function idleOffscreen() {
+  const els = [...document.querySelectorAll<HTMLElement>('#yk-hero, .footer')];
+  const io = new IntersectionObserver((entries) => {
+    for (const en of entries) (en.target as HTMLElement).toggleAttribute('data-still', !en.isIntersecting);
+  }, { rootMargin: '120px 0px' });
+  els.forEach((el) => io.observe(el));
+  return () => io.disconnect();
 }

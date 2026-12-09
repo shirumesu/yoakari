@@ -1,9 +1,9 @@
 ---
 // The writing studio (only built when the `studio` option is set). A full-window app: none of the blog's
-// navbar, hero or ClientRouter; not in the sitemap or the search index.
+// navbar, hero or ClientRouter; not in the sitemap or the search index. It is written in the system's font: the
+// blog's body font is cut down to the characters of the blog's pages, which the studio's own text isn't part of.
 import config from 'virtual:yoakari/config';
 import 'katex/dist/katex.min.css';
-import fontFaces from 'virtual:yoakari/fonts';
 import '../styles/tokens.css';
 import '../styles/prose.css';
 import '../studio/client/studio.css';
@@ -18,8 +18,6 @@ import Studio from '../studio/client/Studio.svelte';
     <meta name="robots" content="noindex, nofollow" />
     <title>写作室 - {config.title}</title>
     {config.favicon && <link rel="icon" href={config.favicon} />}
-    {/* the body font (`webFonts`): two @font-face rules, their URLs filled in once the build has cut the font down */}
-    {fontFaces && <style is:inline set:html={fontFaces} />}
     <!-- light / dark as on the blog (same stored choice) -->
     <script is:inline>
       (() => {

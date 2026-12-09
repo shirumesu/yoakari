@@ -6,14 +6,15 @@ import config from 'virtual:yoakari/config';
 import images from 'virtual:yoakari/images';
 import { avatarInitial } from '../utils/avatar.ts';
 
-interface Props { size: number; densities?: number[]; alt?: string }
-const { size, densities = [1, 2], alt = '' } = Astro.props;
+interface Props { size: number; densities?: number[]; alt?: string; /** In the first screen: load at once, not lazily. */ eager?: boolean }
+const { size, densities = [1, 2], alt = '', eager = false } = Astro.props;
+const loading = eager ? 'eager' : 'lazy';
 const { avatar } = config.author;
 ---
 {images.avatar ? (
-  <Image src={images.avatar} alt={alt} width={size} densities={densities} />
+  <Image src={images.avatar} alt={alt} width={size} densities={densities} loading={loading} />
 ) : avatar ? (
-  <img src={avatar} alt={alt} width={size} height={size} />
+  <img src={avatar} alt={alt} width={size} height={size} loading={loading} />
 ) : (
   <span>{avatarInitial()}</span>
 )}

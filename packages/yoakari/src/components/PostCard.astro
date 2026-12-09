@@ -14,7 +14,6 @@ const image = data.image;
   {/* the cover grows into the post's banner on the way in, and back (client/morph.ts) */}
   <a class="cover" href={href} tabindex="-1" aria-hidden="true">
     <Cover post={post} eager={index < 2} morph />
-    {data.category && <span class="cover-tag">{data.category}</span>}
   </a>
   <div class="card-body">
     <div class="meta">

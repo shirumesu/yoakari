@@ -84,7 +84,7 @@ function pluginYoakari(maxLines: number) {
         border-radius: 999px;
         background: var(--card);
         color: var(--primary-text);
-        font: 600 13px/1.6 var(--font-body);
+        font: 700 13px/1.6 var(--font-body);
         box-shadow: var(--shadow);
         opacity: 1;
         cursor: pointer;

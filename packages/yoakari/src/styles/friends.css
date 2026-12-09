@@ -2,7 +2,7 @@
 @layer yoakari {
 /* ---------- 卡片：一扇小浏览器窗口，下面是头像和名字 ---------- */
 .fr-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
-.fr-card{--tile:oklch(.93 .04 var(--tone));--tile-fg:oklch(.47 .09 var(--tone));position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;
+.fr-card{--tile:light-dark(oklch(.93 .04 var(--tone)),oklch(.33 .045 var(--tone)));--tile-fg:light-dark(oklch(.47 .09 var(--tone)),oklch(.86 .07 var(--tone)));position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;
   transition:transform .32s var(--ease),box-shadow .32s var(--ease)}
 .fr-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover)}
 .fr-card:focus-within{outline:3px solid var(--focus-ring);outline-offset:2px}
@@ -64,6 +64,5 @@
   background:var(--card);font:inherit;font-size:12px;color:var(--muted);cursor:pointer;transition:color .2s,border-color .2s}
 .fr-copy:hover{color:var(--primary-text);border-color:var(--primary)}
 
-:root[data-dark="1"] .fr-card{--tile:oklch(.33 .045 var(--tone));--tile-fg:oklch(.86 .07 var(--tone))}
 :root[data-dark="1"] .fr-view img{filter:brightness(.88)}
 }

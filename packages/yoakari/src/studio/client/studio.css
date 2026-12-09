@@ -1,7 +1,7 @@
 /* 写作室：整窗的写作工具。颜色、字体、圆角全部沿用主题 token（tokens.css），明暗跟着博客的选择走。
    布局：顶栏 / 左边文章列表 · 中间编辑 + 预览 · 右边属性（可收起）。 */
 @layer yoakari-studio {
-.st-body{margin:0;height:100dvh;overflow:hidden;font-family:var(--font-body);font-size:14px;line-height:1.6;color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}
+.st-body{margin:0;height:100dvh;overflow:hidden;font-family:var(--font-system);font-size:14px;line-height:1.6;color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}
 .st-body *{box-sizing:border-box}
 .st-body [hidden]{display:none !important}
 :where(.st-body) :is(button,input,select,textarea){font:inherit;color:inherit}
@@ -235,7 +235,7 @@
 .st-dialog h2{margin:0 0 14px;font-size:18px}
 .st-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .st-changes{list-style:none;margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--bg);font-family:var(--font-mono);font-size:12.5px;display:grid;gap:3px}
-.st-changes span{display:inline-block;width:20px;margin-right:6px;text-align:center;border-radius:5px;font-family:var(--font-body);font-size:11px}
+.st-changes span{display:inline-block;width:20px;margin-right:6px;text-align:center;border-radius:5px;font-family:var(--font-system);font-size:11px}
 .st-changes .add{background:oklch(.92 .05 155);color:oklch(.4 .08 155)}
 .st-changes .del{background:oklch(.92 .05 25);color:oklch(.45 .12 25)}
 .st-conflict{display:grid;gap:8px;justify-items:start;margin:12px 0 0;padding:12px;border-radius:10px;background:oklch(.85 .08 75 / .18);font-size:13px}

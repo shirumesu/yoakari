@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import subsetFont from 'subset-font';
 
 export const BODY_FAMILY = 'Resource Han Rounded CN';
-/** The weights the theme uses (its few 500s render as 400). */
+/** The weights the theme uses: its styles ask for 400 and 700 only. */
 const WEIGHTS = { 400: 'Regular', 700: 'Bold' } as const;
 export type Weight = keyof typeof WEIGHTS;
 const weights = Object.keys(WEIGHTS).map(Number) as Weight[];
@@ -24,19 +24,27 @@ const weights = Object.keys(WEIGHTS).map(Number) as Weight[];
 export const fontFile = (w: Weight) => fileURLToPath(new URL(`../fonts/ResourceHanRoundedCN-${WEIGHTS[w]}.woff2`, import.meta.url));
 const placeholder = (w: Weight) => `__YOAKARI_BODY_FONT_${w}__`;
 
+/** URL of a weight's file in the pages: the full font in dev, a placeholder in a build (filled in by subsetBodyFont). */
+const bodyFontUrl = (w: Weight, dev: boolean, base: string) =>
+  dev ? `${base.endsWith('/') ? base : `${base}/`}@fs/${fontFile(w).replace(/\\/g, '/').replace(/^\//, '')}` : placeholder(w);
+
 /** @font-face rules of the body font, inlined in every page: the full fonts in dev, placeholders in a build. */
 export function bodyFontCss(dev: boolean, base: string): string {
-  const root = base.endsWith('/') ? base : `${base}/`;
   return weights
-    .map((w) => {
-      const url = dev ? `${root}@fs/${fontFile(w).replace(/\\/g, '/').replace(/^\//, '')}` : placeholder(w);
-      return `@font-face{font-family:"${BODY_FAMILY}";font-style:normal;font-weight:${w};font-display:swap;src:url("${url}") format("woff2")}`;
-    })
+    .map((w) => `@font-face{font-family:"${BODY_FAMILY}";font-style:normal;font-weight:${w};font-display:swap;src:url("${bodyFontUrl(w, dev, base)}") format("woff2")}`)
     .join('');
 }
 
-/** Characters shown by the theme's widgets that only appear once their script runs (not in the built pages). */
+/** The regular weight's file, for a `<link rel="preload">`: a built page asks for it along with its CSS instead of
+ *  only once the CSS is in. None in dev, where it is the whole font. */
+export const bodyFontPreload = (dev: boolean, base: string) => (dev ? '' : bodyFontUrl(400, dev, base));
+
+/** Where the theme keeps text that only appears once a script runs (not in the built pages): the widgets drawn in the
+ *  browser and the client scripts (their comments are in English, so only the strings bring Chinese characters). */
 const CLIENT_SOURCES = ['components/Search.svelte', 'components/Bangumi.svelte'];
+const CLIENT_DIR = new URL('client/', import.meta.url);
+/** Stylesheets whose `content: "…"` strings put text on the page (the rest of them, comments included, does not). */
+const STYLES_DIR = new URL('styles/', import.meta.url);
 /** Always kept: printable ASCII and common Chinese punctuation, for text typed into the search or loaded later. */
 const ALWAYS = `${Array.from({ length: 0x5f }, (_, i) => String.fromCharCode(0x20 + i)).join('')}，。、！？：；“”‘’（）《》〈〉「」『』【】〔〕—…～·`;
 
@@ -69,7 +77,14 @@ export async function subsetBodyFont({ outDir, base, assetsDir, skip }: FontBuil
 
   const chars = new Set(ALWAYS);
   for (const [page, text] of html) if (!skip(page)) for (const c of decodeEntities(text)) chars.add(c);
-  for (const file of CLIENT_SOURCES) for (const c of await readFile(new URL(file, import.meta.url), 'utf8')) if (c > '\u007f') chars.add(c);
+  const scripts = [
+    ...CLIENT_SOURCES.map((f) => new URL(f, import.meta.url)),
+    ...(await readdir(CLIENT_DIR)).filter((f) => f.endsWith('.ts')).map((f) => new URL(f, CLIENT_DIR)),
+  ];
+  for (const file of scripts) for (const c of await readFile(file, 'utf8')) if (c > '\u007f') chars.add(c);
+  for (const file of (await readdir(STYLES_DIR)).filter((f) => f.endsWith('.css'))) {
+    for (const [, text] of (await readFile(new URL(file, STYLES_DIR), 'utf8')).matchAll(/content:\s*"([^"]*)"/g)) for (const c of text) chars.add(c);
+  }
   const text = [...chars].filter((c) => c >= ' ').join('');
 
   const prefix = `${base.endsWith('/') ? base : `${base}/`}${assetsDir}/fonts/`;

@@ -1,13 +1,14 @@
 // Browser behaviour of the theme. Bundled once; per-page parts re-run on every `astro:page-load`
 // (Astro's ClientRouter swaps the page without reloading this module).
 import { awayTitle, clickPetals, loadingBar, rollNumbers } from './effects.ts';
-import { heroMotion } from './hero.ts';
+import { heroMotion, idleOffscreen } from './hero.ts';
 import { coverMorph } from './morph.ts';
 import { music } from './music.ts';
 import { motionReduced, palette } from './palette.ts';
 import { startPetals } from './petals.ts';
 import { initProse } from './prose.ts';
 import { waline } from './waline.ts';
+import { daysSince } from '../utils/days.ts';
 import { calendar } from './widgets.ts';
 
 const root = document.documentElement;
@@ -18,20 +19,7 @@ const $$ = <T extends Element = HTMLElement>(s: string) => [...document.querySel
 document.addEventListener('click', (e) => {
   const t = e.target as Element;
   const copy = t.closest<HTMLElement>('[data-yk-copy]');
-  if (copy) {
-    // the button copies the text of the element its data-yk-copy names (the friends page's entry of this site);
-    // where the browser refuses (in-app browsers often do), the text is selected for the visitor to copy
-    const source = document.getElementById(copy.dataset.ykCopy!)!;
-    const label = copy.querySelector('span')!;
-    navigator.clipboard.writeText(source.textContent!).then(
-      () => (label.textContent = '已复制'),
-      () => {
-        getSelection()!.selectAllChildren(source);
-        label.textContent = '已选中，请手动复制';
-      },
-    );
-    return;
-  }
+  if (copy) return copyText(copy);
   const opener = t.closest<HTMLElement>('[data-yk-open]');
   if (opener?.dataset.ykOpen === 'search') {
     closeDrawer();
@@ -39,18 +27,72 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (opener?.dataset.ykOpen === 'drawer') {
-    $('#yk-drawer')!.hidden = false;
+    $<HTMLDialogElement>('#yk-drawer')!.showModal();
     return;
   }
+  // the drawer is a modal dialog: a click on the dimmed page beside it lands on the dialog itself
   const drawer = $('#yk-drawer');
-  if (drawer && !drawer.hidden && (t === drawer || t.closest('#yk-drawer a'))) closeDrawer();
+  if (drawer && (t === drawer || t.closest('#yk-drawer a, [data-yk-close="drawer"]'))) closeDrawer();
 });
 function closeDrawer() {
-  const d = $('#yk-drawer');
-  if (d) d.hidden = true;
+  const d = $<HTMLDialogElement>('#yk-drawer');
+  if (d?.open) d.close();
 }
+
+/* The button copies the text of the element its data-yk-copy names (the friends page's entry of this site), shows
+   a tick for a moment, then goes back. Where the browser refuses (in-app browsers often do), the text is selected
+   for the visitor to copy. */
+const COPIED_FOR = 1800;
+function copyText(button: HTMLElement) {
+  const source = document.getElementById(button.dataset.ykCopy!)!;
+  const label = button.querySelector('span')!;
+  const icon = button.querySelector('use')!;
+  const idle = { label: label.textContent!, icon: icon.getAttribute('href')! };
+  if (button.dataset.copied !== undefined) return;
+  button.dataset.copied = '';
+  const back = () => {
+    label.textContent = idle.label;
+    icon.setAttribute('href', idle.icon);
+    delete button.dataset.copied;
+  };
+  navigator.clipboard.writeText(source.textContent!).then(
+    () => {
+      label.textContent = '已复制';
+      icon.setAttribute('href', '#i-check');
+      setTimeout(back, COPIED_FOR);
+    },
+    () => {
+      getSelection()!.selectAllChildren(source);
+      label.textContent = '已选中，请手动复制';
+      setTimeout(back, COPIED_FOR * 2);
+    },
+  );
+}
+
+/* ---------- the navbar's menus: a link with children opens on hover, or with its chevron button ---------- */
+function setMenu(menu: Element, open: boolean) {
+  menu.classList.toggle('open', open);
+  menu.querySelector('.nav-chev')!.setAttribute('aria-expanded', String(open));
+}
+const closeMenus = (except?: Element) => {
+  for (const m of document.querySelectorAll('.nav-menu.open')) if (m !== except) setMenu(m, false);
+};
+document.addEventListener('click', (e) => {
+  const chev = (e.target as Element).closest('.nav-chev');
+  const menu = chev?.closest('.nav-menu');
+  closeMenus(menu ?? (e.target as Element).closest('.nav-menu') ?? undefined);
+  if (menu) setMenu(menu, !menu.classList.contains('open'));
+});
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeDrawer();
+  const open = document.querySelector('.nav-menu.open');
+  if (e.key !== 'Escape' || !open) return;
+  setMenu(open, false);
+  open.querySelector<HTMLElement>('.nav-chev')!.focus();
+});
+// tabbing out of an open menu closes it
+document.addEventListener('focusout', (e) => {
+  const menu = (e.target as Element).closest?.('.nav-menu.open');
+  if (menu && !menu.contains(e.relatedTarget as Node | null)) setMenu(menu, false);
 });
 
 /* ---------- scroll: navbar, reading progress, back to top ---------- */
@@ -67,7 +109,11 @@ function onScroll() {
   if (!nav) return;
   const y = scrollY;
   const dy = y - lastY;
-  if (y < NAV_TOP) {
+  // while the palette, the account menu or a dropdown is open the navbar stays as it is: they hang from it (and
+  // a page that moves under them, e.g. a bigger text size picked in the palette, isn't the visitor scrolling away)
+  if (nav.querySelector('[popover]:popover-open, .nav-menu.open')) {
+    lastY = y;
+  } else if (y < NAV_TOP) {
     nav.classList.remove('hide', 'scrolled');
     lastY = y;
   } else if (Math.abs(dy) > 8) {
@@ -140,7 +186,7 @@ document.addEventListener('astro:before-swap', () => {
 document.addEventListener('astro:page-load', () => {
   lastY = sideY = scrollY;
   $('#yk-nav')?.classList.toggle('scrolled', scrollY >= NAV_TOP);
-  cleanups.push(sidebar(), toc(), uptime(), outdated(), mermaid(), initProse(), palette(), rollNumbers(), heroMotion(), calendar(), lost(), waline());
+  cleanups.push(sidebar(), toc(), uptime(), outdated(), mermaid(), initProse(), palette(), rollNumbers(), heroMotion(), idleOffscreen(), calendar(), lost(), waline());
   onScroll();
   closeDrawer();
 });
@@ -162,6 +208,11 @@ function toc() {
     t.style.setProperty('--bw', lv3 ? '14px' : '0px');
     t.style.setProperty('--mr', `${links.indexOf(a) * 72}deg`);
     t.style.setProperty('--fill', `${y + 8}px`);
+    // a list taller than its card scrolls by itself: keep the section being read in its middle
+    if (t.scrollHeight > t.clientHeight) {
+      const top = Math.max(0, a.offsetTop - (t.clientHeight - a.offsetHeight) / 2);
+      if (Math.abs(top - t.scrollTop) > 4) t.scrollTo({ top, behavior: motionReduced() ? 'auto' : 'smooth' });
+    }
   };
   const setActive = (id: string) => {
     active = id;
@@ -193,9 +244,10 @@ function toc() {
   };
 }
 
-/* "running for N days" in the footer and the stats card (which then rolls up, see effects.ts) */
+/* "running for N days" in the footer and the stats card (which then rolls up, see effects.ts): the build wrote the
+   count of its own day, this brings it to the visitor's */
 function uptime() {
-  const days = (since: string) => String(Math.floor((Date.now() - new Date(since).getTime()) / 864e5));
+  const days = (since: string) => String(daysSince(since));
   for (const el of $$('[data-yk-since]')) el.textContent = days(el.dataset.ykSince!);
   for (const el of $$('[data-yk-since-roll]')) el.textContent = el.dataset.roll = days(el.dataset.ykSinceRoll!);
   return () => {};
@@ -224,7 +276,8 @@ function outdated() {
   return () => {};
 }
 
-/* Mermaid diagrams: the library is only downloaded on pages that have one */
+/* Mermaid diagrams: the library is only downloaded on pages that have one. Until a diagram is drawn its box says
+   so (prose.css); one that fails shows its source and the error instead of staying blank. */
 function mermaid() {
   const blocks = $$('pre.mermaid');
   if (!blocks.length) return () => {};
@@ -235,10 +288,21 @@ function mermaid() {
     m.initialize({ startOnLoad: false, theme: root.dataset.dark === '1' ? 'dark' : 'neutral', fontFamily: 'inherit' });
     for (const [i, b] of blocks.entries()) {
       b.removeAttribute('data-processed');
+      b.removeAttribute('data-error');
       b.textContent = sources[i];
     }
-    await m.run({ nodes: blocks });
-    for (const b of blocks) b.dataset.done = '';
+    try {
+      await m.run({ nodes: blocks });
+    } catch (err) {
+      for (const [i, b] of blocks.entries()) {
+        if (b.querySelector('svg')) continue;
+        b.textContent = sources[i];
+        b.dataset.error = err instanceof Error ? err.message : String(err);
+      }
+      throw err;
+    } finally {
+      for (const b of blocks) b.dataset.done = '';
+    }
   };
   render();
   document.addEventListener('yoakari:theme', render);

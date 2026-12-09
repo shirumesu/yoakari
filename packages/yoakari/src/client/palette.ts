@@ -1,6 +1,7 @@
 // The visitor's settings (the palette in the navbar). Prefs.astro applies them before each paint; this
 // module edits them, keeps the panel in step and tells the rest of the page (`yoakari:prefs` event).
 import type { listStyles } from '../config.ts';
+import { anchorUnder } from './popover.ts';
 
 export type Prefs = {
   /** A hue, or follow the season; absent = the site's hue. */
@@ -96,24 +97,22 @@ function reflect(panel: HTMLElement) {
   for (const t of panel.querySelectorAll<HTMLInputElement>('[data-pref-toggle]')) t.checked = p[t.dataset.prefToggle as Toggle] !== false;
 }
 
-/** Wires the palette of the current page; returns its cleanup. */
+/** Wires the palette of the current page; returns its cleanup. Opening, closing (a click elsewhere, Esc) and the
+ *  button's expanded state come with the panel being a popover (Palette.astro). */
 export function palette() {
   const box = document.querySelector<HTMLElement>('[data-yk-palette]');
   if (!box) return () => {};
   const toggle = box.querySelector<HTMLButtonElement>('[data-yk-palette-toggle]')!;
   const panel = box.querySelector<HTMLElement>('.palette-panel')!;
+  const isOpen = () => panel.matches(':popover-open');
 
-  const open = (on: boolean) => {
-    panel.hidden = !on;
-    toggle.setAttribute('aria-expanded', String(on));
-    if (on) reflect(panel);
+  const onToggle = (e: Event) => {
+    if ((e as ToggleEvent).newState === 'open') reflect(panel);
   };
   const onClick = (e: MouseEvent) => {
     const t = e.target as Element;
-    if (t.closest('[data-yk-palette-toggle]')) return open(!!panel.hidden);
-    if (!panel.hidden && !box.contains(t)) return open(false);
     const b = t.closest<HTMLButtonElement>('[data-pref]');
-    if (b && panel.contains(b)) {
+    if (b) {
       const v = b.dataset.value!;
       switch (b.dataset.pref) {
         case 'mode': setMode(v); break;
@@ -135,26 +134,20 @@ export function palette() {
   };
   // every change (possibly applied later, inside a view transition) is shown once it has happened
   const onPrefs = () => {
-    if (!panel.hidden) reflect(panel);
+    if (isOpen()) reflect(panel);
   };
   const onChange = (e: Event) => {
     const t = e.target as HTMLInputElement;
     if (t.dataset.prefToggle) set(t.dataset.prefToggle as Toggle, t.checked ? undefined : false);
   };
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && !panel.hidden) {
-      open(false);
-      toggle.focus();
-    }
-  };
-  document.addEventListener('click', onClick);
+  const unanchor = anchorUnder(panel, toggle);
+  panel.addEventListener('toggle', onToggle);
+  panel.addEventListener('click', onClick);
   panel.addEventListener('input', onInput);
   panel.addEventListener('change', onChange);
-  document.addEventListener('keydown', onKey);
   document.addEventListener('yoakari:prefs', onPrefs);
   return () => {
-    document.removeEventListener('click', onClick);
-    document.removeEventListener('keydown', onKey);
+    unanchor();
     document.removeEventListener('yoakari:prefs', onPrefs);
   };
 }

@@ -53,9 +53,9 @@ const PADDING_X = 72;
 const TEXT_WIDTH = OG_WIDTH - COVER_WIDTH - 2 * PADDING_X;
 /** How far the cover's left edge leans in at the bottom, as the site's alternate (flipped) post cards do. */
 const SLANT = 'polygon(0 0, 100% 0, 100% 100%, 16% 100%)';
-// the hues the theme pairs with the primary one (tokens.css --h2 sky blue, --h3 wisteria)
-const H2 = 235;
-const H3 = 300;
+// the hues the theme pairs with the primary one (tokens.css --h2, --h3: sky blue and wisteria next to the default pink)
+const h2 = (h: number) => h - 120;
+const h3 = (h: number) => h - 55;
 
 /** A soft blob of colour, fading to the same colour at alpha 0 (fading to `transparent` would grey its edge). */
 const blob = (at: string, color: string, reach: number) => `radial-gradient(ellipse at ${at}, oklch(${color}) 0%, oklch(${color} / 0) ${reach}%)`;
@@ -64,9 +64,9 @@ const blob = (at: string, color: string, reach: number) => `radial-gradient(elli
 const heroBackground = (h: number) =>
   [
     blob('18% 28%', `.86 .07 ${h}`, 52),
-    blob('82% 22%', `.88 .05 ${H2}`, 48),
-    blob('62% 86%', `.87 .06 ${H3}`, 55),
-    `linear-gradient(160deg in oklch, oklch(.92 .03 ${H2}), oklch(.90 .04 ${h}))`,
+    blob('82% 22%', `.88 .05 ${h2(h)}`, 48),
+    blob('62% 86%', `.87 .06 ${h3(h)}`, 55),
+    `linear-gradient(160deg in oklch, oklch(.92 .03 ${h2(h)}), oklch(.90 .04 ${h}))`,
   ].join(', ');
 
 /** theme.css `.cover-art`, for `t` = site hue + the post's tone. */
@@ -112,7 +112,7 @@ function avatar(site: SiteMark, size: number, ring: number): OgNode {
           fontSize: Math.round(inner * 0.42),
           fontWeight: 700,
           color: `oklch(.33 .05 ${site.hue})`,
-          backgroundImage: `${blob('30% 25%', `.88 .05 ${H2}`, 60)}, linear-gradient(135deg in oklch, oklch(.84 .07 ${site.hue}), oklch(.84 .06 ${H3}))`,
+          backgroundImage: `${blob('30% 25%', `.88 .05 ${h2(site.hue)}`, 60)}, linear-gradient(135deg in oklch, oklch(.84 .07 ${site.hue}), oklch(.84 .06 ${h3(site.hue)}))`,
         },
         site.avatarText,
       );
@@ -143,7 +143,7 @@ export function postCard(p: PostCardData): OgNode {
       fontFamily: OG_FAMILY,
       color: ink,
       backgroundColor: `oklch(.985 .005 ${h})`,
-      backgroundImage: `${blob('0% 0%', `.90 .05 ${h}`, 60)}, ${blob('40% 120%', `.92 .035 ${H2}`, 55)}`,
+      backgroundImage: `${blob('0% 0%', `.90 .05 ${h}`, 60)}, ${blob('40% 120%', `.92 .035 ${h2(h)}`, 55)}`,
     },
     // a white band along the slanted edge, then the cover over it
     box({ position: 'absolute', top: 0, right: 0, width: COVER_WIDTH + 18, height: OG_HEIGHT, backgroundColor: 'white', clipPath: SLANT }),
@@ -152,7 +152,7 @@ export function postCard(p: PostCardData): OgNode {
       ...(p.cover ? [{ type: 'img', props: { src: p.cover, width: COVER_WIDTH, height: OG_HEIGHT } }] : []),
     ),
     flower(46, `oklch(.80 .085 ${h} / .55)`, { left: 610, top: 46 }),
-    flower(24, `oklch(.79 .07 ${H2} / .55)`, { left: 662, top: 104 }),
+    flower(24, `oklch(.79 .07 ${h2(h)} / .55)`, { left: 662, top: 104 }),
     box(
       {
         position: 'absolute',
@@ -201,13 +201,13 @@ export function siteCard(s: SiteCardData): OgNode {
       justifyContent: 'center',
       fontFamily: OG_FAMILY,
       color: `oklch(.30 .03 ${h})`,
-      backgroundColor: `oklch(.92 .03 ${H2})`,
+      backgroundColor: `oklch(.92 .03 ${h2(h)})`,
       backgroundImage: heroBackground(h),
     },
     flower(120, `oklch(.80 .085 ${h} / .4)`, { left: 80, top: 70 }),
-    flower(60, `oklch(.79 .07 ${H2} / .5)`, { left: 205, top: 190 }),
+    flower(60, `oklch(.79 .07 ${h2(h)} / .5)`, { left: 205, top: 190 }),
     flower(150, `oklch(.80 .085 ${h} / .35)`, { right: 70, bottom: 60 }),
-    flower(56, `oklch(.87 .06 ${H3} / .7)`, { right: 250, bottom: 190 }),
+    flower(56, `oklch(.87 .06 ${h3(h)} / .7)`, { right: 250, bottom: 190 }),
     avatar(s.site, 132, 6),
     ...(s.subtitle ? [line({ marginTop: 26, fontSize: 30, letterSpacing: '0.12em', color: `oklch(.45 .04 ${h})` }, s.subtitle)] : []),
     line({ marginTop: s.subtitle ? 4 : 28, fontSize: 76, fontWeight: 700, letterSpacing: '0.08em', lineHeight: 1.25, maxWidth: 1000, textAlign: 'center' }, s.site.title),

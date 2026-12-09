@@ -4,7 +4,7 @@ import { Image } from 'astro:assets';
 import config from 'virtual:yoakari/config';
 import images from 'virtual:yoakari/images';
 import { placeholder, sourceOf } from '../utils/lqip.ts';
-import { type Post, toneOf } from '../utils/posts.ts';
+import { categoryUrl, type Post, toneOf } from '../utils/posts.ts';
 import Icon from './Icon.astro';
 
 /** A line under a post's title; `count` is a Waline counter filled in the browser (client/waline.ts). */
@@ -71,7 +71,7 @@ const tone = hero.variant === 'post' && !cover ? toneOf(hero.post.id) : null;
   )}
   {hero.variant === 'post' && (
     <div class="hero-copy hero-plate">
-      {hero.post.data.category && <span class="chip-hero">{hero.post.data.category}</span>}
+      {hero.post.data.category && <a class="chip-hero" href={categoryUrl(hero.post.data.category)}>{hero.post.data.category}</a>}
       <h1 class="post-h">{hero.post.data.title}</h1>
       <div class="hero-meta">{hero.meta.map((m) => <span><Icon name={m.icon} small />{m.count && <b data-yk-count={m.count.kind} data-path={m.count.path}>…</b>}{m.text}</span>)}</div>
     </div>

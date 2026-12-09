@@ -1,31 +1,31 @@
 ---
 import config from 'virtual:yoakari/config';
-import { url } from '../utils/posts.ts';
+import { navActive, url } from '../utils/posts.ts';
 import Icon from './Icon.astro';
 import Palette from './Palette.astro';
 
 const here = Astro.url.pathname;
-const isActive = (href: string) => {
-  const h = url(href);
-  return h === url('/') ? here === h || /\/page\/\d+\/?$/.test(here) : here.startsWith(h);
-};
+const isActive = (href: string) => navActive(here, href);
 ---
 <header class="nav" id="yk-nav">
   <div class="nav-inner">
-    <button class="icon-btn menu-btn" type="button" data-yk-open="drawer" aria-label="打开菜单"><Icon name="menu" /></button>
+    <button class="icon-btn menu-btn" type="button" data-yk-open="drawer" aria-label="打开菜单" aria-controls="yk-drawer"><Icon name="menu" /></button>
     <a class="brand" href={url('/')}><svg class="flower" aria-hidden="true"><use href="#i-flower" /></svg>{config.title}</a>
     <nav class="nav-links" aria-label="主导航">
-      {config.nav.map((l) => {
+      {config.nav.map((l, i) => {
         const on = isActive(l.href) || (l.children ?? []).some((c) => isActive(c.href));
         const link = (
           <a href={url(l.href)} class:list={{ active: on }} aria-current={isActive(l.href) ? 'page' : undefined}>
-            {l.icon && <Icon name={l.icon} small />}{l.label}{l.children?.length ? <Icon name="chevron" small class="chev" /> : null}
+            {l.icon && <Icon name={l.icon} small />}{l.label}
           </a>
         );
+        // a link with children opens its menu on hover; the chevron is a button of its own (touch screens,
+        // keyboards), so the link itself still goes to its page (client/main.ts: navMenus)
         return l.children?.length ? (
           <div class="nav-menu">
             {link}
-            <div class="nav-sub">
+            <button class="nav-chev" type="button" aria-expanded="false" aria-controls={`yk-sub-${i}`} aria-label={`展开「${l.label}」`}><Icon name="chevron" small /></button>
+            <div class="nav-sub" id={`yk-sub-${i}`}>
               {l.children.map((c) => (
                 <a href={url(c.href)} class:list={{ active: isActive(c.href) }} aria-current={isActive(c.href) ? 'page' : undefined}>
                   {c.icon && <Icon name={c.icon} small />}{c.label}
@@ -41,8 +41,10 @@ const isActive = (href: string) => {
     {/* the visitor's Waline account (comments, moments): logs in, or opens a small menu once logged in */}
     {config.waline && config.waline.login !== 'disable' && (
       <div class="nav-user-wrap">
-        <button class="icon-btn nav-user" type="button" data-yk-user aria-label="登录" title="登录" aria-controls="yk-user-menu" aria-expanded="false"><Icon name="user" /></button>
-        <div class="user-menu" id="yk-user-menu" hidden>
+        {/* signed in, the button toggles the menu (popovertarget: a press on it doesn't count as a click outside);
+            signed out, client/waline.ts cancels that and opens Waline's login window instead */}
+        <button class="icon-btn nav-user" type="button" data-yk-user aria-label="登录" title="登录" popovertarget="yk-user-menu"><Icon name="user" /></button>
+        <div class="user-menu nav-pop" id="yk-user-menu" popover>
           <b data-yk-user-name></b>
           <a href={`${config.waline.server.replace(/\/$/, '')}/ui/profile`} target="_blank" rel="noopener"><Icon name="user" small />个人资料</a>
           <a href={`${config.waline.server.replace(/\/$/, '')}/ui/`} target="_blank" rel="noopener" data-yk-admin hidden><Icon name="chat" small />管理评论</a>
@@ -55,4 +57,5 @@ const isActive = (href: string) => {
   </div>
 </header>
 <span class="progress" id="yk-progress" aria-hidden="true"></span>
-<span class="loading-bar" id="yk-loading" aria-hidden="true"></span>
+{/* kept across navigations, so the bar that started on the old page finishes on the new one (effects.ts) */}
+<span class="loading-bar" id="yk-loading" aria-hidden="true" transition:persist="yk-loading"></span>

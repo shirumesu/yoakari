@@ -33,8 +33,9 @@
 .spoiler{background:var(--fg);color:transparent;border-radius:4px;padding:0 3px;cursor:help;transition:background .3s,color .3s}
 .spoiler:hover,.spoiler:focus{background:transparent;color:inherit}
 .mark{background:linear-gradient(transparent 58%, var(--mark) 0)}
-/* 提示块：卡片上沿夹着一枚标签（像书签），右下角压一个很淡的大图标做水印 */
-.callout{--c:var(--h2);position:relative;overflow:visible;margin:1.9em 0 1.4em;padding:18px 20px 14px;border-radius:14px;font-size:15px;line-height:1.85;
+/* 提示块：卡片上沿夹着一枚标签（像书签），右下角压一个很淡的大图标做水印。
+   三种的颜色是固定的语义色（信息蓝、提示绿、注意黄），不随主题色变 */
+.callout{--c:235;position:relative;overflow:visible;margin:1.9em 0 1.4em;padding:18px 20px 14px;border-radius:14px;font-size:15px;line-height:1.85;
   background:linear-gradient(135deg,oklch(.80 .08 var(--c) / .13),oklch(.80 .08 var(--c) / .04));box-shadow:inset 0 0 0 1px oklch(.78 .07 var(--c) / .35)}
 .callout p{margin:0;position:relative;z-index:1}
 .callout-label{position:absolute;top:-12px;left:14px;z-index:2;display:inline-flex;align-items:center;gap:5px;padding:1px 11px 1px 4px;border-radius:999px;
@@ -46,16 +47,22 @@
 .prose>.callout:first-child{margin-top:14px}
 .table-wrap{overflow-x:auto;margin:1.3em 0;border:1px solid var(--line);border-radius:12px}
 .prose table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.6}
-.prose th,.prose td{padding:9px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
-.prose td:last-child{white-space:normal;min-width:180px}
+/* 表格：表头不折行；单元格正常换行（中文一长就横着撑出很远），但留个最小宽度，窄屏上不会一字一行 */
+.prose th,.prose td{padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.prose th{white-space:nowrap}
+.prose td{min-width:5em}
+.prose td:last-child{min-width:180px}
 .prose th{background:var(--primary-soft);color:var(--primary-text);font-weight:700}
 .prose tr:last-child td{border-bottom:0}
 /* 代码块交给 Expressive Code，这里只调外边距；颜色、边框在集成里用 token 覆盖，折叠长代码的样式也在那边
    （markdown/expressive-code.ts：它的样式不分层，又会重置块内所有元素，这里的分层样式够不进去） */
 .prose .expressive-code{margin:1.4em 0}
-/* Mermaid 图在客户端渲染，渲染前先占位 */
-.prose pre.mermaid{display:flex;justify-content:center;margin:1.4em 0;padding:16px;border-radius:12px;background:var(--code-bg);border:1px solid var(--line);color:transparent;min-height:80px}
+/* Mermaid 图在客户端渲染：渲染前占位并写着「正在绘制」，画不出来时显示源码和出错原因（client/main.ts） */
+.prose pre.mermaid{position:relative;display:flex;justify-content:center;margin:1.4em 0;padding:16px;border-radius:12px;background:var(--code-bg);border:1px solid var(--line);color:transparent;min-height:80px}
+.prose pre.mermaid:not([data-done])::after{content:"正在绘制图表…";position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .prose pre.mermaid[data-done]{color:inherit}
+.prose pre.mermaid[data-error]{display:block;white-space:pre-wrap;font-family:var(--font-mono);font-size:13px;text-align:left}
+.prose pre.mermaid[data-error]::before{content:"图表没画出来：" attr(data-error);display:block;margin-bottom:10px;font-family:var(--font-body);color:light-dark(oklch(.52 .15 25),oklch(.78 .12 25))}
 .prose .katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
 .prose img{max-width:100%;height:auto;border-radius:12px}
 .prose figure{margin:1.5em 0}

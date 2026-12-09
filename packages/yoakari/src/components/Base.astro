@@ -1,12 +1,11 @@
 ---
 // Page skeleton shared by every route: head, navbar, hero, two-column shell, footer, search and drawer.
-// Slots: default = main column, "side" = sidebar (defaults to the profile overview).
+// Slots: default = main column, "side" = sidebar (defaults to the profile overview), "head" = extra tags in <head>.
 import { ClientRouter } from 'astro:transitions';
 import config from 'virtual:yoakari/config';
-import fontFaces from 'virtual:yoakari/fonts';
+import fontFaces, { preload as fontPreload } from 'virtual:yoakari/fonts';
 import '../styles/tokens.css';
 import '../styles/theme.css';
-import '../styles/prose.css';
 import '../styles/palette.css';
 import '../styles/effects.css';
 import '../styles/widgets.css';
@@ -23,7 +22,7 @@ import Prefs from './Prefs.astro';
 import Search from './Search.svelte';
 import Seo from './Seo.astro';
 import Sprite from './Sprite.astro';
-import type { Post } from '../utils/posts.ts';
+import { type Post, url } from '../utils/posts.ts';
 
 interface Props {
   title?: string;
@@ -35,6 +34,8 @@ interface Props {
 }
 const { title, description = config.description, view, hero, post } = Astro.props;
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+// a "side" slot that renders nothing (a post without headings has no table of contents) keeps the usual sidebar
+const side = Astro.slots.has('side') ? (await Astro.slots.render('side')).trim() : '';
 ---
 <!doctype html>
 <html lang={config.lang} data-view={view} style={`--h:${config.hue}`}>
@@ -43,15 +44,19 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <Seo title={title} description={description} view={view} post={post} />
     {config.favicon && <link rel="icon" href={config.favicon} />}
-    {/* the body font (`webFonts`): two @font-face rules, their URLs filled in once the build has cut the font down */}
+    {/* the body font (`webFonts`): two @font-face rules, their URLs filled in once the build has cut the font down;
+        the regular weight is fetched right away, the bold one when a page uses it */}
+    {fontPreload && <link rel="preload" href={fontPreload} as="font" type="font/woff2" crossorigin />}
     {fontFaces && <style is:inline set:html={fontFaces} />}
     <meta name="generator" content={Astro.generator} />
     <!-- the visitor's palette (light / dark, colour, size…) before the first paint and after each navigation -->
     <Prefs />
     <Analytics />
     <ClientRouter />
+    <slot name="head" />
   </head>
   <body>
+    <a class="skip-link" href="#yk-main">跳到正文</a>
     <Sprite />
     {config.petals && <canvas class="petals" id="yk-petals" aria-hidden="true" transition:persist></canvas>}
     <Nav />
@@ -59,10 +64,10 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     <div class="shell">
       <aside class="side" aria-label="侧栏">
         <div class="side-inner">
-          {Astro.slots.has('side') ? <slot name="side" /> : <div class="side-overview"><Overview /></div>}
+          {side ? <Fragment set:html={side} /> : <div class="side-overview"><Overview /></div>}
         </div>
       </aside>
-      <main class="main-col">
+      <main class="main-col" id="yk-main" tabindex="-1">
         <slot />
       </main>
     </div>
@@ -72,9 +77,16 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     </div>
     <Search client:idle base={base} transition:persist="yk-search" />
     <Music />
-    <div class="backdrop drawer-layer" id="yk-drawer" hidden>
-      <div class="drawer" role="dialog" aria-label="菜单"><Overview drawer /></div>
-    </div>
+    {/* the menu on narrow screens: a modal dialog (client/main.ts opens it from the navbar's menu button) */}
+    <dialog class="drawer" id="yk-drawer" aria-label="菜单">
+      <div class="drawer-inner">
+        <div class="drawer-head">
+          <a class="brand" href={url('/')}><svg class="flower" aria-hidden="true"><use href="#i-flower" /></svg>{config.title}</a>
+          <button class="icon-btn" type="button" data-yk-close="drawer" aria-label="关闭菜单"><Icon name="close" /></button>
+        </div>
+        <Overview drawer />
+      </div>
+    </dialog>
     <script>
       import '../client/main.ts';
     </script>

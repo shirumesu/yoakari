@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { tabFromKey } from '../client/tabs.ts';
   import { collectionsUrl, type Item, type Kind, type Page, trim } from '../utils/bangumi.ts';
   // The author's Bangumi collections. The latest few of each type come from the build (`snapshot`) and show
   // at once; the browser then reads the whole of the open tab from the public bgm.tv API (v0).
@@ -40,7 +41,8 @@
     return trim(await res.json());
   }
 
-  /** Open on what is being watched now, if anything (once, before the visitor picks a status). */
+  /** Open on what is being watched now, if anything (once, before the visitor picks a status, and only while the
+   *  tab shows nothing yet: a list on screen doesn't change its filter under the visitor when more items arrive). */
   function openOn(kind: Kind) {
     if (chosen || kind !== active) return;
     status = lists[kind]?.some((i) => i.type === 3) ? 3 : 0;
@@ -56,8 +58,9 @@
       const first = await page(kind, PAGE, 0);
       counts[kind] = first.total;
       if ((lists[kind]?.length ?? 0) < first.data.length) {
+        const blank = lists[kind] === undefined;
         lists[kind] = first.data;
-        openOn(kind);
+        if (blank) openOn(kind);
       }
       const rest = await Promise.all(
         Array.from({ length: Math.ceil(first.total / PAGE) - 1 }, (_, i) => page(kind, PAGE, (i + 1) * PAGE)),
@@ -91,6 +94,14 @@
   const byStatus = $derived(Object.fromEntries(ORDER.map((s) => [s, list.filter((i) => i.type === s).length])) as Record<number, number>);
   const filtered = $derived(status ? list.filter((i) => i.type === status) : list);
   const visibleTypes = $derived(types.filter((k) => counts[k] !== 0 || k === active));
+  /** Arrow keys, Home and End move along the tabs (focus moves with the selection). */
+  function onTabKey(e: KeyboardEvent) {
+    const tab = e.currentTarget as HTMLElement;
+    const next = tabFromKey(e, [...tab.parentElement!.querySelectorAll<HTMLElement>('[role="tab"]')], tab);
+    if (!next) return;
+    next.click();
+    next.focus();
+  }
   const choose = (s: number) => {
     status = s;
     chosen = true;
@@ -112,7 +123,7 @@
 <div class="bgm">
   <div class="bgm-tabs" role="tablist" aria-label="条目类型">
     {#each visibleTypes as kind (kind)}
-      <button type="button" role="tab" aria-selected={active === kind} class:on={active === kind} onclick={() => pick(kind)}>
+      <button type="button" role="tab" aria-selected={active === kind} tabindex={active === kind ? 0 : -1} class:on={active === kind} onclick={() => pick(kind)} onkeydown={onTabKey}>
         {KIND[kind].label}{#if counts[kind] !== undefined}<small>{counts[kind]}</small>{/if}
       </button>
     {/each}

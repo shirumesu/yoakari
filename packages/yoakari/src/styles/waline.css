@@ -5,7 +5,7 @@
   --waline-white:var(--on-accent);
   --waline-light-grey:var(--muted);
   --waline-dark-grey:var(--muted);
-  --waline-theme-color:var(--btn);
+  --waline-theme-color:var(--primary-text);  /* 链接、悬停、选中的字色和边框：要纯色（渐变放不进 color） */
   --waline-active-color:var(--primary-text);
   --waline-color:var(--fg);
   --waline-bg-color:transparent;
@@ -24,12 +24,15 @@
   --waline-info-color:var(--muted);
   --waline-border:1px solid var(--line);
   --waline-box-shadow:none;
-  font-family:inherit;
+  /* 评论是运行时才来的文字，不在正文字体的子集里：整块用系统字体，免得一句话里两种字体混排 */
+  font-family:var(--font-system);
 }
 [data-waline] .wl-panel{border-radius:14px;margin:0 0 1.2em}
 [data-waline] .wl-editor{min-height:6em}
 [data-waline] .wl-btn{border-radius:999px}
-[data-waline] .wl-btn.primary{box-shadow:0 4px 12px var(--btn-shadow)}
+[data-waline] .wl-btn.primary{border-color:transparent;background:var(--btn);color:var(--on-accent);box-shadow:0 4px 12px var(--btn-shadow)}
+[data-waline] .wl-btn.primary:hover{color:var(--on-accent)}
+[data-waline] .wl-card-item{scroll-margin-top:84px}
 [data-waline] .wl-content{font-size:15px;line-height:1.8}
 [data-waline] .wl-card .wl-nick{font-weight:700}
 [data-waline] .wl-power{opacity:.55}
@@ -46,17 +49,20 @@
 @keyframes like-pop{0%{scale:1}35%{scale:1.35}100%{scale:1}}
 :root[data-motion="reduced"] .like.pop .i{animation:none}
 
-.comments{padding:18px clamp(16px,4vw,30px) 14px}
+.comments{padding:18px clamp(16px,4vw,30px) 14px;scroll-margin-top:84px}
+/* 评论框还没载入时的占位（Waline 挂上来时会换掉它）：先占出差不多的高度，载入后页面不往下跳那么多 */
+.wl-wait{display:grid;place-items:center;min-height:180px;margin:0;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:13.5px}
+.m-thread .wl-wait{min-height:120px}
 .comments h2{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:16px;letter-spacing:.06em}
 .comments h2 .i{color:var(--primary)}
 
 /* 顶栏的账号按钮和菜单 */
-.nav-user-wrap{position:relative}
 .nav-user.signed{padding:0;overflow:hidden}
 .nav-user.signed .i{display:none}
 .nav-user img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-.user-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:160px;display:flex;flex-direction:column;padding:8px;border-radius:14px;background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:var(--shadow-hover);border:1px solid var(--line)}
-.user-menu[hidden]{display:none}
+/* 和调色板同一种弹出面板（palette.css 的 .nav-pop） */
+.user-menu{min-width:160px;flex-direction:column;padding:8px;border-radius:14px}
+.user-menu:popover-open{display:flex}
 .user-menu b{padding:4px 10px 8px;font-size:13.5px;border-bottom:1px dashed var(--line);margin-bottom:4px}
 .user-menu a,.user-menu button{display:flex;align-items:center;gap:8px;padding:7px 10px;border:0;border-radius:9px;background:transparent;color:var(--fg);font:inherit;font-size:13.5px;text-align:left;text-decoration:none;cursor:pointer}
 .user-menu a:hover,.user-menu button:hover{background:var(--primary-soft);color:var(--primary-text)}

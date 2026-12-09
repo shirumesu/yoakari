@@ -38,7 +38,7 @@ const hostOf = (href: string) => new URL(href).host.replace(/^www\./, '');
 <style is:global>
   @layer yoakari {
   .pj-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
-  .pj-card{--tile:oklch(.93 .04 var(--tone));--tile-fg:oklch(.47 .09 var(--tone));position:relative;overflow:hidden;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:16px 18px 14px;transition:transform .32s var(--ease),box-shadow .32s var(--ease)}
+  .pj-card{--tile:light-dark(oklch(.93 .04 var(--tone)),oklch(.33 .045 var(--tone)));--tile-fg:light-dark(oklch(.47 .09 var(--tone)),oklch(.86 .07 var(--tone)));position:relative;overflow:hidden;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:16px 18px 14px;transition:transform .32s var(--ease),box-shadow .32s var(--ease)}
   .pj-card::before{content:"";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;background:radial-gradient(closest-side,var(--tile),transparent);opacity:.7;pointer-events:none}
   .pj-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover)}
   .pj-card header{display:flex;align-items:center;gap:12px}
@@ -54,6 +54,5 @@ const hostOf = (href: string) => new URL(href).host.replace(/^www\./, '');
   .pj-card footer{margin-top:auto;display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--muted)}
   .pj-card footer a{position:relative;z-index:1;display:inline-flex;align-items:center;gap:4px;font-family:var(--font-mono);text-decoration:none;color:var(--muted)}
   .pj-card footer a:hover{color:var(--primary-text)}
-  :root[data-dark="1"] .pj-card{--tile:oklch(.33 .045 var(--tone));--tile-fg:oklch(.86 .07 var(--tone))}
   }
 </style>
