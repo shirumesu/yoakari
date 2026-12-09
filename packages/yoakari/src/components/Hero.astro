@@ -11,7 +11,6 @@ export type HeroProps =
   | { variant: 'page'; title: string; chip?: string; text?: string };
 
 const hero = Astro.props as HeroProps;
-const mottos = config.hero.mottos;
 // The background image is the largest thing on every page: an <img> in the HTML (found before the CSS) with
 // high priority; one of the project's images (`./path`) comes in widths for each screen, with its colours
 // standing in while it loads.
@@ -38,11 +37,7 @@ const widths = art ? [640, 960, 1280, 1920, 2560].filter((w) => w < art.width).c
     <div class="hero-copy">
       {config.subtitle && <div class="en">{config.subtitle}</div>}
       <h1>{config.title}</h1>
-      {mottos.length > 0 && (
-        <div class="motto" aria-label={mottos[0]}>
-          <span data-yk-motto={JSON.stringify(mottos)}>{mottos[0]}</span><span class="caret"></span>
-        </div>
-      )}
+      {config.hero.motto && <p class="motto">{config.hero.motto}</p>}
     </div>
   )}
   {hero.variant === 'post' && (

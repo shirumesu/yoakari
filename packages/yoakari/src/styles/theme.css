@@ -72,9 +72,7 @@ button{font:inherit;color:inherit}
 .hero .en{font-size:clamp(26px,4.4vw,42px);font-weight:500;letter-spacing:.04em;line-height:1.2}
 .hero h1{margin:0;font-size:clamp(34px,6vw,54px);font-weight:700;letter-spacing:.08em;line-height:1.25;text-wrap:balance}
 .hero h1.post-h{font-size:clamp(26px,4.2vw,40px);letter-spacing:.03em}
-.motto{margin-top:10px;font-size:15px;letter-spacing:.28em;min-height:1.8em}
-.motto .caret{display:inline-block;width:1px;height:1em;margin-left:2px;background:currentColor;vertical-align:-2px;animation:blink 1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
+.motto{margin:10px 0 0;font-size:15px;letter-spacing:.28em}
 .hero-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-size:13.5px;margin-top:8px}
 .hero-meta span{display:inline-flex;align-items:center;gap:5px}
 .chip-hero{display:inline-block;padding:2px 12px;border-radius:999px;background:var(--hero-chip);font-size:13px;letter-spacing:.1em;text-shadow:none;margin-bottom:6px}
@@ -112,6 +110,7 @@ button{font:inherit;color:inherit}
 .shell{position:relative;z-index:2;max-width:1240px;margin:-28px auto 0;display:grid;grid-template-columns:262px minmax(0,1fr);gap:28px;padding-left:var(--gutter-l);padding-right:var(--gutter-r);padding-block:0 56px}
 :root[data-view="post"] .shell{grid-template-columns:248px minmax(0,1fr)}
 .side-inner,.side-overview{display:flex;flex-direction:column;gap:18px}
+/* a sidebar taller than the window gets its `top` from main.ts (placeSide) */
 .side-inner{position:sticky;top:84px}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow)}
 .profile{padding:20px 18px 16px;text-align:center;margin-top:58px}

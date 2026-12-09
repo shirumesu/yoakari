@@ -70,9 +70,9 @@ export const configSchema = z.strictObject({
     image: z.string().optional().meta(m('背景图', '项目里的图片写 ./ 开头的路径（构建时按屏幕宽度生成多个尺寸，加载前先显示它的主色，推荐）；也可以是 public/ 下的路径或网址（原样使用）；不填就画柔和的渐变')),
     /** Small credit in the corner of the home hero. */
     credit: z.string().optional().meta(m('图片署名', '首页横幅角落的一小行字')),
-    /** Lines the typewriter cycles through under the home title. */
-    mottos: z.array(z.string()).default([]).meta(m('标语', '首页标题下打字机轮流打出的几句话')),
-  }).default({ mottos: [] }).meta(m('横幅')),
+    /** Line under the home title. */
+    motto: z.string().optional().meta(m('标语', '首页标题下的一行字')),
+  }).default({}).meta(m('横幅')),
   /** Text of the notice card in the sidebar. */
   notice: z.string().optional().meta(m('公告', '侧栏公告卡片里的文字', 'textarea')),
   /** The day the site started (YYYY-MM-DD): used for the © range and the "running for N days" line. */

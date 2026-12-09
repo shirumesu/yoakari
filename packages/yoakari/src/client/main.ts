@@ -82,6 +82,8 @@ function onScroll() {
   bar.style.setProperty('--p', String(max > 0 ? Math.min(1, y / max) : 0));
   $('#yk-top')?.classList.toggle('show', y > 600);
   if (!scrollTimeline) $('#yk-hero')?.style.setProperty('--out', Math.min(1, y / (innerHeight * 0.5)).toFixed(3));
+  placeSide(y - sideY);
+  sideY = y;
 }
 addEventListener('scroll', () => {
   if (!ticking) {
@@ -89,6 +91,7 @@ addEventListener('scroll', () => {
     requestAnimationFrame(onScroll);
   }
 }, { passive: true });
+addEventListener('resize', () => placeSide(0), { passive: true });
 document.addEventListener('click', (e) => {
   if ((e.target as Element).closest('#yk-top')) scrollTo({ top: 0, behavior: reduce.matches ? 'auto' : 'smooth' });
 });
@@ -98,6 +101,37 @@ document.addEventListener('focusin', (e) => {
   if (nav?.contains(e.target as Node) && scrollY >= NAV_TOP) nav.classList.add('scrolled');
 });
 
+/* ---------- sidebar ---------- */
+// Pinned under the navbar, a sidebar taller than the window would only show its end (the notice) at the
+// bottom of the page. Its sticky `top` follows the scroll instead, between "top under the navbar" and "end
+// above the window's bottom": it scrolls with the page until the end it is heading for is in view, then
+// stays (as X's sidebar does). One that fits keeps the plain pin.
+const SIDE_TOP = 84;
+const SIDE_BOTTOM = 24;
+let sideTop = SIDE_TOP;
+let sideH = 0;
+let sideY = scrollY;
+function placeSide(dy: number) {
+  const side = $('.side-inner');
+  if (!side) return;
+  const min = Math.min(SIDE_TOP, innerHeight - sideH - SIDE_BOTTOM);
+  const top = Math.max(min, Math.min(SIDE_TOP, sideTop - dy));
+  if (top === sideTop) return;
+  sideTop = top;
+  side.style.top = `${top}px`;
+}
+function sidebar() {
+  const side = $('.side-inner');
+  if (!side) return () => {};
+  sideTop = SIDE_TOP;
+  const ro = new ResizeObserver(() => {
+    sideH = side.offsetHeight;
+    placeSide(0);
+  });
+  ro.observe(side);
+  return () => ro.disconnect();
+}
+
 /* ---------- per page ---------- */
 let cleanups: Array<() => void> = [];
 document.addEventListener('astro:before-swap', () => {
@@ -105,45 +139,12 @@ document.addEventListener('astro:before-swap', () => {
   cleanups = [];
 });
 document.addEventListener('astro:page-load', () => {
-  lastY = scrollY;
+  lastY = sideY = scrollY;
   $('#yk-nav')?.classList.toggle('scrolled', scrollY >= NAV_TOP);
+  cleanups.push(sidebar(), toc(), uptime(), mermaid());
   onScroll();
   closeDrawer();
-  cleanups.push(typewriter(), toc(), uptime(), mermaid());
 });
-
-/* typewriter under the home title */
-function typewriter() {
-  const el = $('[data-yk-motto]');
-  if (!el || reduce.matches) return () => {};
-  const lines: string[] = JSON.parse(el.dataset.ykMotto!);
-  if (lines.length < 2) return () => {};
-  let line = 0;
-  let chars = lines[0].length;
-  let deleting = true;
-  let timer = 0;
-  const tick = () => {
-    if (deleting) {
-      chars--;
-      if (chars <= 0) {
-        deleting = false;
-        line = (line + 1) % lines.length;
-      }
-    } else {
-      chars++;
-      if (chars >= lines[line].length) {
-        deleting = true;
-        el.textContent = lines[line];
-        timer = window.setTimeout(tick, 3200);
-        return;
-      }
-    }
-    el.textContent = lines[line].slice(0, Math.max(0, chars)) || '​';
-    timer = window.setTimeout(tick, deleting ? 55 : 120);
-  };
-  timer = window.setTimeout(tick, 3200);
-  return () => clearTimeout(timer);
-}
 
 /* table of contents: a flower slides along the rail to the section being read; h3 grows a little branch */
 function toc() {
