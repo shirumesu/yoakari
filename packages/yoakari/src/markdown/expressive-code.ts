@@ -1,7 +1,7 @@
 import { pluginCollapsibleSections, pluginCollapsibleSectionsTexts } from '@expressive-code/plugin-collapsible-sections';
 import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
-import { type AstroExpressiveCodeOptions, addClassName, definePlugin, LanguageGroups, pluginFramesTexts, setInlineStyle } from 'astro-expressive-code';
-import { h } from 'astro-expressive-code/hast';
+import { type AstroExpressiveCodeOptions, definePlugin, LanguageGroups, pluginFramesTexts } from 'astro-expressive-code';
+import { addClassName, h, setInlineStyle } from 'astro-expressive-code/hast';
 import type { YoakariConfig } from '../config.ts';
 
 // the theme's interface is in Chinese; Expressive Code picks these for `lang: zh-*`
