@@ -1,37 +1,54 @@
 <script lang="ts">
-  // 设置: the theme's options (yoakari.config.json) as a form. Committing rebuilds the site with them.
-  // A signed-in user's first visit (per browser and repository) offers the quick-start wizard.
+  // 站点设置: the theme's options (yoakari.config.json) as a form, one section at a time (or the fields a search
+  // finds across all of them). Changes go into the studio's commit with everything else; committing rebuilds
+  // the site with them. A signed-in user's first visit (per browser and repository) offers the quick-start wizard.
   import { z } from 'astro/zod';
   import { configSchema } from '../../config.ts';
   import { signedIn } from './account.svelte.ts';
-  import { watch } from './deploy.svelte.ts';
   import { downloadSettings } from './download.ts';
-  import { buildInfo, configPath, repoPath, site, studio } from './env.ts';
+  import { buildInfo, configPath, site, studio } from './env.ts';
   import Field, { type Schema } from './Field.svelte';
   import Ico from './Ico.svelte';
-  import { commitSettings, resetSettings, setSettings, settings, settingsDirty, settingsProblems, settingsText, SettingsConflict, usedUploads } from './settings.svelte.ts';
-  import { fail, toast } from './ui.svelte.ts';
+  import { resetSettings, setSettings, settings, settingsDirty, settingsProblems, settingsText, usedUploads } from './settings.svelte.ts';
+  import { fail } from './ui.svelte.ts';
   import Wizard from './Wizard.svelte';
+
+  interface Props { oncommit: () => void }
+  let { oncommit }: Props = $props();
 
   const root = z.toJSONSchema(configSchema, { io: 'input' }) as Schema;
   // `$schema` only points editors at the schema; not a setting
-  const props = Object.fromEntries(Object.entries(root.properties ?? {}).filter(([k]) => k !== '$schema'));
+  const options = Object.fromEntries(Object.entries(root.properties ?? {}).filter(([k]) => k !== '$schema'));
 
-  /** Sections of the page; options the list does not name land in 其他, so new ones still show up. */
-  const GROUPS: Array<[string, string[]]> = [
-    ['站点', ['title', 'subtitle', 'description', 'favicon', 'lang', 'timezone', 'since', 'license']],
-    ['外观与氛围', ['hue', 'seasons', 'hero', 'petals', 'clickPetals', 'awayTitle', 'listStyle', 'sidebar', 'notice', 'webFonts', 'customCss']],
-    ['作者', ['author', 'socials']],
-    ['导航', ['nav']],
-    ['文章', ['postsPerPage', 'breaks', 'outdatedAfter', 'code']],
-    ['页面', ['bookmarks', 'bangumi', 'moments', 'projects']],
-    ['互动与统计', ['waline', 'analytics', 'follow']],
-    ['音乐', ['music']],
-    ['写作室', ['studio']],
+  type Group = { title: string; hint: string; keys: string[] };
+  /** The sections, in three parts of the menu; options no section names land in 其他, so new ones still show up. */
+  const PARTS: Array<[string, Group[]]> = [
+    ['基本', [
+      { title: '站点', hint: '名称、简介、图标、语言和时区', keys: ['title', 'subtitle', 'description', 'favicon', 'lang', 'timezone', 'since', 'license'] },
+      { title: '外观', hint: '主色、首页文章列表、侧栏和字体', keys: ['hue', 'seasons', 'listStyle', 'sidebar', 'webFonts', 'customCss'] },
+      { title: '横幅与氛围', hint: '首页横幅、公告、樱花和离开页面时的标题', keys: ['hero', 'notice', 'petals', 'clickPetals', 'awayTitle'] },
+      { title: '作者', hint: '资料卡和社交链接', keys: ['author', 'socials'] },
+      { title: '导航', hint: '顶栏里的链接和下拉菜单', keys: ['nav'] },
+      { title: '文章', hint: '分页、换行、过时提醒和代码块', keys: ['postsPerPage', 'breaks', 'outdatedAfter', 'code'] },
+    ]],
+    ['页面', [
+      { title: '书签页', hint: '分组收藏的网站', keys: ['bookmarks'] },
+      { title: '番组页', hint: 'Bangumi 上看过、在看、想看的', keys: ['bangumi'] },
+      { title: '动态页', hint: '几句话、几张图片的短动态', keys: ['moments'] },
+      { title: '项目页', hint: '做过的项目', keys: ['projects'] },
+      { title: '友链页', hint: '朋友们的网站和最新文章', keys: ['friends'] },
+    ]],
+    ['功能', [
+      { title: '评论与统计', hint: 'Waline 评论、访问统计和关注', keys: ['waline', 'analytics', 'follow'] },
+      { title: '音乐', hint: '页面角落的播放器', keys: ['music'] },
+      { title: '写作室', hint: '这个写作室读写的仓库和目录', keys: ['studio'] },
+    ]],
   ];
-  const named = new Set(GROUPS.flatMap(([, keys]) => keys));
-  const rest = Object.keys(props).filter((k) => !named.has(k));
-  const groups = [...GROUPS.map(([t, keys]) => [t, keys.filter((k) => k in props)] as [string, string[]]), ...(rest.length ? [['其他', rest] as [string, string[]]] : [])].filter(([, k]) => k.length);
+  const named = new Set(PARTS.flatMap(([, gs]) => gs.flatMap((g) => g.keys)));
+  const rest = Object.keys(options).filter((k) => !named.has(k));
+  const parts: Array<[string, Group[]]> = PARTS.map(([t, gs]): [string, Group[]] => [t, gs.map((g) => ({ ...g, keys: g.keys.filter((k) => k in options) })).filter((g) => g.keys.length)]);
+  if (rest.length) parts[parts.length - 1][1].push({ title: '其他', hint: '主题新加的设置', keys: rest });
+  const groups = parts.flatMap(([, gs]) => gs);
 
   const problems = $derived.by(() => {
     settings.data;
@@ -39,16 +56,36 @@
   });
   const dirty = $derived(settingsDirty());
   const uploads = $derived(usedUploads());
+  const base = $derived(settings.baseText ? (JSON.parse(settings.baseText) as Record<string, unknown>) : {});
+  const changed = (k: string) => JSON.stringify(settings.data?.[k]) !== JSON.stringify(base[k]);
+  const problemsIn = (keys: string[]) => [...problems.keys()].filter((p) => keys.includes(p.split('.')[0])).length;
+
   // the studio itself shows the hue being picked (and goes back when the edit is undone)
   $effect(() => {
     const hue = settings.data?.hue;
     document.documentElement.style.setProperty('--h', String(typeof hue === 'number' ? hue : site.hue));
   });
-  let active = $state(groups[0][0]);
-  let message = $state('');
-  let committing = $state(false);
-  let conflict = $state('');
-  let dialog = $state(false);
+
+  let active = $state(groups[0].title);
+  const group = $derived(groups.find((g) => g.title === active) ?? groups[0]);
+  let main = $state<HTMLElement>();
+  function show(title: string) {
+    active = title;
+    q = '';
+    main?.scrollTo({ top: 0 });
+  }
+
+  /* search: the options whose name, description or key (or those of anything inside them) has the words */
+  let q = $state('');
+  const text = (s: Schema | undefined): string =>
+    s ? [s.title, s.description, ...Object.entries(s.properties ?? {}).flatMap(([k, v]) => [k, text(v)]), text(s.items), ...(s.anyOf ?? []).map(text)].filter(Boolean).join(' ') : '';
+  const found = $derived.by(() => {
+    const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return null;
+    return groups
+      .map((g) => ({ ...g, keys: g.keys.filter((k) => words.every((w) => `${k} ${text(options[k])}`.toLowerCase().includes(w))) }))
+      .filter((g) => g.keys.length);
+  });
 
   /* the quick-start wizard: offered once per browser and repository, after signing in */
   const WIZARD_SEEN = `yoakari-studio-wizard:${studio.repo}`;
@@ -67,33 +104,13 @@
   function download() {
     downloadSettings(buildInfo.configFile!, settingsText(), uploads).catch((err) => fail(err, '下载失败'));
   }
-  function openCommit() {
-    conflict = '';
-    dialog = true;
-  }
-
-  async function submit(overwrite: boolean) {
-    committing = true;
-    conflict = '';
-    try {
-      const res = await commitSettings(message.trim() || '写作室：更新站点设置', overwrite);
-      message = '';
-      dialog = false;
-      watch(res.oid, res.url, '/');
-      toast('设置已提交，构建完成后整个站点都会用上新设置');
-    } catch (err) {
-      if (err instanceof SettingsConflict) conflict = err.message;
-      else fail(err, '提交设置失败');
-    } finally {
-      committing = false;
-    }
-  }
-
-  function scrollTo(title: string) {
-    active = title;
-    document.getElementById(`st-set-${title}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
 </script>
+
+{#snippet fields(keys: string[])}
+  {#each keys as k (k)}
+    <Field schema={options[k]} value={settings.data![k]} set={(v) => setKey(k, v)} path={k} name={k} required={root.required?.includes(k) ?? false} {problems} />
+  {/each}
+{/snippet}
 
 <div class="st-settings">
   {#if !configPath}
@@ -105,24 +122,38 @@
     <section class="st-empty"><p class="st-muted">{settings.loading ? '读取设置中…' : '还没有读到设置'}</p></section>
   {:else}
     <nav class="st-set-nav" aria-label="设置分组">
-      {#each groups as [title, keys] (title)}
-        {@const n = [...problems.keys()].filter((p) => keys.includes(p.split('.')[0])).length}
-        <button type="button" class:on={active === title} onclick={() => scrollTo(title)}>{title}{#if n}<span class="st-count">{n}</span>{/if}</button>
+      <div class="st-side-search">
+        <Ico name="search" small />
+        <input type="search" bind:value={q} placeholder="搜索设置…" aria-label="搜索设置" />
+      </div>
+      {#each parts as [part, gs] (part)}
+        <h2>{part}</h2>
+        {#each gs as g (g.title)}
+          {@const n = problemsIn(g.keys)}
+          <button type="button" class:on={!found && active === g.title} aria-current={!found && active === g.title ? 'page' : undefined} onclick={() => show(g.title)}>
+            {g.title}
+            {#if n}<span class="st-count" title={`${n} 处要改`}>{n}</span>{:else if g.keys.some(changed)}<span class="st-dot" title="有修改"></span>{/if}
+          </button>
+        {/each}
       {/each}
+      <button type="button" class="st-link st-wiz-open" onclick={() => (wizard = 'steps')}><svg class="i s flower" aria-hidden="true"><use href="#i-flower" /></svg>快速设置向导</button>
     </nav>
 
-    <div class="st-set-main">
+    <div class="st-set-main" bind:this={main}>
       <header class="st-set-head">
         <div>
-          <h1>站点设置</h1>
-          <p class="st-muted"><code>{configPath}</code> · {settings.loading ? '读取中…' : signedIn() ? '仓库里的版本' : '构建时的版本（登录后读仓库里最新的）'}</p>
+          <h1>{found ? `搜索「${q.trim()}」` : group.title}</h1>
+          <p class="st-muted">
+            {#if found}找到 {found.reduce((n, g) => n + g.keys.length, 0)} 项{:else}{group.hint}{/if}
+            · <code>{configPath}</code>{settings.loading ? ' · 读取中…' : signedIn() ? '' : ' · 构建时的版本（登录后读仓库里最新的）'}
+          </p>
         </div>
         <div class="st-actions">
           {#if dirty}<span class="st-badge warn">有修改</span>{/if}
-          <button type="button" class="st-btn" onclick={() => confirm('放弃对设置的所有修改？') && resetSettings(signedIn()).catch((err) => fail(err, '还原设置失败'))} disabled={!dirty}><Ico name="undo" small />还原</button>
-          <button type="button" class="st-btn" onclick={download} title={uploads.length ? '设置文件和上传的图片打包成 zip，解压到站点目录' : ''}><Ico name="download" small />{uploads.length ? '下载（含图片）' : '下载 JSON'}</button>
-          <button type="button" class="st-btn primary" onclick={openCommit} disabled={!signedIn() || !dirty || problems.size > 0}
-            title={signedIn() ? (problems.size ? '先改好标红的设置' : dirty ? '提交到仓库' : '没有修改') : '登录 GitHub 后才能提交；现在可以下载 JSON 替换项目里的文件'}><Ico name="send" small />提交</button>
+          <button type="button" class="st-btn ghost" onclick={() => confirm('放弃对设置的所有修改？') && resetSettings(signedIn()).catch((err) => fail(err, '还原设置失败'))} disabled={!dirty} title="放弃所有没提交的设置修改"><Ico name="undo" small />还原</button>
+          <button type="button" class="st-btn ghost" onclick={download} title={uploads.length ? '设置文件和上传的图片打包成 zip，解压到站点目录' : '下载 yoakari.config.json，替换项目里的文件'}><Ico name="download" small />下载</button>
+          <button type="button" class={['st-btn', dirty && 'primary']} onclick={oncommit} disabled={!dirty || problems.size > 0}
+            title={problems.size ? '先改好标红的设置' : dirty ? '和文章的修改一起提交' : '没有修改'}><Ico name="send" small />提交</button>
         </div>
       </header>
 
@@ -138,49 +169,23 @@
         </ul>
       {/if}
 
-      {#each groups as [title, keys] (title)}
-        <section class="st-set-group" id={`st-set-${title}`}>
-          <h2>{title}</h2>
-          {#each keys as k (k)}
-            <Field schema={props[k]} value={settings.data[k]} set={(v) => setKey(k, v)} path={k} name={k} required={root.required?.includes(k) ?? false} {problems} />
-          {/each}
-        </section>
-      {/each}
-
-      <footer class="st-set-foot">
-        <button type="button" class="st-btn" onclick={() => (wizard = 'steps')}><svg class="i s flower" aria-hidden="true"><use href="#i-flower" /></svg>重新走一遍快速设置</button>
-      </footer>
-
+      {#if found}
+        {#each found as g (g.title)}
+          <section class="st-set-group">
+            <h2><button type="button" class="st-link" onclick={() => show(g.title)}>{g.title}<Ico name="right" small /></button></h2>
+            {@render fields(g.keys)}
+          </section>
+        {:else}
+          <p class="st-muted">没有找到。换个说法试试，比如「颜色」「评论」「导航」。</p>
+        {/each}
+      {:else}
+        {#key group.title}<section class="st-set-group">{@render fields(group.keys)}</section>{/key}
+      {/if}
     </div>
   {/if}
 </div>
 
-{#if dialog}
-  <div class="st-modal" role="presentation" onclick={(e) => e.target === e.currentTarget && !committing && (dialog = false)}>
-    <form class="st-dialog" onsubmit={(e) => { e.preventDefault(); submit(false); }} aria-label="提交设置">
-      <h2>提交站点设置</h2>
-      <ul class="st-changes">
-        <li><span class="add">改</span>{configPath}</li>
-        {#each uploads as [p] (p)}<li><span class="add">加</span>{repoPath(p)}</li>{/each}
-      </ul>
-      <label class="fld"><span>提交说明</span><input bind:value={message} placeholder="写作室：更新站点设置" /></label>
-      <p class="st-muted">提交后整个站点会重新构建，几分钟后所有页面都用上新设置。</p>
-      {#if conflict}
-        <div class="st-conflict">
-          <p><Ico name="alert" small />{conflict}</p>
-          <p class="st-muted">「仍然覆盖」会用你现在的设置和图片盖掉仓库里的版本。</p>
-          <button type="button" class="st-btn danger" onclick={() => submit(true)} disabled={committing}>仍然覆盖</button>
-        </div>
-      {/if}
-      <div class="st-dialog-actions">
-        <button type="button" class="st-btn" onclick={() => (dialog = false)} disabled={committing}>取消</button>
-        <button type="submit" class="st-btn primary" disabled={committing}><Ico name="send" small />{committing ? '提交中…' : '提交'}</button>
-      </div>
-    </form>
-  </div>
-{/if}
-
 {#if wizard && settings.data}
   <Wizard {root} intro={wizard === 'intro'} onseen={() => localStorage.setItem(WIZARD_SEEN, '1')} onclose={() => (wizard = null)}
-    oncommit={() => { wizard = null; openCommit(); }} ondownload={download} />
+    oncommit={() => { wizard = null; oncommit(); }} ondownload={download} />
 {/if}

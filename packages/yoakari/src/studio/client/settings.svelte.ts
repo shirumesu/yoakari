@@ -2,7 +2,8 @@
 // Images picked in the form go to src/assets/ and are committed together with the file.
 import { configSchema } from '../../config.ts';
 import { buildInfo, configPath, repoPath } from './env.ts';
-import { base64, commit, gitOid, readText, snapshot } from './github.ts';
+import type { CommitPlan } from './commit.ts';
+import { base64, gitOid, readText } from './github.ts';
 import { idbDel, idbGet, idbSet } from './idb.ts';
 import { fileNameFor, uniqueFileName } from './names.ts';
 import { fail } from './ui.svelte.ts';
@@ -127,36 +128,39 @@ export function usedUploads(): Array<[path: string, file: Blob]> {
 
 /* ---------- committing ---------- */
 
-export class SettingsConflict extends Error {}
-
 /**
- * Commits the options file with the images they use. Refuses (SettingsConflict) when the file changed in the
- * repository after the edit started, or an image's path holds a different file there, unless `overwrite`.
+ * The settings' part of a commit: the options file with the images they use. A conflict is the file having
+ * changed in the repository after the edit started, or an image's path holding a different file there.
  */
-export async function commitSettings(message: string, overwrite: boolean) {
-  if (!configPath || settings.baseText === null) throw new Error('这个站点的设置写在 astro.config 里，不能在网页上改');
+export async function settingsPlan(): Promise<CommitPlan> {
+  const file = configPath;
+  if (!file || settings.baseText === null) throw new Error('这个站点的设置写在 astro.config 里，不能在网页上改');
   const problems = settingsProblems();
   if (problems.size) throw new Error(`设置里还有 ${problems.size} 处问题，改好再提交`);
+  // read once: the settings could still change while the commit is under way
   const text = settingsText();
-  const uploads = usedUploads();
-  const { head, oids } = await snapshot([configPath, ...uploads.map(([p]) => repoPath(p))]);
-  const additions = [{ path: configPath, contents: await base64(text) }];
-  const clashes: string[] = [];
-  for (const [i, [path, file]] of uploads.entries()) {
-    const there = oids[i + 1];
-    if (there === (await gitOid(file))) continue; // the very same file is already in the repository
-    if (there !== null) clashes.push(path);
-    additions.push({ path: repoPath(path), contents: await base64(file) });
-  }
-  if (!overwrite) {
-    const reasons = [
-      ...(oids[0] !== (await gitOid(settings.baseText)) ? ['仓库里的设置和你开始编辑时的版本不一样了（在别处改过）'] : []),
-      ...(clashes.length ? [`仓库里已经有 ${clashes.join('、')}，内容和你上传的图片不一样`] : []),
-    ];
-    if (reasons.length) throw new SettingsConflict(reasons.join('；'));
-  }
-  const result = await commit(message, { additions, deletions: [] }, head);
-  Object.assign(settings, { baseText: text, stale: false, uploads: {} });
-  persist();
-  return result;
+  const baseOid = await gitOid(settings.baseText);
+  const uploads = await Promise.all(usedUploads().map(async ([path, file]) => ({ path: repoPath(path), file, oid: await gitOid(file) })));
+  return {
+    paths: [file, ...uploads.map((u) => u.path)],
+    taken: [],
+    takenMessage: (p) => p,
+    conflict(now) {
+      const reasons = [
+        ...(now.get(file) !== baseOid ? ['仓库里的站点设置和你开始编辑时的版本不一样了（在别处改过）'] : []),
+        ...uploads.filter((u) => now.get(u.path) !== null && now.get(u.path) !== u.oid).map((u) => `仓库里已经有 ${u.path}，内容和你上传的图片不一样`),
+      ];
+      return reasons.length ? reasons.join('；') : null;
+    },
+    async files(now) {
+      const additions = [{ path: file, contents: await base64(text) }];
+      // the very same image already in the repository is left alone
+      for (const u of uploads) if (now.get(u.path) !== u.oid) additions.push({ path: u.path, contents: await base64(u.file) });
+      return { additions, deletions: [] };
+    },
+    done() {
+      Object.assign(settings, { baseText: text, stale: false, uploads: {} });
+      persist();
+    },
+  };
 }

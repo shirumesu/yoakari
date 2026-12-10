@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { unified } from '@astrojs/markdown-remark';
@@ -64,6 +65,8 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
   const inline = userConfig === undefined ? undefined : parseConfig(userConfig);
   /** Set by a build with `webFonts`: where the body font subsets go once the pages are written. */
   let fontBuild: Omit<FontBuild, 'outDir'> | null = null;
+  /** Set by a build of a site with the studio: the folder whose git commit goes into /studio/build.json. */
+  let stampRoot: URL | null = null;
 
   return {
     name: 'yoakari',
@@ -109,7 +112,10 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
           injectRoute({ pattern: config.friends.path.replace(/\/$/, ''), entrypoint: 'astro-yoakari/routes/friends.astro' });
           if (config.friends.screenshot !== false) injectRoute({ pattern: `${config.friends.path}shots/[shot].webp`, entrypoint: 'astro-yoakari/routes/friend-shots/[shot].webp.ts' });
         }
-        if (config.studio) injectRoute({ pattern: '/studio', entrypoint: 'astro-yoakari/routes/studio.astro' });
+        if (config.studio) {
+          injectRoute({ pattern: '/studio', entrypoint: 'astro-yoakari/routes/studio.astro' });
+          if (command === 'build') stampRoot = astroConfig.root;
+        }
         // Markdown pages of the site's own (`pages` collection, see loaders.ts): `src/content/pages/now.md` → /now/
         if (existsSync(new URL('content/pages/', astroConfig.srcDir))) injectRoute({ pattern: '/[slug]', entrypoint: 'astro-yoakari/routes/page-entry.astro' });
 
@@ -204,6 +210,12 @@ declare module 'virtual:yoakari/studio' {
       },
 
       'astro:build:done': async ({ dir, logger }) => {
+        if (stampRoot) {
+          // the studio follows a commit until the site serves it (studio/client/deploy.svelte.ts)
+          const commit = gitHead(stampRoot, logger);
+          mkdirSync(new URL('studio/', dir), { recursive: true });
+          writeFileSync(new URL('studio/build.json', dir), `${JSON.stringify({ commit })}\n`);
+        }
         if (fontBuild) {
           const fonts = await subsetBodyFont({ ...fontBuild, outDir: dir });
           logger.info(`body font: ${fonts.characters} characters, ${fonts.sizes.map((b) => `${Math.round(b / 1024)} KB`).join(' + ')} (${fonts.pages} pages)`);
@@ -219,6 +231,19 @@ declare module 'virtual:yoakari/studio' {
       },
     },
   };
+}
+
+/**
+ * The commit a build is made from. A site built outside a git checkout has none: its studio then goes by the
+ * checks GitHub reports on a commit alone, which is said in the build log.
+ */
+function gitHead(root: URL, logger: { warn: (msg: string) => void }): string | null {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fileURLToPath(root), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  } catch (err) {
+    logger.warn(`studio: no git commit for /studio/build.json (${(err as Error).message.split('\n')[0]}); the studio will tell a live build by its checks only`);
+    return null;
+  }
 }
 
 /** process.env plus the project's .env file (astro dev does not put .env into process.env for integrations). */

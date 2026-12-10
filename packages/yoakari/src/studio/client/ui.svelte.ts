@@ -9,20 +9,48 @@ export interface Toast {
   text: string;
 }
 
+type View = 'edit' | 'split' | 'preview';
+const LAYOUT = 'yoakari-studio-layout';
+/** How the writing area was laid out last time (kept per browser). */
+const layout = JSON.parse(localStorage.getItem(LAYOUT) ?? '{}') as { view?: View; sidebar?: boolean; props?: boolean };
+
 export const ui = $state({
   tab: (location.hash === '#settings' ? 'settings' : 'write') as 'write' | 'settings',
   /** which documents the list shows */
   kind: 'posts' as Kind,
   /** what the writing area shows */
-  view: 'split' as 'edit' | 'split' | 'preview',
-  props: false,
-  publish: false,
+  view: layout.view ?? ('split' as View),
+  /** the document list (on narrow screens it is a drawer: `drawer`) */
+  sidebar: layout.sidebar ?? true,
+  drawer: false,
+  /** the panel on the right, and which of its tabs is open (on a phone it covers the text: not opened by itself) */
+  props: (layout.props ?? false) && !matchMedia('(max-width: 760px)').matches,
+  panel: 'props' as 'props' | 'outline',
+  /** focus mode: only the text, the other paragraphs faded */
+  focus: false,
+  /** the commit dialog */
+  commit: false,
   /** the dialog for a new post or page (moments start without one) */
   newDoc: false,
   /** a .md file picked with 导入, handed to the new-document dialog */
   importing: null as File | null,
+  shortcuts: false,
+  /** the editor moves its cursor to this line (the outline asks; `seq` makes the same line count again) */
+  goto: null as { line: number; seq: number } | null,
   toasts: [] as Toast[],
 });
+
+$effect.root(() => {
+  $effect(() => {
+    localStorage.setItem(LAYOUT, JSON.stringify({ view: ui.view, sidebar: ui.sidebar, props: ui.props }));
+  });
+});
+
+/** Puts a block of Markdown at the cursor of the open editor (Editor.svelte sets it while it is open). */
+export const openEditor: { insertBlock: ((md: string) => void) | null } = { insertBlock: null };
+
+let jumps = 0;
+export const gotoLine = (line: number) => (ui.goto = { line, seq: ++jumps });
 
 let seq = 0;
 export function toast(text: string, kind: Toast['kind'] = 'info') {

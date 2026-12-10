@@ -2,11 +2,11 @@
 // body) plus the pictures in its folder. Anything not yet committed is kept in IndexedDB, so a closed tab or a
 // lost sign-in loses nothing.
 import { site } from './env.ts';
-import { isoInZone, join, split, write } from './frontmatter.ts';
+import { isoInZone, join, split, tryRead, write } from './frontmatter.ts';
 import { blobBytes, type RepoDoc } from './github.ts';
 import { idbDel, idbEntries, idbSet } from './idb.ts';
 import { frontmatterFor, type Kind, KINDS, shownKinds } from './kinds.ts';
-import { uniqueFileName } from './names.ts';
+import { fileNameFor, uniqueFileName } from './names.ts';
 import { fail, repo, ui } from './ui.svelte.ts';
 
 export interface Asset {
@@ -44,6 +44,9 @@ export const docs = $state({
 export const currentDoc = () => (docs.current ? docs.all[docs.current] ?? null : null);
 
 export const isDirty = (d: Doc) => d.text !== d.baseText || d.assets.some((a) => a.state !== 'repo');
+
+/** Documents with changes the repository does not have (new ones included), most recently edited first. */
+export const dirtyDocs = () => Object.values(docs.all).filter(isDirty).sort((a, b) => b.updatedAt - a.updatedAt);
 
 const LAST_KEY = 'yoakari-studio-current';
 
@@ -189,6 +192,21 @@ export function addAsset(doc: Doc, blob: Blob, wanted: string): string {
   return name;
 }
 
+/**
+ * Pictures dropped, pasted or picked for the text go into the document's folder; returns the Markdown that shows
+ * them. A moment's pictures are not placed in the text but listed in `images` (the grid under the note), so
+ * nothing is returned for them.
+ */
+export function addImages(doc: Doc, files: File[]): string {
+  const names = files.map((f) => addAsset(doc, f, fileNameFor(f)));
+  if (doc.kind === 'moments') {
+    const images = tryRead(split(doc.text).fm).fields?.images;
+    setField(doc, 'images', [...(Array.isArray(images) ? images : []), ...names.map((n) => `./${n}`)]);
+    return '';
+  }
+  return names.map((n) => `![](./${encodeURI(n)})`).join('\n');
+}
+
 export function removeAsset(doc: Doc, name: string) {
   const a = doc.assets.find((x) => x.name === name);
   if (!a) return;
@@ -205,7 +223,12 @@ export function restoreAsset(doc: Doc, name: string) {
 }
 
 /* ---------- after a commit ---------- */
-export function committed(doc: Doc, path: string, oid: string, text: string) {
+/**
+ * The document is in the repository as `text` now. `from` is what the commit was made from: when the text is
+ * still that, it becomes `text` (which differs when the commit published a draft); text typed while the
+ * commit was under way stays, as a change on top of it.
+ */
+export function committed(doc: Doc, path: string, oid: string, text: string, from: string) {
   const assets: Asset[] = [];
   for (const a of doc.assets) {
     if (a.state === 'deleted') continue;
@@ -217,13 +240,13 @@ export function committed(doc: Doc, path: string, oid: string, text: string) {
     assets.push({ name: a.name, state: 'repo', oid: a.oid, size: a.size });
   }
   const key = `repo:${path}`;
-  const next: Doc = { ...$state.snapshot(doc), key, path, baseOid: oid, baseText: text, assets, updatedAt: Date.now() };
+  const next: Doc = { ...$state.snapshot(doc), key, path, baseOid: oid, baseText: text, text: doc.text === from ? text : doc.text, assets, updatedAt: Date.now() };
   clearTimeout(timers.get(doc.key));
   timers.delete(doc.key);
   idbDel(`doc:${doc.key}`).catch((err) => fail(err, `「${doc.slug}」已经提交，但浏览器里的草稿没能删掉`));
   if (key !== doc.key) delete docs.all[doc.key];
   docs.all[key] = next;
-  select(key);
+  if (docs.current === doc.key) select(key);
   persist(next);
 }
 

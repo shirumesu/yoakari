@@ -60,7 +60,6 @@
       } else text = join(newFrontmatter(kind, title.trim()), '\n');
       create(kind, slug, text);
       ui.newDoc = false;
-      ui.props = true;
     } catch (err) {
       fail(err, '没能新建');
     }
@@ -83,7 +82,7 @@
     <p class="st-muted">
       {page
         ? '新页面先存在这个浏览器里，提交后就会出现在站点上；想放进导航，去「设置 › 导航」加一个链接。'
-        : '新文章先存在这个浏览器里，默认是草稿；写好以后在「属性」里关掉草稿，再提交。'}
+        : '新文章先存在这个浏览器里，默认是草稿；写好以后点右上角「提交」，在那里选「发布」就会出现在博客上。'}
     </p>
     <div class="st-dialog-actions">
       <button type="button" class="st-btn" onclick={() => (ui.newDoc = false)}>取消</button>

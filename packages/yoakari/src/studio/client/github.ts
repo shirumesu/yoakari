@@ -15,6 +15,9 @@ export class GitHubError extends Error {
 
 async function call(url: string, init: RequestInit = {}) {
   const res = await fetch(url, {
+    // GitHub sends `Cache-Control: max-age=60`: polled answers (build checks) would otherwise come from the
+    // browser's cache for a minute
+    cache: 'no-store',
     ...init,
     headers: {
       authorization: `Bearer ${await token()}`,
@@ -231,6 +234,17 @@ export async function checks(sha: string): Promise<Check[]> {
     })),
     ...s.statuses.map((c): Check => ({ name: c.context, state: c.state === 'pending' ? 'pending' : c.state === 'success' ? 'success' : 'failure', url: c.target_url })),
   ];
+}
+
+/**
+ * Whether `head` contains `base` (the same commit or a later one on its line), e.g. whether the deployed
+ * build includes a commit made in the studio.
+ */
+export async function contains(head: string, base: string): Promise<boolean> {
+  if (head === base) return true;
+  const res = await rest(`/compare/${base}...${head}?per_page=1`);
+  const { status } = (await res.json()) as { status: 'ahead' | 'behind' | 'identical' | 'diverged' };
+  return status === 'ahead' || status === 'identical';
 }
 
 /** Base64 of a Blob or a string, for commit additions. */
