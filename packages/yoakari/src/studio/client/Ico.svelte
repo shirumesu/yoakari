@@ -41,7 +41,6 @@
     focus: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 12h6',
     more: 'M5 12h.01M12 12h.01M19 12h.01',
     keyboard: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10',
-    commit: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM3 12h6M15 12h6',
     diff: 'M7 4v10M2 9h10M15 17h7M17 4l-6 16',
   };
 </script>

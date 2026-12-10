@@ -89,10 +89,9 @@
   $effect(() => {
     if (ui.goto) ed?.goto(ui.goto.line);
   });
-  // the title box grows with its text (and when a narrower sheet wraps it); browsers with
-  // `field-sizing: content` (studio.css) do this themselves
+  // the title box grows with its text (and when a narrower sheet wraps it)
   const fitTitle = () => {
-    if (!titleBox || CSS.supports('field-sizing', 'content')) return;
+    if (!titleBox) return;
     titleBox.style.height = 'auto';
     titleBox.style.height = `${titleBox.scrollHeight}px`;
   };

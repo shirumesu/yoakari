@@ -36,7 +36,7 @@ export function problems(doc: Doc): string[] {
 export const draftOf = (doc: Doc): boolean | null => (doc.kind === 'pages' ? null : tryRead(split(doc.text).fm).fields?.draft === true);
 
 /** The document's text with `draft: true` taken out, as it is committed when published right from the commit dialog. */
-export function undraft(text: string) {
+function undraft(text: string) {
   const { fm, body } = split(text);
   return join(write(fm, 'draft', false), body);
 }

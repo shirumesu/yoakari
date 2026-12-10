@@ -1,9 +1,9 @@
 <script lang="ts">
   // 提交: every change of the studio (documents and settings) in one list, each with its files and a diff; the
-  // ticked ones go into one commit. A draft can be published right here, one by one or all at once.
+  // ticked ones go into one commit. 发布草稿并提交 publishes the ticked drafts in the same commit.
   import { SvelteSet } from 'svelte/reactivity';
   import { account, signedIn, signInWithGitHub } from './account.svelte.ts';
-  import { type Change, commitChanges, Conflict, defaultMessage, linksOf, pendingChanges, SETTINGS, undraft } from './commit.ts';
+  import { type Change, commitChanges, Conflict, defaultMessage, linksOf, pendingChanges, SETTINGS } from './commit.ts';
   import { watch } from './deploy.svelte.ts';
   import { hunks, lineDiff } from './diff.ts';
   import { docs, select } from './docs.svelte.ts';
@@ -13,15 +13,14 @@
   const all = $derived(pendingChanges());
   // a change that cannot be built starts unticked (and cannot be ticked until it is fixed)
   const picked = new SvelteSet(pendingChanges().filter((c) => !c.issues.length).map((c) => c.id));
-  const publish = new SvelteSet<string>();
   const chosen = $derived(all.filter((c) => picked.has(c.id) && !c.issues.length));
-  const drafts = $derived(chosen.filter((c) => c.draft && !publish.has(c.id)));
+  const drafts = $derived(chosen.filter((c) => c.draft));
   const groups = $derived(Object.entries(Object.groupBy(all, (c) => c.group)) as Array<[string, Change[]]>);
 
   let message = $state('');
   let touched = $state(false);
   $effect(() => {
-    if (!touched) message = defaultMessage(chosen, publish);
+    if (!touched) message = defaultMessage(chosen, new Set());
   });
 
   let busy = $state(false);
@@ -32,7 +31,7 @@
 
   async function go(overwrite: boolean, publishAll: boolean) {
     lastPublishAll = publishAll;
-    const pub = new Set([...publish, ...(publishAll ? drafts.map((d) => d.id) : [])]);
+    const pub = new Set(publishAll ? drafts.map((d) => d.id) : []);
     const items = chosen;
     const text = touched ? message : defaultMessage(items, pub);
     busy = true;
@@ -55,10 +54,6 @@
   function toggle(c: Change, on: boolean) {
     if (on) picked.add(c.id);
     else picked.delete(c.id);
-  }
-  function setPublish(c: Change, on: boolean) {
-    if (on) publish.add(c.id);
-    else publish.delete(c.id);
   }
   function edit(c: Change) {
     ui.commit = false;
@@ -94,12 +89,6 @@
             <div class="body">
               <div class="row">
                 <button type="button" class="title" onclick={() => edit(c)} title="回去接着改">{c.title}</button>
-                {#if c.draft}
-                  <div class="st-seg mini" role="radiogroup" aria-label={`「${c.title}」提交成`}>
-                    <button type="button" role="radio" aria-checked={!publish.has(c.id)} class:on={!publish.has(c.id)} onclick={() => setPublish(c, false)}>保持草稿</button>
-                    <button type="button" role="radio" aria-checked={publish.has(c.id)} class:on={publish.has(c.id)} onclick={() => setPublish(c, true)}>发布</button>
-                  </div>
-                {/if}
               </div>
               <p class="files">
                 {#each c.files as f (f.path)}<span class={['op', f.op === '删' ? 'del' : 'add']}>{f.op}</span><code>{short(f.path)}</code>{/each}
@@ -107,7 +96,7 @@
               </p>
               {#if c.issues.length}<p class="st-err"><Ico name="alert" small />{c.issues.join('；')}（点标题回去改）</p>{/if}
               {#if open === c.id}
-                {@const lines = lineDiff(c.before, publish.has(c.id) ? undraft(c.after) : c.after)}
+                {@const lines = lineDiff(c.before, c.after)}
                 {#if !lines}<p class="st-muted">改动太多，这里不逐行列出。</p>
                 {:else}
                   <pre class="st-diff">{#each hunks(lines) as h, i (i)}{#if h.op === '…'}<span class="fold">⋯ {h.n} 行没变</span>{:else}<span class={h.op === '+' ? 'add' : h.op === '-' ? 'del' : ''}>{h.op} {h.text}</span>{/if}{/each}</pre>
