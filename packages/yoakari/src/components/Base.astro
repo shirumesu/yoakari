@@ -31,8 +31,10 @@ interface Props {
   hero: HeroProps;
   /** The post the page shows: its meta tags, JSON-LD and link-preview image come from it (Seo.astro). */
   post?: Post;
+  /** Keep the page out of search results (the 404 page). */
+  noindex?: boolean;
 }
-const { title, description = config.description, view, hero, post } = Astro.props;
+const { title, description = config.description, view, hero, post, noindex = false } = Astro.props;
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 // a "side" slot that renders nothing (a post without headings has no table of contents) keeps the usual sidebar
 const side = Astro.slots.has('side') ? (await Astro.slots.render('side')).trim() : '';
@@ -42,14 +44,17 @@ const side = Astro.slots.has('side') ? (await Astro.slots.render('side')).trim()
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <Seo title={title} description={description} view={view} post={post} />
+    <Seo title={title} description={description} view={view} post={post} noindex={noindex} />
     {config.favicon && <link rel="icon" href={config.favicon} />}
-    {/* the body font (`webFonts`): two @font-face rules, their URLs filled in once the build has cut the font down;
-        the regular weight is fetched right away, the bold one when a page uses it */}
+    {/* the body font (`webFonts`): placeholders the build turns into the @font-face rules of the font cut down to the
+        site's shared characters and to this page's own (fonts.ts); the regular weight is fetched right away, the bold
+        one when the page uses it */}
     {fontPreload && <link rel="preload" href={fontPreload} as="font" type="font/woff2" crossorigin />}
     {fontFaces && <style is:inline set:html={fontFaces} />}
+    {/* posts and the comments card fetch from Waline once the scripts run: open the connection while the page loads */}
+    {config.waline && <link rel="preconnect" href={new URL(config.waline.server).origin} crossorigin />}
     <meta name="generator" content={Astro.generator} />
-    <!-- the visitor's palette (light / dark, colour, size…) before the first paint and after each navigation -->
+    {/* the visitor's palette (light / dark, colour, size…) before the first paint and after each navigation */}
     <Prefs />
     <Analytics />
     <ClientRouter />

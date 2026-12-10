@@ -1,0 +1,10 @@
+---
+// A banner or cover image of the site: AVIF for the browsers that take it (about half the bytes of WebP at the
+// same look), WebP in the <img> for the rest (older in-app browsers and WebViews). The <picture> around it takes
+// no box of its own (theme.css), so styles and scripts keep treating the <img> as the image.
+import { type LocalImageProps, Picture } from 'astro:assets';
+
+/** An imported image (`./path`), with the <img>'s attributes. */
+type Props = LocalImageProps;
+---
+<Picture {...Astro.props} formats={['avif']} fallbackFormat="webp" pictureAttributes={{ class: 'pic' }} />

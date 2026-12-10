@@ -2,13 +2,15 @@
 // A post's cover: its image when it has one, otherwise the soft gradient picked from the post id.
 // `morph` marks it as this post's cover for client/morph.ts, which makes the cover that was clicked grow
 // into the post's banner (and back).
-import { Image } from 'astro:assets';
 import { placeholder, sourceOf } from '../utils/lqip.ts';
 import type { Post } from '../utils/posts.ts';
 import { toneOf } from '../utils/posts.ts';
+import Pic from './Pic.astro';
 
 interface Props { post: Post; widths?: number[]; sizes?: string; eager?: boolean; morph?: boolean }
-const { post, widths = [480, 720, 960], sizes = '(max-width: 700px) 100vw, 420px', eager = false, morph = false } = Astro.props;
+// the default fits the home list: a card's full width on phones (the page has 16px gutters), at most ~460px beside the
+// sidebar or in a two-column grid
+const { post, widths = [480, 720, 960], sizes = '(max-width: 700px) calc(100vw - 32px), 460px', eager = false, morph = false } = Astro.props;
 const vt = morph ? post.id : undefined;
 const image = post.data.image;
 // the image's own colours fill the cover while it loads
@@ -19,7 +21,7 @@ const largest = typeof image === 'object' ? Math.min(Math.max(...widths), image.
 {typeof image === 'string' ? (
   <img class="cover-art" src={image} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" data-vt-cover={vt} />
 ) : image ? (
-  <Image class="cover-art" src={image} alt="" width={largest} widths={widths} sizes={sizes} loading={eager ? 'eager' : 'lazy'}
+  <Pic class="cover-art" src={image} alt="" width={largest} widths={widths} sizes={sizes} loading={eager ? 'eager' : 'lazy'}
     style={lqip ? `background:${lqip}` : undefined} data-vt-cover={vt} />
 ) : (
   <span class="cover-art" style={`--t:calc(var(--h) + ${toneOf(post.id)})`} data-vt-cover={vt}></span>

@@ -3,7 +3,7 @@
 import type { GetStaticPaths } from 'astro';
 import Base from '../../components/Base.astro';
 import Cover from '../../components/Cover.astro';
-import { excerptOf, formatDate, getPosts, postUrl, seriesPosts } from '../../utils/posts.ts';
+import { excerptOf, formatDate, getPosts, listDescription, postUrl, seriesPosts } from '../../utils/posts.ts';
 import '../../styles/post.css';
 
 export const getStaticPaths = (async () => {
@@ -14,7 +14,7 @@ export const getStaticPaths = (async () => {
 
 const { series, posts } = Astro.props;
 ---
-<Base title={`系列：${series}`} view="page" hero={{ variant: 'page', chip: 'SERIES', title: series, text: `共 ${posts.length} 篇，按顺序读` }}>
+<Base title={`系列：${series}`} description={listDescription(`系列「${series}」共 ${posts.length} 篇，按顺序读`, posts)} view="page" hero={{ variant: 'page', chip: 'SERIES', title: series, text: `共 ${posts.length} 篇，按顺序读` }}>
   <ol class="card series-list">
     {posts.map((p, i) => (
       <li>

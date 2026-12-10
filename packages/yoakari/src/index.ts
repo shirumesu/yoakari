@@ -15,6 +15,7 @@ import remarkDirective from 'remark-directive';
 import remarkMath from 'remark-math';
 import { parseEnv } from 'node:util';
 import { z } from 'astro/zod';
+import { postDates, writeHeaders } from './build-output.ts';
 import { configSchema, parseConfig, type YoakariConfig, type YoakariUserConfig } from './config.ts';
 import { bodyFontCss, bodyFontPreload, type FontBuild, fontCssPlugin, monoStylesheets, subsetBodyFont } from './fonts.ts';
 import { codeBlocks } from './markdown/expressive-code.ts';
@@ -29,7 +30,7 @@ import { githubRepo, linkMeta } from './utils/remote.ts';
 
 export type { YoakariUserConfig } from './config.ts';
 
-/** Routes the theme provides. A site that has its own file for the same route keeps its own. */
+/** Routes the theme provides. A site that has its own file for the same route (a page, or a file in public/) keeps its own. */
 const ROUTES: Array<[pattern: string, file: string]> = [
   ['/', 'index'],
   ['/page/[page]', 'page/[page]'],
@@ -41,6 +42,7 @@ const ROUTES: Array<[pattern: string, file: string]> = [
   ['/rss.xml', 'rss.xml'],
   ['/rss.xsl', 'rss.xsl'],
   ['/rss.css', 'rss.css'],
+  ['/robots.txt', 'robots.txt'],
   ['/og/[...path].jpg', 'og/[...path].jpg'],
   ['/404', '404'],
 ];
@@ -67,6 +69,9 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
   let fontBuild: Omit<FontBuild, 'outDir'> | null = null;
   /** Set by a build of a site with the studio: the folder whose git commit goes into /studio/build.json. */
   let stampRoot: URL | null = null;
+  /** Where a build's assets go (for _headers), and each post's last change by path (for the sitemap's lastmod). */
+  let output = { base: '/', assetsDir: '_astro' };
+  let lastmod = new Map<string, Date>();
 
   return {
     name: 'yoakari',
@@ -99,9 +104,11 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
         writeFileSync(new URL('yoakari.schema.json', dotAstro), `${JSON.stringify(z.toJSONSchema(configSchema, { io: 'input' }), null, 2)}\n`);
 
         for (const [pattern, file] of ROUTES) {
-          const own = PAGE_EXTENSIONS.some((ext) => existsSync(new URL(`pages/${file}${ext}`, astroConfig.srcDir)));
-          if (own) logger.info(`${pattern}: using the site's own page`);
-          else injectRoute({ pattern, entrypoint: `astro-yoakari/routes/${file}${/\.(xml|xsl|css|jpg)$/.test(file) ? '.ts' : '.astro'}` });
+          const endpoint = /\.(xml|xsl|css|jpg|txt)$/.test(file);
+          const own = PAGE_EXTENSIONS.some((ext) => existsSync(new URL(`pages/${file}${ext}`, astroConfig.srcDir)))
+            || (endpoint && existsSync(new URL(file, astroConfig.publicDir)));
+          if (own) logger.info(`${pattern}: using the site's own file`);
+          else injectRoute({ pattern, entrypoint: `astro-yoakari/routes/${file}${endpoint ? '.ts' : '.astro'}` });
         }
         // optional pages: only built when configured, at the path the site chose
         if (config.bookmarks) injectRoute({ pattern: config.bookmarks.path.replace(/\/$/, ''), entrypoint: 'astro-yoakari/routes/bookmarks.astro' });
@@ -130,8 +137,9 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
         };
 
         const fonts = config.webFonts
-          ? { css: bodyFontCss(command === 'dev', astroConfig.base), preload: bodyFontPreload(command === 'dev', astroConfig.base), stylesheets: monoStylesheets() }
+          ? { css: bodyFontCss(command === 'dev', astroConfig.base), preload: bodyFontPreload(command === 'dev'), stylesheets: monoStylesheets() }
           : { css: '', preload: '', stylesheets: [] };
+        output = { base: astroConfig.base, assetsDir: astroConfig.build.assets };
         if (config.webFonts && command === 'build') {
           const studioPage = /^studio(?:[\\/]index)?\.html$/;
           fontBuild = { base: astroConfig.base, assetsDir: astroConfig.build.assets, skip: (page) => config.studio !== undefined && studioPage.test(page) };
@@ -146,7 +154,14 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
           integrations: [
             expressiveCode(codeBlocks(config)),
             mdx(),
-            sitemap({ filter: (page) => !new URL(page).pathname.endsWith('/studio/') }),
+            sitemap({
+              filter: (page) => !new URL(page).pathname.endsWith('/studio/'),
+              // filled in by this integration's astro:build:done, which runs before the sitemap's
+              serialize: (item) => {
+                const changed = lastmod.get(decodeURI(new URL(item.url).pathname));
+                return changed ? { ...item, lastmod: changed.toISOString() } : item;
+              },
+            }),
             svelte(),
           ],
           // Astro 7 defaults to Sätteri; the extensions below (directives, math) only exist as remark plugins.
@@ -184,10 +199,10 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
 }
 declare module 'virtual:yoakari/custom-css' {}
 declare module 'virtual:yoakari/fonts' {
-  /** @font-face rules of the body font, to inline in the page's head ('' with \`webFonts: false\`). */
+  /** @font-face rules of the body font, to inline in the page's head: the full font in dev, a placeholder that the build fills in ('' with \`webFonts: false\`). */
   const css: string;
   export default css;
-  /** URL of the body font's regular weight to preload ('' in dev and with \`webFonts: false\`). */
+  /** The body font's preload: a placeholder that the build turns into the page's preloads ('' in dev and with \`webFonts: false\`). */
   export const preload: string;
 }
 declare module 'virtual:yoakari/images' {
@@ -210,6 +225,8 @@ declare module 'virtual:yoakari/studio' {
       },
 
       'astro:build:done': async ({ dir, logger }) => {
+        await writeHeaders(dir, output.base, output.assetsDir);
+        lastmod = await postDates(dir, output.base);
         if (stampRoot) {
           // the studio follows a commit until the site serves it (studio/client/deploy.svelte.ts)
           const commit = gitHead(stampRoot, logger);
@@ -218,7 +235,9 @@ declare module 'virtual:yoakari/studio' {
         }
         if (fontBuild) {
           const fonts = await subsetBodyFont({ ...fontBuild, outDir: dir });
-          logger.info(`body font: ${fonts.characters} characters, ${fonts.sizes.map((b) => `${Math.round(b / 1024)} KB`).join(' + ')} (${fonts.pages} pages)`);
+          const kb = (b: number) => `${Math.round(b / 1024)} KB`;
+          const own = fonts.own.length ? `; each page's own characters: ${kb(fonts.own.reduce((a, b) => a + b, 0) / fonts.own.length)} on average, ${kb(Math.max(...fonts.own))} at most` : '';
+          logger.info(`body font: ${fonts.shared.characters} characters shared by the ${fonts.pages} pages, ${fonts.shared.sizes.map(kb).join(' + ')}${own}`);
         }
         const { index, errors } = await pagefind.createIndex({});
         if (!index) throw new Error(`yoakari: could not start Pagefind: ${errors.join('; ')}`);

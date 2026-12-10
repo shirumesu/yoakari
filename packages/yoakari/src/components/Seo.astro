@@ -14,8 +14,10 @@ interface Props {
   view: 'home' | 'post' | 'page';
   /** The post the page shows. */
   post?: Post;
+  /** Out of search results, and without a canonical URL (the 404 page is served at every missing path). */
+  noindex: boolean;
 }
-const { title, description, view, post } = Astro.props;
+const { title, description, view, post, noindex } = Astro.props;
 const site = Astro.site!;
 const abs = (path: string) => new URL(path, site).href;
 
@@ -88,13 +90,13 @@ const ldJson = ld && JSON.stringify(ld).replace(/</g, '\\u003c');
 ---
 <title>{fullTitle}</title>
 {description && <meta name="description" content={description} />}
-<link rel="canonical" href={canonical} />
+{noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
 <link rel="alternate" type="application/rss+xml" title={config.title} href={url('/rss.xml')} />
 <link rel="sitemap" href={url('/sitemap-index.xml')} />
 <meta property="og:site_name" content={config.title} />
 <meta property="og:title" content={title ?? config.title} />
 <meta property="og:type" content={post ? 'article' : 'website'} />
-<meta property="og:url" content={canonical} />
+{!noindex && <meta property="og:url" content={canonical} />}
 <meta property="og:locale" content={config.lang.replace('-', '_')} />
 {description && <meta property="og:description" content={description} />}
 <meta property="og:image" content={image} />

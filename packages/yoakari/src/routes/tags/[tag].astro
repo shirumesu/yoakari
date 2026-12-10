@@ -2,7 +2,7 @@
 import type { GetStaticPaths } from 'astro';
 import Base from '../../components/Base.astro';
 import Timeline from '../../components/Timeline.astro';
-import { countBy, getPosts, tagsOf } from '../../utils/posts.ts';
+import { countBy, getPosts, listDescription, tagsOf } from '../../utils/posts.ts';
 
 export const getStaticPaths = (async () => {
   const posts = await getPosts();
@@ -14,6 +14,6 @@ export const getStaticPaths = (async () => {
 
 const { tag, posts } = Astro.props;
 ---
-<Base title={`#${tag}`} view="page" hero={{ variant: 'page', chip: 'TAG', title: `#${tag}`, text: `${posts.length} 篇文章` }}>
+<Base title={`#${tag}`} description={listDescription(`带有标签「${tag}」的 ${posts.length} 篇文章`, posts)} view="page" hero={{ variant: 'page', chip: 'TAG', title: `#${tag}`, text: `${posts.length} 篇文章` }}>
   <Timeline posts={posts} lead={`带有标签「${tag}」的文章`} />
 </Base>

@@ -5,7 +5,7 @@ import { formatDate, getPosts, postUrl, url } from '../utils/posts.ts';
 
 const posts = await getPosts();
 ---
-<Base title="404" view="page" hero={{ variant: 'page', chip: '404', title: '这一页被风吹走了', text: '可能搬家了，也可能从来没有存在过' }}>
+<Base title="404" view="page" noindex hero={{ variant: 'page', chip: '404', title: '这一页被风吹走了', text: '可能搬家了，也可能从来没有存在过' }}>
   <section class="card lost">
     {/* the "0" is a flower losing a few petals in the wind */}
     <div class="lost-art" aria-hidden="true">

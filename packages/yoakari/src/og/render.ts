@@ -1,6 +1,6 @@
 // Turns the cards of cards.ts into image files: satori lays a card out as SVG (text drawn as paths in 资源圆体),
 // sharp rasterises it (its librsvg handles everything satori writes, so no second native renderer is needed).
-/// <reference path="../subset-font.d.ts" />
+/// <reference path="../font-libs.d.ts" />
 import { readFile } from 'node:fs/promises';
 import satori from 'satori';
 import sharp from 'sharp';

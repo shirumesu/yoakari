@@ -58,6 +58,13 @@ export function excerptOf(post: Post, max = 120) {
   return plain.length > max ? `${plain.slice(0, max)}…` : plain;
 }
 
+/** Meta description of a page that lists posts (tags, archive…): what it is, then the titles, so that no two such
+ *  pages share the site's default description. */
+export function listDescription(lead: string, posts: Post[], max = 160) {
+  const text = posts.length ? `${lead}：${posts.map((p) => p.data.title).join('、')}` : lead;
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
 /** Hue offsets of the gradient covers; a post always gets the same one. */
 const TONES = [0, 40, 210, 150, 320, 260, 20, 180, 290];
 export function toneOf(id: string) {

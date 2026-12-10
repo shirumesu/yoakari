@@ -1,11 +1,11 @@
 ---
 import type { ImageMetadata } from 'astro';
-import { Image } from 'astro:assets';
 import config from 'virtual:yoakari/config';
 import images from 'virtual:yoakari/images';
 import { placeholder, sourceOf } from '../utils/lqip.ts';
 import { categoryUrl, type Post, toneOf } from '../utils/posts.ts';
 import Icon from './Icon.astro';
+import Pic from './Pic.astro';
 
 /** A line under a post's title; `count` is a Waline counter filled in the browser (client/waline.ts). */
 export type HeroMeta = { icon: string; text: string; count?: { kind: 'pageview' | 'comments'; path: string } };
@@ -38,18 +38,18 @@ const tone = hero.variant === 'post' && !cover ? toneOf(hero.post.id) : null;
     data-interval={slides.length ? config.hero.interval : undefined} data-shuffle={slides.length && config.hero.shuffle ? '' : undefined}>
     {hero.variant === 'post' ? (
       typeof cover === 'object' ? (
-        <Image class="hero-img" src={cover} alt="" widths={fullWidths(cover)} sizes="100vw" loading="eager" fetchpriority="high" />
+        <Pic class="hero-img" src={cover} alt="" widths={fullWidths(cover)} sizes="100vw" loading="eager" fetchpriority="high" />
       ) : cover ? (
         <img class="hero-img" src={cover} alt="" loading="eager" fetchpriority="high" decoding="async" />
       ) : null
     ) : siteArt ? (
-      <Image class="hero-img" src={siteArt} alt="" widths={fullWidths(siteArt)} sizes="100vw" loading="eager" fetchpriority="high" />
+      <Pic class="hero-img" src={siteArt} alt="" widths={fullWidths(siteArt)} sizes="100vw" loading="eager" fetchpriority="high" />
     ) : config.hero.image ? (
       <img class="hero-img" src={config.hero.image} alt="" loading="eager" fetchpriority="high" decoding="async" />
     ) : null}
     {/* the other slides fade in over the first one (client/hero.ts); they load after it, without priority */}
     {slides.map((s, i) => typeof s === 'object' ? (
-      <Image class="hero-img slide" src={s} alt="" widths={fullWidths(s)} sizes="100vw" loading="lazy" style={slideLqip[i] ? `background:${slideLqip[i]}` : undefined} />
+      <Pic class="hero-img slide" src={s} alt="" widths={fullWidths(s)} sizes="100vw" loading="lazy" style={slideLqip[i] ? `background:${slideLqip[i]}` : undefined} />
     ) : (
       <img class="hero-img slide" src={s} alt="" loading="lazy" decoding="async" />
     ))}

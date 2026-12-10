@@ -34,6 +34,8 @@ export function codeBlocks(config: YoakariConfig): AstroExpressiveCodeOptions {
       uiFontFamily: 'var(--font-body)',
       codeBackground: 'var(--code-bg)',
       gutterBorderWidth: '0',
+      // the Rosé Pine line numbers are too faint on the light code background (4.1:1, under WCAG's 4.5:1)
+      lineNumbers: { foreground: 'var(--muted)' },
       frames: {
         editorTabBarBackground: 'var(--card)',
         editorActiveTabBackground: 'var(--code-bg)',

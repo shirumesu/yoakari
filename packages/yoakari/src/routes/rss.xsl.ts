@@ -44,6 +44,8 @@ document.getElementById('copy').addEventListener('click', function () {
   navigator.clipboard.writeText(field.value).then(function () { button.textContent = '已复制'; }, function () { field.select(); });
 });`;
 
+/** The site's icon on the page too: a page without one makes the browser ask for /favicon.ico. */
+const icon = config.favicon ? `<link rel="icon" href="${config.favicon.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"/>` : '';
 const RSS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4a15 15 0 0 1 15 15M5 10a9 9 0 0 1 9 9"/><circle cx="6" cy="18" r="1.5" fill="currentColor"/></svg>';
 
 const xsl = `<?xml version="1.0" encoding="UTF-8"?>
@@ -59,6 +61,7 @@ const xsl = `<?xml version="1.0" encoding="UTF-8"?>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <meta name="robots" content="noindex"/>
 <title><xsl:value-of select="$channel/title"/> 的 RSS 订阅</title>
+${icon}
 <style><![CDATA[${css}]]></style>
 </head>
 <body>

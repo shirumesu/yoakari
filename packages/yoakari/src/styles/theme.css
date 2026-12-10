@@ -326,7 +326,8 @@ kbd{font-family:var(--font-mono);font-size:11px;padding:1px 6px;border:1px solid
 .drawer-head .brand{margin:0}
 .petals{position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none}
 .footer{text-align:center;padding:10px var(--gutter-r) calc(36px + env(safe-area-inset-bottom,0px)) var(--gutter-l);font-size:13px;color:var(--muted);line-height:2}
-.footer a{color:var(--primary-text);text-decoration:none}
+.footer a{color:var(--primary-text);text-decoration:underline;text-decoration-color:color-mix(in oklch,currentColor 35%,transparent);text-underline-offset:3px}
+.footer a:hover{text-decoration-color:currentColor}
 .footer .heart{color:var(--primary);display:inline-block;animation:beat 1.6s ease-in-out infinite}
 @keyframes beat{15%{transform:scale(1.25)}30%{transform:scale(1)}}
 
@@ -382,6 +383,8 @@ kbd{font-family:var(--font-mono);font-size:11px;padding:1px 6px;border:1px solid
 
 /* ---------- 原型之外：真实图片、链接化的元信息、空状态 ---------- */
 @layer yoakari {
+  /* Pic.astro: the <picture> adds no box, the <img> inside is laid out as if it stood alone */
+  .pic{display:contents}
   img.cover-art{width:100%;height:100%;object-fit:cover;display:block}
   .post-nav a .cover-art{position:absolute;inset:0;transition:transform .9s var(--ease-expo)}
   /* 字压在封面图的下半截：从底下铺一层和字反色的雾，任何图上都读得清 */
