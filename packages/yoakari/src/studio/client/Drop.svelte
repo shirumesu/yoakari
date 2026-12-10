@@ -12,6 +12,8 @@
 
   const MARKDOWN = /\.(md|mdx|markdown)$/i;
   let dragging = $state<'images' | 'files' | null>(null);
+  /** what the field under the pointer does with a picture, from its data-drop (the cover: 设为封面) */
+  let aim = $state<string | null>(null);
   const doc = $derived(currentDoc());
   const importAs = $derived(KINDS[ui.kind === 'pages' ? 'pages' : 'posts'].label);
 
@@ -19,6 +21,7 @@
     if (!dragging || ui.tab !== 'write') return null;
     if (dragging === 'files') return { text: `松开导入 .md 文件，成为一篇新${importAs}` };
     if (!doc) return { text: '先打开或新建一篇，再把图片拖进来', warn: true };
+    if (aim) return { text: aim };
     if (doc.kind === 'moments') return { text: '松开，加到这条动态的图片里' };
     if (!doc.folder) return { text: `${doc.kind === 'pages' ? '页面' : '这篇文章'}是单个 .md 文件，没有文件夹放图片`, warn: true };
     return { text: '松开放进这篇；落在正文里，就插在落下的位置' };
@@ -31,6 +34,7 @@
     e.preventDefault();
     e.dataTransfer!.dropEffect = 'copy';
     dragging = [...e.dataTransfer!.items].every((i) => i.type.startsWith('image/')) ? 'images' : 'files';
+    aim = e.target instanceof Element ? e.target.closest('[data-drop]')?.getAttribute('data-drop') ?? null : null;
   }
 
   /** Files other than pictures, in the writing area: imported, or refused, before the editor would paste them as text. */

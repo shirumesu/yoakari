@@ -17,12 +17,10 @@
     assetVersion.n;
     return assetUrl(doc, name, (err) => fail(err, `读取图片 ${name} 失败`));
   };
+  const coverUrl = $derived(coverValue ? (coverLocal ? thumb(coverLocal) : coverValue) : undefined);
   let coverPicker = $state<HTMLInputElement>();
-  function uploadCover(e: Event) {
-    const input = e.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
+  let over = $state(false);
+  function setCover(file: File) {
     try {
       const ext = file.name.match(/\.\w+$/)?.[0] ?? '.png';
       const name = addAsset(doc, file, `cover${ext.toLowerCase()}`);
@@ -30,6 +28,21 @@
     } catch (err) {
       fail(err, '没能加入封面');
     }
+  }
+  function uploadCover(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) setCover(file);
+  }
+  // only pictures arrive here: other files are taken first by Drop.svelte
+  function dropCover(e: DragEvent) {
+    e.preventDefault();
+    over = false;
+    const [file, ...more] = e.dataTransfer?.files ?? [];
+    if (!file) return;
+    if (more.length) toast(`封面只用第一张，${more.length} 张没用上`);
+    setCover(file);
   }
   const kb = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
   async function copyMd(name: string) {
@@ -41,12 +54,12 @@
 <div class="fld">
   <span>封面</span>
   <div class="st-cover-pick">
-    {#if coverValue}
-      {@const url = coverLocal ? thumb(coverLocal) : coverValue}
-      <div class="thumb" style={url ? `background-image:url(${JSON.stringify(url)})` : ''}></div>
-    {:else}
-      <div class="thumb empty">没有封面，用渐变</div>
-    {/if}
+    <button type="button" class={['thumb', !coverValue && 'empty', over && 'over']} style={coverUrl ? `background-image:url(${JSON.stringify(coverUrl)})` : ''}
+      disabled={!doc.folder} onclick={() => coverPicker?.click()} data-drop="松开，设为封面"
+      ondragover={(e) => { e.preventDefault(); over = true; }} ondragleave={() => (over = false)} ondrop={dropCover}
+      title={doc.folder ? '点一下选图片，或把图片拖到这里' : '单文件文章没有文件夹放封面，只能填网址'}>
+      {#if !coverValue}没有封面，用渐变<small>{doc.folder ? '拖图片到这里' : ''}</small>{/if}
+    </button>
     <div class="col">
       <select value={coverLocal} onchange={(e) => set('image', e.currentTarget.value ? `./${e.currentTarget.value}` : '')}>
         <option value="">{coverValue && !coverLocal ? '（网址）' : '不用封面'}</option>
