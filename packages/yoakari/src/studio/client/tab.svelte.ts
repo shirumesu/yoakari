@@ -6,6 +6,13 @@ export const tab = $state({
 });
 
 const LOCK = 'yoakari-studio-tab';
+let release: (() => void) | undefined;
+
+// Left for the blog, the page may be kept frozen in the back-forward cache, still holding the lock: the studio
+// opened again would take itself for a second tab. So the lock goes with the page, and the page shown again
+// from the cache starts afresh (the studio opened meanwhile may have changed the drafts).
+addEventListener('pagehide', (e) => e.persisted && release?.());
+addEventListener('pageshow', (e) => e.persisted && location.reload());
 
 function hold(options: LockOptions): Promise<boolean> {
   if (!('locks' in navigator)) throw new Error('写作室要在 https 或 localhost 下打开：浏览器只在这些地址提供它需要的功能');
@@ -18,7 +25,7 @@ function hold(options: LockOptions): Promise<boolean> {
         }
         tab.state = 'held';
         resolve(true);
-        return new Promise<never>(() => {}); // held until the page closes or another tab takes over
+        return new Promise<void>((done) => (release = done)); // held until the page goes, or another tab takes over
       })
       .catch((err: unknown) => {
         // once held, the request only ends when another tab steals the lock
