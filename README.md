@@ -8,9 +8,9 @@
 - 系列文章、相关文章、过时提醒、代码块行号与长代码折叠
 - 可选页面：动态、项目、友链、书签、Bangumi 番组计划，以及用 Markdown 写的独立页面（关于、此刻…）
 - 可选的 Waline：动态页上访客可以发言，文章的浏览量和喜欢，顶栏登录；评论默认只在动态页
-- 每篇文章自动生成分享图，全文 RSS（浏览器里打开是排好版的订阅页）、Sitemap、JSON-LD
+- 每篇文章自动生成分享图，全文 RSS（浏览器里打开是排好版的订阅页）、Sitemap（带文章的更新时间）、robots.txt、JSON-LD
 - Pagefind 站内搜索，Astro ClientRouter 页面切换
-- 图片按屏幕宽度生成多个尺寸，加载完之前先显示图片自己的颜色；字体随站点部署，不连 Google
+- 图片按屏幕宽度生成多个尺寸（横幅和封面出 AVIF），加载完之前先显示图片自己的颜色；字体按页面裁剪、随站点部署，不连 Google；`/_astro/` 下的文件长期缓存
 - 可选的写作室 `/studio/`：在浏览器里写文章、动态和页面，改主题设置，登录 GitHub 后直接提交到仓库
 
 示例站点：<https://yoakari-demo.konataizumi.com>
@@ -59,7 +59,7 @@ export const collections = {
 };
 ```
 
-站点自己在 `src/pages/` 里写了同一路由的页面时（比如自己的首页），会用站点的，主题不再注入。
+站点自己在 `src/pages/` 里写了同一路由的页面时（比如自己的首页），或者在 `public/` 里放了同名文件时（比如自己的 `robots.txt`），会用站点的，主题不再注入。
 
 ### 文章
 
@@ -105,7 +105,9 @@ export const collections = {
 
 - 横幅 `hero.image` 和头像 `author.avatar` 写成 `./src/assets/hero.webp` 这样以 `./` 开头、相对项目根目录的路径时，构建时会压成合适的尺寸（横幅按屏幕宽度生成多档，头像按显示的尺寸生成 1–3 倍）。写成 `/hero.webp`（`public/` 下的文件）或网址就原样使用。
 - 文章封面（frontmatter 里的 `image: ./cover.webp`）和正文里 `![](./photo.jpg)` 这样的相对路径图片，也按版面宽度生成多档尺寸，并在加载完之前用图片自己的颜色铺底：构建时把图片缩到 2×2 像素，取色做成一条渐变。带透明部分的图片不铺底。
-- `webFonts`（默认开）：正文用[资源圆体](https://github.com/CyanoHao/Resource-Han-Rounded)（中文字形的圆体，SIL OFL 1.1，完整字体随主题包附带）。构建结束时会扫一遍所有页面，把字体裁成只含站点用到的字，每个字重一个文件、全站共用，一个博客通常只有一两百 KB。代码用 JetBrains Mono。字体都随站点一起部署，构建和访问时都不连 Google 或任何 CDN。`astro dev` 时直接用完整字体。页面加载后才出现的字（比如番组计划从接口取回的标题）不在裁好的字体里，会用系统字体显示。设成 `false` 就全部用系统字体。
+- 横幅和文章封面同时生成 AVIF 和 WebP：浏览器支持 AVIF 就用它（同样的观感大约只有 WebP 一半大），旧的应用内浏览器和 WebView 用 WebP。AVIF 编码比较慢，第一次构建会多花些时间，之后用 `node_modules/.astro/` 里的缓存。
+- `webFonts`（默认开）：正文用[资源圆体](https://github.com/CyanoHao/Resource-Han-Rounded)（中文字形的圆体，SIL OFL 1.1，完整字体随主题包附带）。构建结束时会扫一遍所有页面，把字体裁成只含站点用到的字，每个字重分两部分：大多数页面都用到的字（顶栏、侧栏、页脚和常用字）是全站共用的一个文件，八十 KB 左右，浏览器缓存一次、换页时不再下载；每页剩下的字各自一个小文件，通常十几 KB，只给这一页用。所以第一次打开一篇文章只需要下载共用的那份和这一页的那份，不会随着文章变多越来越大。换页时会先把下一页的那份下好再切过去。代码用 JetBrains Mono。字体都随站点一起部署，构建和访问时都不连 Google 或任何 CDN。`astro dev` 时直接用完整字体。页面加载后才出现的字（比如番组计划从接口取回的标题）不在裁好的字体里，会用系统字体显示。设成 `false` 就全部用系统字体。
+- 构建时在输出目录里写一份 `_headers`（Cloudflare Workers / Pages 和 Netlify 都认这个文件）：`/_astro/` 下的文件名带内容哈希，让浏览器缓存一年、不再回来验证（Cloudflare 默认每次访问都要验证一遍）。站点自己的 `public/_headers` 会接在主题的规则后面。
 
 ### 首页与侧栏
 
@@ -176,6 +178,7 @@ import { Content } from '../content/about.md';
 ### 分享、订阅与统计
 
 - 每篇文章构建时生成一张 1200×630 的分享图（封面、标题、作者），其他页面用站点的那张；页面带 Open Graph、Twitter Card 和 JSON-LD。
+- `/sitemap-index.xml` 列出全部页面（不含写作室），文章带最后更新时间（`updated`，没有就用 `published`）；`/robots.txt` 允许抓取并指向它。404 页不进搜索结果。标签、分类、系列、归档和分页页面各有自己的描述（说明加上文章标题），不和首页重复。
 - `/rss.xml` 是全文 RSS。在浏览器里直接打开时显示成排好版的订阅页（不支持 XSLT 的浏览器也有一份纯 CSS 的样式）。`follow` 填上 Folo 认领订阅源时给的 `feedId` 和 `userId`。
 - `analytics.cloudflare` 填 Cloudflare Web Analytics 的站点 token，或者 `analytics.umami` 填 Umami 的脚本地址和网站 ID。
 - `music.tracks` 放几首歌，角落里就有一个小播放器，换页不中断，不会自动播放。
