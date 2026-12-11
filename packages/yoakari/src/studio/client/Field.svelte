@@ -53,8 +53,12 @@
     name: string;
     required: boolean;
     problems: Map<string, string[]>;
+    /** An object drawn without its own heading: one item of a list, under the list's tabs. */
+    bare?: boolean;
+    /** A top-level option that is its section's only one: the section already shows its title. */
+    solo?: boolean;
   }
-  let { schema, value, set, path, name, required, problems }: Props = $props();
+  let { schema, value, set, path, name, required, problems, bare = false, solo = false }: Props = $props();
 
   const label = $derived(schema.title ?? name);
   const errs = $derived(problems.get(path) ?? []);
@@ -73,6 +77,22 @@
   };
   const setItem = (i: number, v: unknown) => set(list.map((x, j) => (j === i ? v : x)));
   const removeItem = (i: number) => set(list.filter((_, j) => j !== i));
+
+  // a list of objects shows one item at a time, picked from its tabs; which one is this field's own state, so
+  // editing the item (a new value from above) never closes it
+  let picked = $state(0);
+  const cur = $derived(Math.min(picked, list.length - 1));
+  const hasProblem = (i: number) => [...problems.keys()].some((p) => p === `${path}.${i}` || p.startsWith(`${path}.${i}.`));
+  function addItem() {
+    const n = list.length;
+    set([...list, initial(schema.items!)]);
+    picked = n;
+  }
+  function moveCur(d: number) {
+    const i = cur;
+    move(i, d);
+    picked = i + d;
+  }
   const summary = (item: unknown) => {
     if (!item || typeof item !== 'object') return String(item ?? '');
     const o = item as Record<string, unknown>;
@@ -129,25 +149,33 @@
 {#if kind === 'object'}
   {#if optionalAbsent}
     <div class="f f-off">
-      <div class="f-off-row">
-        <div>{@render head()}</div>
-        <button type="button" class="st-btn" onclick={() => set(initial({ ...schema, default: undefined }))}><Ico name="plus" small />启用</button>
-      </div>
+      <div>{@render head()}</div>
+      <button type="button" class="st-btn" onclick={() => set(initial({ ...schema, default: undefined }))}><Ico name="plus" small />启用</button>
     </div>
   {:else}
-    <fieldset class={['f', 'f-obj', path.includes('.') && 'nested']}>
-      <legend>
-        {label}
-        {#if !required && schema.default === undefined}
-          <button type="button" class="st-link tiny" onclick={() => set(undefined)}>不用了</button>
-        {/if}
-      </legend>
-      {#if schema.description}<small class="f-desc">{schema.description}</small>{/if}
+    <!-- no box of its own: a heading, then the fields (an object inside another one hangs off a line on the left) -->
+    <div class={['f', 'f-obj', !bare && !solo && 'sub']} role="group" aria-label={label || undefined}>
+      {#if !bare}
+        <!-- the only option of its section: the section shows the title, so the description takes its place -->
+        <div class="f-obj-head">
+          {#if solo}
+            {#if schema.description}<small class="f-desc">{schema.description}</small>{/if}
+          {:else}
+            <span class="f-obj-title">{label}</span>
+          {/if}
+          {#if !required && schema.default === undefined}
+            <button type="button" class="st-link tiny" onclick={() => set(undefined)}>不用了</button>
+          {/if}
+        </div>
+        {#if !solo && schema.description}<small class="f-desc">{schema.description}</small>{/if}
+      {/if}
       {@render errors()}
-      {#each Object.entries(schema.properties ?? {}) as [k, s] (k)}
-        <Field schema={s} value={obj[k]} set={(v) => setProp(k, v)} path={path ? `${path}.${k}` : k} name={k} required={schema.required?.includes(k) ?? false} {problems} />
-      {/each}
-    </fieldset>
+      <div class="f-kids">
+        {#each Object.entries(schema.properties ?? {}) as [k, s] (k)}
+          <Field schema={s} value={obj[k]} set={(v) => setProp(k, v)} path={path ? `${path}.${k}` : k} name={k} required={schema.required?.includes(k) ?? false} {problems} />
+        {/each}
+      </div>
+    </div>
   {/if}
 {:else if kind === 'array'}
   <div class="f f-arr">
@@ -192,24 +220,29 @@
         </div>
       </div>
     {:else if schema.items?.type === 'object'}
-      <ol class="f-cards">
+      <!-- one item at a time: its tab above, its fields below; nothing to open and close -->
+      <div class="f-tabs" role="tablist" aria-label={label}>
         {#each list as item, i (i)}
-          <li>
-            <details open={!summary(item)}>
-              <summary>
-                <span class="n">{i + 1}</span><span class="s">{summary(item) || '（新的一项）'}</span>
-                <span class="tools">
-                  <button type="button" class="st-icon tiny" disabled={i === 0} onclick={(e) => { e.preventDefault(); move(i, -1); }} aria-label="上移"><Ico name="up" small /></button>
-                  <button type="button" class="st-icon tiny" disabled={i === list.length - 1} onclick={(e) => { e.preventDefault(); move(i, 1); }} aria-label="下移"><Ico name="down" small /></button>
-                  <button type="button" class="st-icon tiny" onclick={(e) => { e.preventDefault(); removeItem(i); }} aria-label="删除"><Ico name="trash" small /></button>
-                </span>
-              </summary>
-              <Field schema={{ ...schema.items, title: undefined }} value={item} set={(v) => setItem(i, v)} path={`${path}.${i}`} name="" required={true} {problems} />
-            </details>
-          </li>
+          <button type="button" role="tab" class={['f-tab', i === cur && 'on', hasProblem(i) && 'bad']} aria-selected={i === cur} onclick={() => (picked = i)}>
+            <span class="n">{i + 1}</span><span class="s">{summary(item) || '新的一项'}</span>
+          </button>
         {/each}
-      </ol>
-      <button type="button" class="st-btn" onclick={() => set([...list, initial(schema.items!)])}><Ico name="plus" small />加一项</button>
+        <button type="button" class="f-tab add" onclick={addItem}><Ico name="plus" small />加一项</button>
+      </div>
+      {#if cur >= 0}
+        <div class="f-item" role="tabpanel">
+          <div class="f-item-bar">
+            <span>第 {cur + 1} 项，共 {list.length} 项</span>
+            <button type="button" class="st-icon tiny" disabled={cur === 0} onclick={() => moveCur(-1)} aria-label="往前移"><Ico name="left" small /></button>
+            <button type="button" class="st-icon tiny" disabled={cur === list.length - 1} onclick={() => moveCur(1)} aria-label="往后移"><Ico name="right" small /></button>
+            <button type="button" class="st-icon tiny" onclick={() => removeItem(cur)} aria-label="删掉这一项"><Ico name="trash" small /></button>
+          </div>
+          <!-- another item starts afresh (a list inside it back on its first tab) -->
+          {#key cur}
+            <Field schema={schema.items} value={list[cur]} set={(v) => setItem(cur, v)} path={`${path}.${cur}`} name="" required={true} bare {problems} />
+          {/key}
+        </div>
+      {/if}
     {:else}
       <ol class="f-lines">
         {#each list as item, i (i)}
@@ -265,6 +298,14 @@
             {/each}
           </div>
         {/if}
+      </div>
+    {:else if (schema.enum?.length ?? 0) <= 5}
+      <!-- a few choices: one click each, no menu -->
+      <div class="f-seg" role="group" aria-label={label}>
+        {#if !required && schema.default === undefined}<button type="button" aria-pressed={shown === undefined} onclick={() => set(undefined)}>不设置</button>{/if}
+        {#each schema.enum ?? [] as opt (opt)}
+          <button type="button" aria-pressed={shown === opt} onclick={() => set(opt)}>{labelOf(opt)}</button>
+        {/each}
       </div>
     {:else}
       <select value={shown ?? ''} onchange={(e) => set(e.currentTarget.value === '' ? undefined : e.currentTarget.value)}>

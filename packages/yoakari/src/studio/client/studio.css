@@ -82,7 +82,7 @@
 /* 按下：和博客一样缩一点、松手回弹（各自的 transition 里带着 var(--t-press)）；列表里的一项只沉一点。减少动态时不缩 */
 .st-body{-webkit-tap-highlight-color:transparent}
 :root:not([data-motion="reduced"]) .st-body :is(.st-btn,.st-icon,.st-seg button,.st-tabs button,.st-kinds button,.st-chips button,.st-toolbar>button,.st-toolbar .st-menu-wrap>button,
-  .st-menu>button,.st-menu>a,.st-back,.st-deploy,.st-set-nav>button,.f-chips button,.st-wiz-steps button,.st-wiz-seasons button,.st-wiz-lists button,.st-props-tabs button):active:not(:disabled){
+  .st-menu>button,.st-menu>a,.st-back,.st-deploy,.st-set-nav>button,.f-chips button,.f-tab,.f-seg button,.st-wiz-steps button,.st-wiz-seasons button,.st-wiz-lists button,.st-props-tabs button):active:not(:disabled){
   scale:var(--press);transition-duration:.1s;transition-timing-function:var(--ease)}
 :root:not([data-motion="reduced"]) .st-body .st-side li button:active{scale:.98;transition-duration:.1s;transition-timing-function:var(--ease)}
 .st-deploy,.st-set-nav>button,.f-chips button,.st-wiz-steps button,.st-wiz-seasons button,.st-wiz-lists button,.st-props-tabs button{transition:background .2s,color .2s,border-color .2s,box-shadow .2s,var(--t-press)}
@@ -428,43 +428,79 @@
 .st-set-head h1{margin:0;font-size:22px;letter-spacing:.04em}
 .st-set-head p{margin:2px 0 0}
 .st-set-pick{display:none}
-.st-set-group{margin:14px 0 10px;padding:20px 22px 6px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);animation:st-pop .3s var(--ease-expo) both}
-.st-set-group>h2{margin:0 0 12px;font-size:15px;letter-spacing:.06em}
+.st-set-group{margin:14px 0 10px;padding:6px 24px 8px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);animation:st-pop .3s var(--ease-expo) both}
+.st-set-group>h2{margin:14px 0 2px;font-size:15px;letter-spacing:.06em}
 /* 页面那几节（书签页、项目页…）右边是那一页的预览（PagePreview.svelte）：页面按网站上的宽度排好，再整体缩到栏宽 */
-.st-settings.with-pv{grid-template-columns:220px minmax(0,1fr) minmax(0,1.1fr)}
-.st-pv{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--bg2)}
-.st-pv-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:16px 16px 10px}
+/* 设置和预览共用右边这块：中间的竖条拖动分配（split.svelte.ts），窄窗口里上下叠，预览在上。
+   松手时按 --pv 弹到位；拖动中不加过渡，跟手 */
+.st-set-split{display:grid;min-width:0;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"main"}
+.st-set-split.has-pv{grid-template-columns:minmax(0,1fr) 12px calc(var(--pv) * (100% - 12px));grid-template-areas:"main bar pv";transition:grid-template-columns .5s var(--ease-expo)}
+.st-set-split.has-pv.stacked{grid-template-columns:minmax(0,1fr);grid-template-rows:calc(var(--pv) * (100% - 12px)) 12px minmax(0,1fr);grid-template-areas:"pv" "bar" "main";transition:grid-template-rows .5s var(--ease-expo)}
+.st-set-split.dragging{transition:none;user-select:none}
+.st-set-split>.st-set-main{grid-area:main;min-width:0;transition:opacity .2s}
+.st-set-split.whole>.st-set-main{visibility:hidden}
+.st-set-split.snap-whole>.st-set-main,.st-set-split.snap-closed>.st-pv{opacity:.35}
+.st-split-bar{grid-area:bar;position:relative;z-index:3;display:grid;place-items:center;cursor:col-resize;touch-action:none}
+.st-split-bar::before{content:"";position:absolute;inset:0 auto 0 50%;width:1px;background:var(--line)}
+.st-split-bar .grip{position:relative;width:5px;height:40px;border-radius:999px;background:var(--ring);transition:background .2s,height .35s var(--ease-expo),width .35s var(--ease-expo)}
+.st-split-bar:is(:hover,:focus-visible) .grip,.dragging .st-split-bar .grip{height:72px;background:var(--primary)}
+.st-split-bar:focus-visible{outline:none}
+.st-split-bar .hint{position:absolute;top:50%;translate:0 -50%;padding:4px 12px;border-radius:999px;background:var(--fg);color:var(--bg);font-size:12px;white-space:nowrap;pointer-events:none;animation:st-fade .2s both}
+.snap-closed .st-split-bar .hint{right:calc(100% + 6px)}
+.snap-whole .st-split-bar .hint{left:calc(100% + 6px)}
+.stacked .st-split-bar{cursor:row-resize}
+.stacked .st-split-bar::before{inset:50% 0 auto;width:auto;height:1px}
+.stacked .st-split-bar .grip{width:40px;height:5px}
+.stacked .st-split-bar:is(:hover,:focus-visible) .grip,.stacked.dragging .st-split-bar .grip{width:72px;height:5px}
+.stacked .st-split-bar .hint{left:50%;top:auto;translate:-50% 0}
+.stacked.snap-closed .st-split-bar .hint{right:auto;top:calc(100% + 6px)}
+.stacked.snap-whole .st-split-bar .hint{left:50%;bottom:calc(100% + 6px)}
+.st-pv{grid-area:pv;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--bg2);transition:opacity .2s}
+.st-pv-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:12px 12px 10px 16px}
 .st-pv-title{display:inline-flex;align-items:center;gap:6px;font-weight:700}
 .st-pv-head .st-link{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
 .st-pv-pane{flex:1;min-height:0;overflow:auto;padding:4px 16px 16px}
 .st-pv-note{display:flex;align-items:center;gap:8px;margin:6px 0;color:var(--muted)}
 /* 网站的 .card 和链接颜色写在 theme.css 里，写作室没有加载它 */
+.st-pv-site{margin-inline:auto}
 .st-pv-site a{color:inherit}
 .st-pv-site .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow)}
 .st-pv-frame{display:block;border:0;border-radius:14px;background:var(--bg);box-shadow:var(--shadow)}
-.f{display:grid;gap:5px;margin:0 0 16px}
+/* 设置项：一节一张卡，卡里不再套框，项与项之间一道细线。对象的字段直接接着排；对象里的对象，和列表里选中的那一项，
+   挂在左边一道竖线上表示归属。列表一次只显示一项，上面一排标签切换，不用一层层点开 */
+.f{display:grid;gap:6px;margin:0;padding:14px 0;min-width:0}
+:is(.st-set-group,.f-kids)>.f+.f{border-top:1px solid var(--line)}
 .f-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .f-label{font-weight:700;font-size:13.5px}
 .f-label .req{margin-left:2px;color:oklch(.62 .16 25);font-weight:400}
 .f-desc{font-size:12px;color:var(--muted);margin-top:-3px}
 .f .row{display:flex;align-items:center;gap:10px}
 .f .row .st-switch{flex:none}
-.f-off{padding:10px 14px;border:1px dashed var(--line);border-radius:12px}
-.f-off-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.f-obj{margin:0 0 16px;padding:12px 16px 2px;border:1px solid var(--line);border-radius:14px}
-.f-obj>legend{display:flex;align-items:center;gap:10px;padding:0 6px;font-weight:700;font-size:13.5px}
-.f-obj.nested{border-style:dashed}
-.f-cards .f-obj{border:0;padding:4px 0 0;margin:0}
-.f-cards .f-obj>legend{display:none}
-.f-cards{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
-.f-cards details{border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-.f-cards details[open]{background:var(--card)}
-.f-cards summary{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;cursor:pointer;list-style:none}
-.f-cards summary::-webkit-details-marker{display:none}
-.f-cards summary .n{font-family:var(--font-mono);font-size:11.5px;color:var(--muted)}
-.f-cards summary .s{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.f-cards summary .tools{display:flex;gap:2px}
-.f-cards details>.f,.f-cards details>fieldset{padding:4px 14px 0}
+.f-off{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px}
+.f-obj{gap:4px}
+.f-obj-head{display:flex;align-items:center;gap:10px}
+.f-obj-head>.f-desc{flex:1;margin:0}
+.f-obj-head:has(.f-obj-title){min-height:24px}
+.f-obj-title{font-weight:700;font-size:14.5px;letter-spacing:.02em}
+.f-obj>.f-kids{display:grid;min-width:0}
+.f-obj.sub>.f-kids,.f-item{margin:4px 0 0 1px;padding-left:16px;border-left:2px solid var(--line)}
+.f-obj>.f-kids>.f:first-child{padding-top:10px}
+/* 列表的标签和几个选项的单选：同一种胶囊 */
+.f-tabs,.f-seg{display:flex;flex-wrap:wrap;gap:6px}
+.f-tab,.f-seg button{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:30px;padding:0 12px;border:1px solid var(--line);border-radius:999px;
+  background:none;color:var(--fg);font:inherit;font-size:13px;cursor:pointer;transition:background .2s,color .2s,border-color .2s,var(--t-press)}
+.f-tab .n{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+.f-tab .s{min-width:0;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (hover:hover){:is(.f-tab,.f-seg button):hover{background:var(--hover)}}
+.f-tab.on,.f-seg button[aria-pressed="true"]{border-color:transparent;background:var(--primary-soft);color:var(--primary-text);font-weight:700}
+.f-tab.on .n{color:inherit;opacity:.7}
+.f-tab.bad{border-color:oklch(.62 .16 25 / .55)}
+.f-tab.bad::after{content:"";width:6px;height:6px;border-radius:50%;background:oklch(.62 .16 25)}
+.f-tab.add{border-style:dashed;color:var(--muted)}
+.f-item{margin-top:10px;border-left-color:var(--primary-soft)}
+.f-item-bar{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--muted)}
+.f-item-bar>span{margin-right:auto}
+:root:not([data-motion="reduced"]) .f-item{animation:st-fade .25s var(--ease)}
 .f-lines{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
 .f-lines li{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .f-lines li input{flex:1}
@@ -583,10 +619,6 @@
   .st-docbar .st-seg button span,.st-docbar .st-btn span{display:none}
   .st-toolbar-hint{display:none}
   .st-brand{display:none}
-  .st-settings.with-pv{grid-template-columns:220px minmax(0,1fr);grid-template-rows:minmax(0,42%) minmax(0,1fr)}
-  .with-pv .st-set-nav{grid-row:1/-1}
-  .with-pv .st-pv{grid-column:2;grid-row:1;border-left:0;border-bottom:1px solid var(--line)}
-  .with-pv .st-set-main{grid-column:2;grid-row:2}
 }
 @media (max-width: 760px){
   .st-top{gap:4px;padding:0 8px}
@@ -605,9 +637,8 @@
   .st-sheet{padding:28px 20px 45vh}
   .st-body textarea.st-title{font-size:25px}
   .st-steps{grid-template-columns:minmax(0,1fr)}
-  .st-settings,.st-settings.with-pv{grid-template-columns:minmax(0,1fr)}
+  .st-settings{grid-template-columns:minmax(0,1fr)}
   .st-set-nav{display:none}
-  .with-pv :is(.st-pv,.st-set-main){grid-column:1}
   .st-set-head>div:first-child{align-self:stretch}
   .st-set-pick{display:flex;gap:6px;margin-bottom:12px}
   .st-set-pick select{flex:1.2}
@@ -626,7 +657,7 @@
 @media (forced-colors: active){
   .st-sec,.st-dialog,.st-pop,.st-menu,.st-set-group,.st-toast,.st-steps li{outline:1px solid CanvasText;outline-offset:-1px}
   .st-top,.st-focus-exit,.st-moment-imgs .tools{background:Canvas;backdrop-filter:none}
-  :is(.st-seg button,.st-tabs button,.st-kinds button,.st-chips button,.st-side li button,.st-set-nav>button,.st-props-tabs button,.st-wiz-steps button,.st-wiz-lists button,.st-wiz-seasons button).on{outline:2px solid Highlight;outline-offset:-2px}
+  :is(.st-seg button,.st-tabs button,.st-kinds button,.st-chips button,.st-side li button,.st-set-nav>button,.st-props-tabs button,.st-wiz-steps button,.st-wiz-lists button,.st-wiz-seasons button,.f-tab).on,.f-seg button[aria-pressed="true"]{outline:2px solid Highlight;outline-offset:-2px}
   .st-switch span{forced-color-adjust:none;background:Canvas;box-shadow:inset 0 0 0 1px CanvasText}
   .st-switch span::after{background:CanvasText;box-shadow:none}
   .st-switch input:checked+span{background:Highlight;box-shadow:none}

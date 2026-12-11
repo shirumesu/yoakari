@@ -10,6 +10,8 @@
   import Field, { type Schema } from './Field.svelte';
   import Ico from './Ico.svelte';
   import PagePreview, { isPreviewPage } from './PagePreview.svelte';
+  import SplitBar from './SplitBar.svelte';
+  import { split, togglePreview } from './split.svelte.ts';
   import { resetSettings, setSettings, settings, settingsDirty, settingsProblems, settingsText, usedUploads } from './settings.svelte.ts';
   import { failHere } from './ui.svelte.ts';
   import Wizard from './Wizard.svelte';
@@ -120,13 +122,13 @@
   }
 </script>
 
-{#snippet fields(keys: string[])}
+{#snippet fields(keys: string[], solo: boolean)}
   {#each keys as k (k)}
-    <Field schema={options[k]} value={settings.data![k]} set={(v) => setKey(k, v)} path={k} name={k} required={root.required?.includes(k) ?? false} {problems} />
+    <Field schema={options[k]} value={settings.data![k]} set={(v) => setKey(k, v)} path={k} name={k} required={root.required?.includes(k) ?? false} {problems} {solo} />
   {/each}
 {/snippet}
 
-<div class="st-settings" class:with-pv={preview}>
+<div class="st-settings">
   {#if !configPath}
     <section class="st-empty">
       <h1>这个站点的设置写在 astro.config 里</h1>
@@ -153,6 +155,10 @@
       <button type="button" class="st-link st-wiz-open" onclick={() => (wizard = 'steps')}><svg class="i s flower" aria-hidden="true"><use href="#i-flower" /></svg>快速设置向导</button>
     </nav>
 
+    <!-- the settings, and beside them (or above, in a narrow window) the preview of a page; the bar between them
+         shares the space (split.svelte.ts) -->
+    <div class={['st-set-split', preview && 'has-pv', split.stacked && 'stacked', split.dragging && 'dragging', split.snap && `snap-${split.snap}`, preview && split.share === 1 && 'whole']}
+      style:--pv={preview ? split.share : 0}>
     <div class="st-set-main" bind:this={main}>
       <header class="st-set-head">
         <div>
@@ -180,6 +186,9 @@
         </div>
         <div class="st-actions">
           {#if dirty}<span class="st-badge warn">有修改</span>{/if}
+          {#if preview}
+            <button type="button" class="st-btn ghost" aria-pressed={split.share > 0} onclick={togglePreview} title={split.share > 0 ? '收起右边的页面预览' : '在旁边看这一页的样子'}><Ico name="eye" small />预览</button>
+          {/if}
           <button type="button" class="st-btn ghost" onclick={reset} disabled={!dirty} title="放弃所有没提交的设置修改"><Ico name="undo" small />还原</button>
           <button type="button" class="st-btn ghost" onclick={download} title={uploads.length ? '设置文件和上传的图片打包成 zip，解压到站点目录' : '下载 yoakari.config.json，替换项目里的文件'}><Ico name="download" small />下载</button>
           <button type="button" class={['st-btn', dirty && 'primary']} onclick={oncommit} disabled={!dirty || problems.size > 0}
@@ -204,16 +213,20 @@
         {#each found as g (g.title)}
           <section class="st-set-group">
             <h2><button type="button" class="st-link" onclick={() => show(g.title)}>{g.title}<Ico name="right" small /></button></h2>
-            {@render fields(g.keys)}
+            {@render fields(g.keys, false)}
           </section>
         {:else}
           <p class="st-muted">没有找到。换个说法试试，比如「颜色」「评论」「导航」。</p>
         {/each}
       {:else}
-        {#key group.title}<section class="st-set-group">{@render fields(group.keys)}</section>{/key}
+        {#key group.title}<section class="st-set-group">{@render fields(group.keys, group.keys.length === 1)}</section>{/key}
       {/if}
     </div>
-    {#if preview}<PagePreview page={preview} />{/if}
+    {#if preview}
+      <SplitBar />
+      {#if split.share > 0}<PagePreview page={preview} />{/if}
+    {/if}
+    </div>
   {/if}
 </div>
 
