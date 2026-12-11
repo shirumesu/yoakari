@@ -655,6 +655,10 @@
   .st-wiz-preview{position:static}
 }
 /* 减少透明度：毛玻璃换成实色 */
+/* 手机上有修改时顶栏挤不下「提交」两个字（整页会被撑宽），只留图标和数字 */
+@media (max-width: 440px){
+  .st-top .st-btn>span:not(.st-num){display:none}
+}
 @media (prefers-reduced-transparency: reduce){
   .st-top,.st-focus-exit,.st-moment-imgs .tools{background:var(--card);backdrop-filter:none}
   .st-modal::backdrop{backdrop-filter:none}
