@@ -62,14 +62,24 @@ export const dismiss = (id: number) => {
   ui.toasts = ui.toasts.filter((t) => t.id !== id);
 };
 
-/** Every failed action ends here: shown to the user (errors stay until closed) and logged with its stack. */
+/** What a failure says to the user (a lost sign-in also says that nothing was lost). */
+function errorText(err: unknown, what?: string) {
+  if (isSignInLost(err)) return `${(err as Error).message}。没提交的内容都还在本地。`;
+  return `${what ? `${what}：` : ''}${err instanceof Error ? err.message : String(err)}`;
+}
+
+/** A failed action with no place of its own on screen (a background save, a drop): a message in the corner that
+ *  stays until closed, and the error logged with its stack. */
 export function fail(err: unknown, what?: string) {
   console.error(`yoakari studio: ${what ?? 'error'}`, err);
-  if (isSignInLost(err)) {
-    toast(`${(err as Error).message}。没提交的内容都还在本地。`, 'error');
-    return;
-  }
-  toast(`${what ? `${what}：` : ''}${err instanceof Error ? err.message : String(err)}`, 'error');
+  toast(errorText(err, what), 'error');
+}
+
+/** A failed action of one control (提交, 下载, 删除…): logged, and its text returned for the control to show beside
+ *  itself, where the user is looking. */
+export function failHere(err: unknown, what: string): string {
+  console.error(`yoakari studio: ${what}`, err);
+  return errorText(err, what);
 }
 
 export const repo = $state({

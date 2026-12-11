@@ -5,7 +5,6 @@
   import Ico from './Ico.svelte';
   import { addUpload, settings } from './settings.svelte.ts';
   import { previewOf } from './site-images.svelte.ts';
-  import { fail } from './ui.svelte.ts';
 
   interface Props {
     value: string | undefined;
@@ -21,16 +20,15 @@
 
   let picker = $state<HTMLInputElement>();
   let over = $state(false);
+  /** a file that isn't a picture, named under the field */
+  let refused = $state('');
   const preview = $derived(previewOf(value ?? ''));
   const pending = $derived(!!value?.startsWith('./') && value.slice(2) in settings.uploads);
 
   function take(file: File | undefined) {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      fail(new Error(`${file.name} 不是图片`), '没能用这个文件');
-      return;
-    }
-    set(addUpload(file));
+    refused = file.type.startsWith('image/') ? '' : `${file.name} 不是图片，换一张图片试试`;
+    if (!refused) set(addUpload(file));
   }
   function pick(e: Event) {
     const input = e.target as HTMLInputElement;
@@ -60,6 +58,7 @@
     {:else}
       <input value={value ?? ''} oninput={(e) => set(e.currentTarget.value || undefined)} placeholder={compact ? '网址或路径' : '或者填网址 / public/ 下的路径（/images/a.webp）'} spellcheck="false" />
     {/if}
+    {#if refused}<small class="st-err" role="alert">{refused}</small>{/if}
     {#if pending}
       <small class="f-desc">{compact ? '新上传' : `新上传的图片，${signedIn() ? '提交设置时一起放进仓库的 src/assets/' : '登录后才能和设置一起提交（下载设置时会连图片一起打包）'}`}</small>
     {/if}

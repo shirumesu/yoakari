@@ -7,6 +7,8 @@
   import Ico from './Ico.svelte';
   import ImagePick from './ImagePick.svelte';
   import { docUrl, titleOf } from './kinds.ts';
+  import { modal } from './modal.ts';
+  import { leave } from './motion.ts';
   import { setSettings, settings, settingsProblems, usedUploads } from './settings.svelte.ts';
   import { previewOf } from './site-images.svelte.ts';
   import { repo } from './ui.svelte.ts';
@@ -128,22 +130,16 @@
     if (!intro) go(1);
     dialog?.focus();
   });
-  function key(e: KeyboardEvent) {
-    if (e.key !== 'Escape') return;
-    e.preventDefault();
-    if (step === 0) later();
-    else onclose();
-  }
+  // Esc or a press beside the box: the first-visit question counts as answered with 以后再说
+  const dismiss = () => (step === 0 ? later() : onclose());
 </script>
 
 {#snippet errors(path: string)}
   {#each problems.get(path) ?? [] as e (e)}<small class="st-err">{e}</small>{/each}
 {/snippet}
 
-<svelte:window onkeydown={key} />
-
-<div class="st-modal" role="presentation">
-  <div class={['st-dialog', 'st-wiz', step === 0 && 'intro']} role="dialog" aria-modal="true" aria-labelledby="st-wiz-title" tabindex="-1" bind:this={dialog}>
+<dialog class="st-modal" aria-labelledby="st-wiz-title" {@attach modal(dismiss, { outside: false })} out:leave|global>
+  <div class={['st-dialog', 'st-wiz', step === 0 && 'intro']} tabindex="-1" bind:this={dialog}>
     {#if step === 0}
       <svg class="i flower" aria-hidden="true"><use href="#i-flower" /></svg>
       <h2 id="st-wiz-title">第一次来？用几步把站点设置好</h2>
@@ -331,4 +327,4 @@
       </footer>
     {/if}
   </div>
-</div>
+</dialog>

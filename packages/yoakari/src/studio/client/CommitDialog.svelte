@@ -8,7 +8,9 @@
   import { hunks, lineDiff } from './diff.ts';
   import { docs, select } from './docs.svelte.ts';
   import Ico from './Ico.svelte';
-  import { fail, toast, ui } from './ui.svelte.ts';
+  import { modal } from './modal.ts';
+  import { leave } from './motion.ts';
+  import { failHere, toast, ui } from './ui.svelte.ts';
 
   const all = $derived(pendingChanges());
   // a change that cannot be built starts unticked (and cannot be ticked until it is fixed)
@@ -25,6 +27,8 @@
 
   let busy = $state(false);
   let conflict = $state<Conflict | null>(null);
+  /** the last try's failure (other than a conflict), shown above the buttons that try again */
+  let error = $state('');
   /** whether the last try published the drafts too (仍然覆盖 repeats it) */
   let lastPublishAll = false;
   let open = $state<string | null>(null);
@@ -36,6 +40,7 @@
     const text = touched ? message : defaultMessage(items, pub);
     busy = true;
     conflict = null;
+    error = '';
     try {
       const links = linksOf(items, pub);
       const res = await commitChanges(new Set(items.map((c) => c.id)), pub, text, overwrite);
@@ -45,7 +50,7 @@
       toast(stillDrafts === items.length ? '已提交到仓库（草稿不会出现在博客上）' : '已提交，右上角会显示构建进度，上线了会告诉你');
     } catch (err) {
       if (err instanceof Conflict) conflict = err;
-      else fail(err, '提交失败');
+      else error = failHere(err, '提交失败');
     } finally {
       busy = false;
     }
@@ -70,10 +75,8 @@
   const close = () => !busy && (ui.commit = false);
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && close()} />
-
-<div class="st-modal" role="presentation" onclick={(e) => e.target === e.currentTarget && close()}>
-  <form class="st-dialog st-commit" onsubmit={(e) => { e.preventDefault(); go(false, false); }} aria-labelledby="st-commit-title">
+<dialog class="st-modal" aria-labelledby="st-commit-title" {@attach modal(close)} out:leave|global>
+  <form class="st-dialog st-commit" onsubmit={(e) => { e.preventDefault(); go(false, false); }}>
     <header>
       <h2 id="st-commit-title">提交到博客</h2>
       <p class="st-muted">勾选的修改会合成<b>一次</b>提交；提交后博客自动重新构建，一般 1–3 分钟上线。</p>
@@ -122,6 +125,7 @@
           {/if}
         </div>
       {/if}
+      {#if error}<p class="st-alert" role="alert"><Ico name="alert" small />{error}（修改都还在，可以再提交一次）</p>{/if}
     {:else}
       <div class="st-conflict">
         <p><Ico name="info" small />登录 GitHub 后才能提交到博客。没登录时修改都安全地存在这个浏览器里，也可以在文档的 ⋯ 里下载。</p>
@@ -140,4 +144,4 @@
       {/if}
     </footer>
   </form>
-</div>
+</dialog>

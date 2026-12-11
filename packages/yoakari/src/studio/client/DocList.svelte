@@ -61,6 +61,7 @@
     else ui.newDoc = true;
   }
 
+  let mdPicker = $state<HTMLInputElement>();
   function importFile(e: Event) {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -111,7 +112,8 @@
   <div class="st-side-head">
     <button type="button" class="st-btn primary wide" onclick={create}><Ico name="plus" small />{kind === 'moments' ? '写一条动态' : `新建${label}`}</button>
     {#if kind !== 'moments'}
-      <label class="st-icon" title="导入 Markdown 文件（.md）"><Ico name="file" /><input type="file" accept=".md,.mdx,.markdown,text/markdown" hidden onchange={importFile} /></label>
+      <button type="button" class="st-icon" title="导入 Markdown 文件（.md）" aria-label="导入 Markdown 文件" onclick={() => mdPicker?.click()}><Ico name="file" /></button>
+      <input type="file" accept=".md,.mdx,.markdown,text/markdown" hidden bind:this={mdPicker} onchange={importFile} />
     {/if}
   </div>
   <div class="st-side-search">

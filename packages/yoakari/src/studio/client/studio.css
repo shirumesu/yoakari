@@ -16,37 +16,38 @@
 
 /* ---------- 顶栏 ---------- */
 .st-top{display:flex;align-items:center;gap:8px;height:52px;padding:0 12px;border-bottom:1px solid var(--line);background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);position:relative;z-index:20}
-.st-back{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px 0 9px;border-radius:999px;color:var(--muted);text-decoration:none;font-size:13px;white-space:nowrap;transition:background .2s,color .2s}
+.st-back{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px 0 9px;border-radius:999px;color:var(--muted);text-decoration:none;font-size:13px;white-space:nowrap;transition:background .2s,color .2s,var(--t-press)}
 .st-back:hover{background:var(--hover);color:var(--fg)}
 .st-back .i{transition:translate .3s var(--ease)}
-.st-back:hover .i{translate:-2px 0}
+@media (hover:hover){.st-back:hover .i{translate:-2px 0}}
 .st-brand{display:flex;align-items:center;gap:6px;padding-left:10px;border-left:1px solid var(--line);font-weight:700;font-size:15px;letter-spacing:.08em;white-space:nowrap}
 .st-brand .flower{width:20px;height:20px;color:var(--primary);transition:transform .9s var(--ease-expo)}
-.st-brand:hover .flower{transform:rotate(144deg)}
+@media (hover:hover){.st-brand:hover .flower{transform:rotate(144deg)}}
 .st-tabs{display:flex;gap:2px;margin-left:10px;padding:3px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
-.st-tabs button{display:flex;align-items:center;gap:5px;height:28px;padding:0 13px;border:0;border-radius:999px;background:none;cursor:pointer;color:var(--muted);transition:color .2s,background .2s}
+.st-tabs button{display:flex;align-items:center;gap:5px;height:28px;padding:0 13px;border:0;border-radius:999px;background:none;cursor:pointer;color:var(--muted);transition:color .2s,background .2s,var(--t-press)}
 .st-tabs button:hover{color:var(--fg)}
 .st-tabs button.on{background:var(--card);color:var(--fg);font-weight:700;box-shadow:var(--shadow)}
 .st-actions{display:flex;align-items:center;gap:6px}
 .st-num{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:2px;padding:0 5px;border-radius:999px;background:oklch(1 0 0 / .55);font-size:11.5px;line-height:1}
 
 /* ---------- 按钮、徽标 ---------- */
-.st-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;white-space:nowrap;text-decoration:none;font-size:13.5px;transition:background .2s,border-color .2s,box-shadow .2s,opacity .2s,filter .2s}
+.st-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;white-space:nowrap;text-decoration:none;font-size:13.5px;transition:background .2s,border-color .2s,box-shadow .2s,opacity .2s,filter .2s,var(--t-press)}
 .st-btn:hover:not(:disabled){background:var(--hover)}
 .st-btn.ghost{border-color:transparent;background:none;color:var(--muted)}
 .st-btn.ghost:hover:not(:disabled){color:var(--fg)}
 .st-btn.on{background:var(--primary-soft);border-color:transparent;color:var(--primary-text)}
 .st-btn.primary{background:var(--btn);border-color:transparent;color:var(--on-accent);font-weight:700;box-shadow:0 4px 12px var(--btn-shadow)}
-.st-btn.primary:hover:not(:disabled){filter:brightness(1.04);box-shadow:0 6px 16px var(--btn-shadow)}
+@media (hover:hover){.st-btn.primary:hover:not(:disabled){filter:brightness(1.04);box-shadow:0 6px 16px var(--btn-shadow)}}
 .st-btn.danger{color:oklch(.55 .16 25);border-color:oklch(.72 .1 25 / .45)}
 .st-btn.danger:hover:not(:disabled){background:oklch(.72 .12 25 / .12)}
 :root[data-dark="1"] .st-btn.danger{color:oklch(.8 .12 25)}
 .st-btn.warn{border-color:oklch(.75 .1 70 / .7)}
 .st-btn.wide{width:100%}
 .st-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-.st-icon{display:inline-grid;place-items:center;width:32px;height:32px;flex:none;border:0;border-radius:999px;background:none;cursor:pointer;color:var(--muted);transition:background .2s,color .2s}
+.st-icon{display:inline-grid;place-items:center;width:32px;height:32px;flex:none;border:0;border-radius:999px;background:none;cursor:pointer;color:var(--muted);transition:background .2s,color .2s,var(--t-press)}
 .st-icon:hover:not(:disabled){background:var(--hover);color:var(--fg)}
 .st-icon.tiny{width:24px;height:24px}
+.st-icon.done{color:oklch(.58 .13 155)}
 .st-icon:disabled{opacity:.35;cursor:default}
 .st-icon .moon{display:none}
 :root[data-dark="1"] .st-icon .sun{display:none}
@@ -55,7 +56,7 @@
 .st-link:hover{text-decoration:underline}
 .st-link.tiny{font-size:12px}
 .st-seg{display:flex;padding:2px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
-.st-seg button{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--muted);cursor:pointer;font-size:12.5px;white-space:nowrap;transition:color .2s,background .2s}
+.st-seg button{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--muted);cursor:pointer;font-size:12.5px;white-space:nowrap;transition:color .2s,background .2s,var(--t-press)}
 .st-seg button:hover{color:var(--fg)}
 .st-seg button.on{background:var(--card);color:var(--primary-text);font-weight:700;box-shadow:var(--shadow)}
 .st-seg.wide{width:100%}
@@ -74,9 +75,17 @@
 .st-menu-wrap{position:relative}
 .st-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:30;display:flex;flex-direction:column;min-width:170px;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow-hover);animation:st-pop .2s var(--ease-expo) both}
 .st-menu.right{left:auto;right:0}
-.st-menu>button,.st-menu>a{display:flex;align-items:center;gap:8px;padding:7px 10px;border:0;border-radius:9px;background:none;cursor:pointer;text-align:left;text-decoration:none;color:inherit;font-size:13.5px;white-space:nowrap}
+.st-menu>button,.st-menu>a{display:flex;align-items:center;gap:8px;padding:7px 10px;border:0;border-radius:9px;background:none;cursor:pointer;text-align:left;text-decoration:none;color:inherit;font-size:13.5px;white-space:nowrap;transition:background .15s,var(--t-press)}
 .st-menu>button:hover,.st-menu>a:hover{background:var(--hover)}
 .st-menu small{margin-left:auto;padding-left:12px;color:var(--muted);font-family:var(--font-mono);font-size:11.5px}
+
+/* 按下：和博客一样缩一点、松手回弹（各自的 transition 里带着 var(--t-press)）；列表里的一项只沉一点。减少动态时不缩 */
+.st-body{-webkit-tap-highlight-color:transparent}
+:root:not([data-motion="reduced"]) .st-body :is(.st-btn,.st-icon,.st-seg button,.st-tabs button,.st-kinds button,.st-chips button,.st-toolbar>button,.st-toolbar .st-menu-wrap>button,
+  .st-menu>button,.st-menu>a,.st-back,.st-deploy,.st-set-nav>button,.f-chips button,.st-wiz-steps button,.st-wiz-seasons button,.st-wiz-lists button,.st-props-tabs button):active:not(:disabled){
+  scale:var(--press);transition-duration:.1s;transition-timing-function:var(--ease)}
+:root:not([data-motion="reduced"]) .st-body .st-side li button:active{scale:.98;transition-duration:.1s;transition-timing-function:var(--ease)}
+.st-deploy,.st-set-nav>button,.f-chips button,.st-wiz-steps button,.st-wiz-seasons button,.st-wiz-lists button,.st-props-tabs button{transition:background .2s,color .2s,border-color .2s,box-shadow .2s,var(--t-press)}
 
 /* ---------- 表单控件 ---------- */
 .st-body input:not([type=checkbox]):not([type=range]):not([type=file]):not([type=radio]),.st-body select,.st-body textarea{width:100%;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);outline:none;transition:border-color .2s,box-shadow .2s}
@@ -115,23 +124,22 @@
 
 .st-side{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;border-right:1px solid var(--line);background:var(--bg)}
 .st-kinds{display:flex;gap:2px;margin:12px 12px 0;padding:3px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
-.st-kinds button{flex:1;height:27px;border:0;border-radius:999px;background:none;color:var(--muted);cursor:pointer;font-size:13px;transition:color .2s,background .2s}
+.st-kinds button{flex:1;height:27px;border:0;border-radius:999px;background:none;color:var(--muted);cursor:pointer;font-size:13px;transition:color .2s,background .2s,var(--t-press)}
 .st-kinds button:hover{color:var(--fg)}
 .st-kinds button.on{background:var(--primary-soft);color:var(--primary-text);font-weight:700}
 .st-side-head{display:flex;align-items:center;gap:4px;padding:12px 12px 0}
-.st-side-head label.st-icon{cursor:pointer}
 .st-side-search{position:relative;display:flex;align-items:center;margin:10px 12px 0}
 .st-side-search .i{position:absolute;left:11px;color:var(--muted);pointer-events:none}
 .st-side-search input{height:32px;border-radius:999px !important;padding-left:32px !important;background:var(--card)}
 .st-chips{display:flex;gap:4px;padding:8px 12px 4px}
-.st-chips button{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border:1px solid transparent;border-radius:999px;background:none;color:var(--muted);cursor:pointer;font-size:12px}
+.st-chips button{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border:1px solid transparent;border-radius:999px;background:none;color:var(--muted);cursor:pointer;font-size:12px;transition:color .2s,background .2s,border-color .2s,var(--t-press)}
 .st-chips button:hover{color:var(--fg)}
 .st-chips button.on{border-color:var(--line);background:var(--card);color:var(--fg)}
 .st-chips small{font-family:var(--font-mono);font-size:11px;opacity:.75}
 .st-side-scroll{flex:1;overflow:auto;padding:0 8px 20px}
 .st-side h2{display:flex;align-items:center;justify-content:space-between;margin:14px 8px 4px;font-size:12px;font-weight:500;letter-spacing:.08em;color:var(--muted)}
 .st-side ul{list-style:none;margin:0;padding:0;display:grid;gap:1px}
-.st-side li button{display:flex;flex-direction:column;gap:1px;width:100%;padding:8px 11px;border:0;border-radius:11px;background:none;text-align:left;cursor:pointer;transition:background .15s,box-shadow .15s}
+.st-side li button{display:flex;flex-direction:column;gap:1px;width:100%;padding:8px 11px;border:0;border-radius:11px;background:none;text-align:left;cursor:pointer;transition:background .15s,box-shadow .15s,var(--t-press)}
 .st-side li button:hover{background:var(--hover)}
 .st-side li button.on{background:var(--card);box-shadow:var(--shadow)}
 .st-side li button.on .t{color:var(--primary-text)}
@@ -152,7 +160,7 @@
 .st-editor{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--card);border-right:1px solid var(--line)}
 .st[data-view="edit"] .st-editor,.st.focus .st-editor{border-right:0}
 .st-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:1px;padding:5px 10px;border-bottom:1px solid var(--line)}
-.st-toolbar>button,.st-toolbar .st-menu-wrap>button{display:grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;font-weight:700;font-size:12.5px;transition:background .15s,color .15s}
+.st-toolbar>button,.st-toolbar .st-menu-wrap>button{display:grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;font-weight:700;font-size:12.5px;transition:background .15s,color .15s,var(--t-press)}
 .st-toolbar>button:hover:not(:disabled),.st-toolbar .st-menu-wrap>button:hover{background:var(--hover);color:var(--fg)}
 .st-toolbar>button:disabled{opacity:.35;cursor:default}
 .st-toolbar .sep{width:1px;height:18px;margin:0 5px;background:var(--line)}
@@ -268,7 +276,10 @@
 .st-moment-imgs li{position:relative;aspect-ratio:1}
 .st-moment-imgs .thumb{position:absolute;inset:0;border-radius:10px;background:var(--bg) center/cover no-repeat;border:1px solid var(--line)}
 .st-moment-imgs .tools{position:absolute;inset:auto 3px 3px 3px;display:flex;justify-content:center;gap:1px;padding:1px;border-radius:999px;background:var(--glass);backdrop-filter:blur(6px);opacity:0;transition:opacity .15s}
-.st-moment-imgs li:hover .tools,.st-moment-imgs li:focus-within .tools{opacity:1}
+.st-moment-imgs li:focus-within .tools{opacity:1}
+@media (hover:hover){.st-moment-imgs li:hover .tools{opacity:1}}
+/* 触屏没有悬停：工具条一直显示 */
+@media (hover:none){.st-moment-imgs .tools{opacity:1}}
 .st-moment-imgs .add{display:grid;place-content:center;justify-items:center;gap:2px;width:100%;height:100%;border:1px dashed var(--ring);border-radius:10px;background:none;color:var(--muted);cursor:pointer;font-size:12px}
 .st-moment-imgs .add:hover{background:var(--hover);color:var(--fg)}
 .st-issues{list-style:none;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:oklch(.72 .12 25 / .1);color:oklch(.5 .14 25);font-size:12.5px;display:grid;gap:4px}
@@ -314,12 +325,16 @@
 .st-deploy{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .st-deploy:hover{background:var(--hover)}
 .st-deploy .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
-.st-deploy.building .dot{background:oklch(.75 .13 70);box-shadow:0 0 0 0 oklch(.75 .13 70 / .5);animation:st-ping 1.6s ease-out infinite}
+.st-deploy.building .dot{position:relative;background:oklch(.75 .13 70)}
+/* 构建中：小点向外扩一圈波纹。波纹是放大、变淡的伪元素（只动 scale 和 opacity，交给合成器），
+   不去动 box-shadow：那样构建的几分钟里每帧都要重绘 */
+.st-deploy.building .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:oklch(.75 .13 70 / .5);animation:st-ping 1.6s var(--ease) infinite}
 .st-deploy.live{border-color:oklch(.75 .1 155 / .6)}
 .st-deploy.live .dot{background:oklch(.68 .14 155)}
 .st-deploy.failed .dot,.st-deploy.error .dot{background:oklch(.62 .17 25)}
 .st-deploy.stalled .dot{background:oklch(.75 .13 70)}
-@keyframes st-ping{70%{box-shadow:0 0 0 7px oklch(.75 .13 70 / 0)}100%{box-shadow:0 0 0 0 oklch(.75 .13 70 / 0)}}
+@keyframes st-ping{70%,to{scale:2.75;opacity:0}}
+@keyframes st-breathe{50%{scale:.7;opacity:.55}}
 .st-deploy-pop{width:340px}
 .st-deploy-pop .st-dialog-actions{margin-top:0}
 .st-deploy-pop .st-dialog-actions:empty{display:none}
@@ -328,7 +343,7 @@
 .st-timeline li::before{content:"";position:absolute;left:4px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
 .st-timeline li:not(:last-child)::after{content:"";position:absolute;left:8.5px;top:19px;bottom:2px;width:1.5px;background:var(--line)}
 .st-timeline li.done::before{background:oklch(.68 .14 155);box-shadow:none}
-.st-timeline li.now::before{background:oklch(.75 .13 70);box-shadow:none;animation:st-ping 1.6s ease-out infinite}
+.st-timeline li.now::before{background:oklch(.75 .13 70);box-shadow:none;animation:st-breathe 1.6s ease-in-out infinite}
 .st-timeline li.bad::before{background:oklch(.62 .17 25);box-shadow:none}
 .st-timeline li.wait{color:var(--muted)}
 .st-timeline b{font-size:13.5px}
@@ -337,19 +352,28 @@
 .st-timeline a{display:inline-flex;align-items:center;gap:3px;color:var(--primary-text)}
 
 /* ---------- 对话框与提示 ---------- */
-.st-modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:var(--scrim);backdrop-filter:blur(2px);animation:st-fade .2s ease both}
+/* 对话框是原生的模态 <dialog>（modal.ts）：画在最上层、后面点不到；它本身铺满窗口且透明，点在框外就是点到它自己 */
+.st-modal{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:20px;border:0;background:transparent;color:var(--fg);overflow:auto;place-items:center}
+.st-modal[open]{display:grid}
+.st-modal::backdrop{background:var(--scrim);backdrop-filter:blur(2px);animation:st-fade .2s ease both}
+/* 对话框关掉时，背后变暗的页面跟着框一起淡出（框本身的退场在 motion.ts） */
+.st-modal.leaving::backdrop{animation:st-fade-out .16s var(--ease-in) both}
 .st-dialog{width:min(500px,100%);max-height:calc(100dvh - 40px);overflow:auto;padding:22px;border-radius:20px;background:var(--card);box-shadow:var(--shadow-hover);animation:st-pop .3s var(--ease-expo) both}
 .st-dialog h2{margin:0 0 14px;font-size:18px}
 .st-dialog-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;margin-top:16px}
 .st-conflict{display:grid;gap:8px;justify-items:start;margin:12px 0 0;padding:12px;border-radius:12px;background:oklch(.85 .08 75 / .18);font-size:13px}
 .st-conflict p{display:flex;gap:6px;margin:0}
 .st-conflict .i{margin-top:2px}
+/* 一个操作失败的原因，就写在这个操作旁边（ui.svelte.ts failHere） */
+.st-alert{display:flex;align-items:flex-start;gap:6px;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:oklch(.72 .12 25 / .1);color:oklch(.5 .14 25);font-size:13px}
+:root[data-dark="1"] .st-alert{color:oklch(.82 .09 25)}
+.st-alert .i{margin-top:2px}
 /* 提交 */
 .st-commit{width:min(680px,100%);display:flex;flex-direction:column;padding:0}
 .st-commit>header{padding:20px 22px 4px}
 .st-commit>header h2{margin:0 0 4px}
 .st-commit>header p{margin:0}
-.st-commit>.fld,.st-commit>.st-conflict{margin-left:22px;margin-right:22px}
+.st-commit>.fld,.st-commit>.st-conflict,.st-commit>.st-alert{margin-left:22px;margin-right:22px}
 .st-commit>.fld{margin-top:14px;margin-bottom:0}
 .st-commit>footer{margin:0;padding:14px 22px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--card)}
 .st-clist{list-style:none;margin:12px 22px 0;padding:0}
@@ -384,6 +408,7 @@
 .st-toast.error{border-color:oklch(.72 .12 25 / .6);background:color-mix(in oklch,var(--card),oklch(.72 .12 25) 8%)}
 .st-toast button{display:grid;place-items:center;width:22px;height:22px;flex:none;border:0;border-radius:50%;background:none;cursor:pointer;color:var(--muted)}
 @keyframes st-fade{from{opacity:0}}
+@keyframes st-fade-out{to{opacity:0}}
 @keyframes st-pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
 
 /* ---------- 设置：一次一节，左边分三组 ---------- */
@@ -402,6 +427,7 @@
 .st-set-head{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 8px;padding:22px 0 14px;background:linear-gradient(var(--bg) 82%,transparent)}
 .st-set-head h1{margin:0;font-size:22px;letter-spacing:.04em}
 .st-set-head p{margin:2px 0 0}
+.st-set-pick{display:none}
 .st-set-group{margin:14px 0 10px;padding:20px 22px 6px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);animation:st-pop .3s var(--ease-expo) both}
 .st-set-group>h2{margin:0 0 12px;font-size:15px;letter-spacing:.06em}
 .f{display:grid;gap:5px;margin:0 0 16px}
@@ -565,12 +591,32 @@
   .st-steps{grid-template-columns:minmax(0,1fr)}
   .st-settings{grid-template-columns:minmax(0,1fr)}
   .st-set-nav{display:none}
+  .st-set-head>div:first-child{align-self:stretch}
+  .st-set-pick{display:flex;gap:6px;margin-bottom:12px}
+  .st-set-pick select{flex:1.2}
+  .st-set-pick input{flex:1}
   .st-set-head{flex-direction:column}
   .st-commit .st-clist .row{flex-wrap:wrap}
   .st-wiz-cols{grid-template-columns:minmax(0,1fr)}
   .st-wiz-preview{position:static}
 }
-@media (prefers-reduced-motion: reduce){
-  .st-empty .flower,.st-deploy.building .dot,.st-timeline li.now::before{animation:none}
+/* 减少透明度：毛玻璃换成实色 */
+@media (prefers-reduced-transparency: reduce){
+  .st-top,.st-focus-exit,.st-moment-imgs .tools{background:var(--card);backdrop-filter:none}
+  .st-modal::backdrop{backdrop-filter:none}
 }
+/* 强制配色：选中状态和卡片边缘平时只靠底色、阴影表示，补上系统色的描边；开关的轨道和圆点自己画 */
+@media (forced-colors: active){
+  .st-sec,.st-dialog,.st-pop,.st-menu,.st-set-group,.st-toast,.st-steps li{outline:1px solid CanvasText;outline-offset:-1px}
+  .st-top,.st-focus-exit,.st-moment-imgs .tools{background:Canvas;backdrop-filter:none}
+  :is(.st-seg button,.st-tabs button,.st-kinds button,.st-chips button,.st-side li button,.st-set-nav>button,.st-props-tabs button,.st-wiz-steps button,.st-wiz-lists button,.st-wiz-seasons button).on{outline:2px solid Highlight;outline-offset:-2px}
+  .st-switch span{forced-color-adjust:none;background:Canvas;box-shadow:inset 0 0 0 1px CanvasText}
+  .st-switch span::after{background:CanvasText;box-shadow:none}
+  .st-switch input:checked+span{background:Highlight;box-shadow:none}
+  .st-switch input:checked+span::after{background:HighlightText}
+  .st-dot,.st-deploy .dot{forced-color-adjust:none;background:Highlight}
+}
+/* 减少动态效果：和博客一样，按访客在调色板里的选择（data-motion，studio.astro 设定），没选过就跟随系统 */
+:root[data-motion="reduced"] .st-body *,:root[data-motion="reduced"] .st-body *::before,:root[data-motion="reduced"] .st-body *::after,
+:root[data-motion="reduced"] .st-modal::backdrop{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 }

@@ -18,6 +18,8 @@
   import { configPath, site } from './env.ts';
   import Ico from './Ico.svelte';
   import Inspector from './Inspector.svelte';
+  import { modal } from './modal.ts';
+  import { leave, reflow, toastOut } from './motion.ts';
   import NewDoc from './NewDoc.svelte';
   import Preview from './Preview.svelte';
   import { loadSettings } from './settings.svelte.ts';
@@ -187,8 +189,8 @@
   {/if}
 
   {#if tab.state === 'elsewhere' || tab.state === 'lost'}
-    <div class="st-modal" role="presentation">
-      <div class="st-dialog" role="alertdialog" aria-labelledby="st-tab-title" aria-describedby="st-tab-text">
+    <dialog class="st-modal" role="alertdialog" aria-labelledby="st-tab-title" aria-describedby="st-tab-text" {@attach modal()} out:leave|global>
+      <div class="st-dialog">
         <h2 id="st-tab-title">写作室在另一个标签页里开着</h2>
         <p id="st-tab-text">
           {tab.state === 'lost'
@@ -197,7 +199,7 @@
         </p>
         <div class="st-dialog-actions"><button type="button" class="st-btn primary" onclick={takeOver}>在这里继续</button></div>
       </div>
-    </div>
+    </dialog>
   {/if}
   <Drop />
   {#if ui.newDoc}<NewDoc />{/if}
@@ -206,7 +208,7 @@
 
   <div class="st-toasts" aria-live="polite">
     {#each ui.toasts as t (t.id)}
-      <div class={['st-toast', t.kind]}>
+      <div class={['st-toast', t.kind]} out:toastOut animate:reflow>
         <span>{t.text}</span>
         <button type="button" onclick={() => dismiss(t.id)} aria-label="关闭"><Ico name="close" small /></button>
       </div>

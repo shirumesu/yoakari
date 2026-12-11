@@ -1,5 +1,7 @@
 <script lang="ts">
   // The keyboard shortcuts of the studio (⌘/ or 快捷键 under the text).
+  import { modal } from './modal.ts';
+  import { leave } from './motion.ts';
   import { ui } from './ui.svelte.ts';
 
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
@@ -32,10 +34,8 @@
   ];
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && (ui.shortcuts = false)} />
-
-<div class="st-modal" role="presentation" onclick={(e) => e.target === e.currentTarget && (ui.shortcuts = false)}>
-  <div class="st-dialog st-keys" role="dialog" aria-modal="true" aria-labelledby="st-keys-title">
+<dialog class="st-modal" aria-labelledby="st-keys-title" {@attach modal(() => (ui.shortcuts = false))} out:leave|global>
+  <div class="st-dialog st-keys">
     <h2 id="st-keys-title">快捷键</h2>
     {#each groups as [title, rows] (title)}
       <h3>{title}</h3>
@@ -45,4 +45,4 @@
     {/each}
     <div class="st-dialog-actions"><button type="button" class="st-btn" onclick={() => (ui.shortcuts = false)}>好</button></div>
   </div>
-</div>
+</dialog>

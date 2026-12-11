@@ -4,7 +4,7 @@
   import type { Fields } from './frontmatter.ts';
   import Ico from './Ico.svelte';
   import { isExternal, isImageName } from './names.ts';
-  import { fail, toast } from './ui.svelte.ts';
+  import { fail, failHere } from './ui.svelte.ts';
 
   interface Props { doc: Doc; f: Fields; set: (key: string, value: unknown) => void }
   let { doc, f, set }: Props = $props();
@@ -20,13 +20,16 @@
   const coverUrl = $derived(coverValue ? (coverLocal ? thumb(coverLocal) : coverValue) : undefined);
   let coverPicker = $state<HTMLInputElement>();
   let over = $state(false);
+  /** what happened to the last picture given as the cover, under the cover box (a failure, or pictures left over) */
+  let coverNote = $state<{ text: string; bad: boolean } | null>(null);
   function setCover(file: File) {
+    coverNote = null;
     try {
       const ext = file.name.match(/\.\w+$/)?.[0] ?? '.png';
       const name = addAsset(doc, file, `cover${ext.toLowerCase()}`);
       set('image', `./${name}`);
     } catch (err) {
-      fail(err, '没能加入封面');
+      coverNote = { text: failHere(err, '没能加入封面'), bad: true };
     }
   }
   function uploadCover(e: Event) {
@@ -41,13 +44,19 @@
     over = false;
     const [file, ...more] = e.dataTransfer?.files ?? [];
     if (!file) return;
-    if (more.length) toast(`封面只用第一张，${more.length} 张没用上`);
     setCover(file);
+    if (more.length && !coverNote) coverNote = { text: `封面只用第一张，${more.length} 张没用上`, bad: false };
   }
   const kb = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-  async function copyMd(name: string) {
-    await navigator.clipboard.writeText(`![](./${encodeURI(name)})`);
-    toast('已复制图片的 Markdown，粘贴到正文里即可');
+  /** the picture whose Markdown was just copied: its button shows a tick for a moment */
+  let copied = $state<string | null>(null);
+  let copiedTimer = 0;
+  function copyMd(name: string) {
+    navigator.clipboard.writeText(`![](./${encodeURI(name)})`).then(() => {
+      copied = name;
+      clearTimeout(copiedTimer);
+      copiedTimer = window.setTimeout(() => (copied = null), 1600);
+    }, (err) => fail(err, '没能复制图片的 Markdown'));
   }
 </script>
 
@@ -70,6 +79,7 @@
     </div>
   </div>
   <input value={coverLocal ? '' : coverValue} oninput={(e) => set('image', e.currentTarget.value)} placeholder="或者填图片网址 / 站内路径" />
+  {#if coverNote}<small class={coverNote.bad ? 'st-err' : ''} role={coverNote.bad ? 'alert' : 'status'}>{coverNote.text}</small>{/if}
 </div>
 
 <div class="fld"><span>文件夹里的图片</span><small>{doc.folder ? '粘贴或拖进正文的图片都放在这篇文章的文件夹里' : '单文件文章没有自己的文件夹'}</small></div>
@@ -83,7 +93,7 @@
         {#if a.state === 'deleted'}
           <button type="button" class="st-icon tiny" onclick={() => restoreAsset(doc, a.name)} title="不删了"><Ico name="undo" small /></button>
         {:else}
-          <button type="button" class="st-icon tiny" onclick={() => copyMd(a.name)} title="复制 Markdown"><Ico name="copy" small /></button>
+          <button type="button" class={['st-icon', 'tiny', copied === a.name && 'done']} onclick={() => copyMd(a.name)} title={copied === a.name ? '已复制，粘贴到正文里即可' : '复制 Markdown'} aria-label={copied === a.name ? '已复制' : '复制 Markdown'}><Ico name={copied === a.name ? 'check' : 'copy'} small /></button>
           <button type="button" class="st-icon tiny" onclick={() => removeAsset(doc, a.name)} title="删除"><Ico name="trash" small /></button>
         {/if}
       </li>

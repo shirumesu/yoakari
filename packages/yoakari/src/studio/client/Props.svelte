@@ -15,7 +15,7 @@
   import { isExternal } from './names.ts';
   import PostImages from './PostImages.svelte';
   import PostTaxonomy from './PostTaxonomy.svelte';
-  import { fail, loadRepo, repoDoc, toast } from './ui.svelte.ts';
+  import { fail, failHere, loadRepo, repoDoc, toast } from './ui.svelte.ts';
 
   interface Props { doc: Doc }
   let { doc }: Props = $props();
@@ -81,9 +81,12 @@
   /* reset / remove */
   const post = $derived(repoDoc(doc.path));
   let busy = $state(false);
+  /** why 放弃修改 or 从博客删除 just failed, under the buttons */
+  let dangerError = $state('');
   async function resetDoc() {
     if (!confirm(`放弃${one}在写作室里的所有修改，回到仓库里现在的版本？`)) return;
     busy = true;
+    dangerError = '';
     try {
       // read the list again: the version to go back to is the repository's current one, not the one opened
       await loadRepo();
@@ -91,7 +94,7 @@
       if (!fresh) throw new Error(`仓库里已经没有${one}了`);
       reload(doc, fresh);
     } catch (err) {
-      fail(err, '没能回到仓库里的版本');
+      dangerError = failHere(err, '没能回到仓库里的版本');
     } finally {
       busy = false;
     }
@@ -105,13 +108,14 @@
     const files = post.assets.length ? `（连同 ${post.assets.length} 个图片）` : '';
     if (!confirm(`从博客删除「${titleOf(doc)}」？这会马上提交一个删除它${files}的 commit。`)) return;
     busy = true;
+    dangerError = '';
     try {
       const res = await deleteDoc(post, doc.baseOid, `写作室：删除${kind === 'posts' ? '' : KINDS[kind].label}《${titleOf(doc)}》`);
       discard(doc);
       watch(res.oid, res.url, [{ label: '首页', url: '/' }]);
       toast('已删除，等构建完成后就从博客上消失了');
     } catch (err) {
-      fail(err, '删除失败');
+      dangerError = failHere(err, '删除失败');
     } finally {
       busy = false;
     }
@@ -221,3 +225,4 @@
     <button type="button" class="st-btn danger" onclick={removeFromBlog} disabled={busy}><Ico name="trash" small />从博客删除</button>
   {/if}
 </div>
+{#if dangerError}<p class="st-alert" role="alert"><Ico name="alert" small />{dangerError}</p>{/if}

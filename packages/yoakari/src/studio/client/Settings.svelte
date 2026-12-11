@@ -10,7 +10,7 @@
   import Field, { type Schema } from './Field.svelte';
   import Ico from './Ico.svelte';
   import { resetSettings, setSettings, settings, settingsDirty, settingsProblems, settingsText, usedUploads } from './settings.svelte.ts';
-  import { fail } from './ui.svelte.ts';
+  import { failHere } from './ui.svelte.ts';
   import Wizard from './Wizard.svelte';
 
   interface Props { oncommit: () => void }
@@ -101,8 +101,16 @@
     setSettings(next);
   };
 
+  /** why 还原 or 下载 just failed, under the buttons */
+  let actionError = $state('');
   function download() {
-    downloadSettings(buildInfo.configFile!, settingsText(), uploads).catch((err) => fail(err, '下载失败'));
+    actionError = '';
+    downloadSettings(buildInfo.configFile!, settingsText(), uploads).catch((err) => (actionError = failHere(err, '下载失败')));
+  }
+  function reset() {
+    if (!confirm('放弃对设置的所有修改？')) return;
+    actionError = '';
+    resetSettings(signedIn()).catch((err) => (actionError = failHere(err, '还原设置失败')));
   }
 </script>
 
@@ -142,6 +150,22 @@
     <div class="st-set-main" bind:this={main}>
       <header class="st-set-head">
         <div>
+          <!-- narrow screens have no menu on the left: the sections, the search and the wizard are up here -->
+          <div class="st-set-pick">
+            <select aria-label="设置分组" value={found ? '' : active} onchange={(e) => show(e.currentTarget.value)}>
+              {#if found}<option value="" disabled>搜索结果</option>{/if}
+              {#each parts as [part, gs] (part)}
+                <optgroup label={part}>
+                  {#each gs as g (g.title)}
+                    {@const n = problemsIn(g.keys)}
+                    <option value={g.title}>{g.title}{n ? `（${n} 处要改）` : g.keys.some(changed) ? ' ·' : ''}</option>
+                  {/each}
+                </optgroup>
+              {/each}
+            </select>
+            <input type="search" bind:value={q} placeholder="搜索设置…" aria-label="搜索设置" />
+            <button type="button" class="st-icon" onclick={() => (wizard = 'steps')} title="快速设置向导" aria-label="快速设置向导"><svg class="i s flower" aria-hidden="true"><use href="#i-flower" /></svg></button>
+          </div>
           <h1>{found ? `搜索「${q.trim()}」` : group.title}</h1>
           <p class="st-muted">
             {#if found}找到 {found.reduce((n, g) => n + g.keys.length, 0)} 项{:else}{group.hint}{/if}
@@ -150,12 +174,13 @@
         </div>
         <div class="st-actions">
           {#if dirty}<span class="st-badge warn">有修改</span>{/if}
-          <button type="button" class="st-btn ghost" onclick={() => confirm('放弃对设置的所有修改？') && resetSettings(signedIn()).catch((err) => fail(err, '还原设置失败'))} disabled={!dirty} title="放弃所有没提交的设置修改"><Ico name="undo" small />还原</button>
+          <button type="button" class="st-btn ghost" onclick={reset} disabled={!dirty} title="放弃所有没提交的设置修改"><Ico name="undo" small />还原</button>
           <button type="button" class="st-btn ghost" onclick={download} title={uploads.length ? '设置文件和上传的图片打包成 zip，解压到站点目录' : '下载 yoakari.config.json，替换项目里的文件'}><Ico name="download" small />下载</button>
           <button type="button" class={['st-btn', dirty && 'primary']} onclick={oncommit} disabled={!dirty || problems.size > 0}
             title={problems.size ? '先改好标红的设置' : dirty ? '和文章的修改一起提交' : '没有修改'}><Ico name="send" small />提交</button>
         </div>
       </header>
+      {#if actionError}<p class="st-alert" role="alert"><Ico name="alert" small />{actionError}</p>{/if}
 
       {#if uploads.length && !signedIn()}
         <p class="st-conflict"><Ico name="info" small />有 {uploads.length} 张上传的图片存在这个浏览器里，登录后才能和设置一起提交。现在下载的话，图片会和设置文件一起打包。</p>

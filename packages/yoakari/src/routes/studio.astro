@@ -18,14 +18,23 @@ import Studio from '../studio/client/Studio.svelte';
     <meta name="robots" content="noindex, nofollow" />
     <title>写作室 - {config.title}</title>
     {config.favicon && <link rel="icon" href={config.favicon} />}
-    <!-- light / dark as on the blog (same stored choice) -->
+    <!-- light / dark and the amount of motion as on the blog (the same stored choices, Prefs.astro) -->
     <script is:inline>
       (() => {
-        let saved = null;
-        try { saved = localStorage.getItem('yoakari-theme'); } catch { /* storage blocked: follow the system */ }
+        const read = (key) => {
+          try { return localStorage.getItem(key); } catch { return null; /* storage blocked: follow the system */ }
+        };
+        const saved = read('yoakari-theme');
         const root = document.documentElement;
         if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
         root.dataset.dark = (saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) ? '1' : '0';
+        const motion = JSON.parse(read('yoakari-prefs') || '{}').motion;
+        const calm = matchMedia('(prefers-reduced-motion: reduce)');
+        const setMotion = () => (root.dataset.motion = motion ?? (calm.matches ? 'reduced' : 'full'));
+        setMotion();
+        calm.addEventListener('change', setMotion);
+        // iOS Safari only applies :active (the press feedback) on pages that listen for touches
+        addEventListener('touchstart', () => {}, { passive: true });
       })();
     </script>
   </head>
