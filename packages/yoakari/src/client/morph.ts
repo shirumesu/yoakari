@@ -18,7 +18,7 @@ let source: Element | null = null;
 
 function mark(doc: Document, preferred: Element | null, side: 'old' | 'new') {
   const all = [...doc.querySelectorAll<HTMLElement>('[data-vt-cover]')];
-  for (const el of [...all, ...doc.querySelectorAll<HTMLElement>('.hero-plate')]) {
+  for (const el of [...all, ...doc.querySelectorAll<HTMLElement>('#yk-hero .hero-copy')]) {
     el.style.viewTransitionName = '';
     el.style.viewTransitionClass = '';
   }
@@ -27,12 +27,12 @@ function mark(doc: Document, preferred: Element | null, side: 'old' | 'new') {
   if (!el) return;
   el.style.viewTransitionName = nameOf(target);
   el.style.viewTransitionClass = 'yk-cover';
-  // the post's own banner: its title plate rides above it while it grows or shrinks. Only this side's plate gets
-  // the name, so two pages' plates never morph into each other (post to post: the new one fades in)
-  const plate = el.classList.contains('hero') ? el.querySelector<HTMLElement>('.hero-plate') : null;
-  if (!plate) return;
-  plate.style.viewTransitionName = 'hero-plate';
-  plate.style.viewTransitionClass = side === 'new' ? 'plate-in' : 'plate-out';
+  // the post's own banner: its title rides above it, in place, while it grows or shrinks. Only this side's title
+  // gets the name, so two pages' titles never morph into each other (post to post: the new one fades in)
+  const title = el.classList.contains('hero') ? el.querySelector<HTMLElement>('.hero-copy') : null;
+  if (!title) return;
+  title.style.viewTransitionName = 'hero-title';
+  title.style.viewTransitionClass = side === 'new' ? 'title-in' : 'title-out';
 }
 
 export function coverMorph() {

@@ -25,7 +25,7 @@
   const PARTS: Array<[string, Group[]]> = [
     ['基本', [
       { title: '站点', hint: '名称、简介、图标、语言和时区', keys: ['title', 'subtitle', 'description', 'favicon', 'lang', 'timezone', 'since', 'license'] },
-      { title: '外观', hint: '主色、首页文章列表、侧栏和字体', keys: ['hue', 'seasons', 'listStyle', 'sidebar', 'webFonts', 'customCss'] },
+      { title: '外观', hint: '主色、首页文章列表、侧栏和字体', keys: ['hue', 'seasons', 'listStyle', 'sidebar', 'sidebarTabs', 'webFonts', 'customCss'] },
       { title: '横幅与氛围', hint: '首页横幅、公告、樱花和离开页面时的标题', keys: ['hero', 'notice', 'petals', 'clickPetals', 'awayTitle'] },
       { title: '作者', hint: '资料卡和社交链接', keys: ['author', 'socials'] },
       { title: '导航', hint: '顶栏里的链接和下拉菜单', keys: ['nav'] },

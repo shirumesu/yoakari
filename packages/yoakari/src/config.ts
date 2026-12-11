@@ -33,8 +33,12 @@ const linkSchema = z.strictObject({
 const navLinkSchema = linkSchema.extend({
   children: z.array(linkSchema).optional().meta(m('下拉菜单', '顶栏里点开后的几项；侧栏和手机菜单里显示成缩进的一组')),
 });
-/** Sidebar cards, shown in the order listed. */
-export const sidebarWidgets = ['profile', 'nav', 'notice', 'stats', 'recent', 'categories', 'tags', 'calendar', 'comments'] as const;
+/** Sidebar cards, shown in the order listed; `tabs` is one card holding the ones in `sidebarTabs`. */
+export const sidebarWidgets = ['profile', 'nav', 'notice', 'stats', 'recent', 'categories', 'tags', 'calendar', 'comments', 'tabs'] as const;
+/** The cards that can share the tabbed card. */
+export const tabWidgets = ['notice', 'stats', 'recent', 'categories', 'tags', 'calendar', 'comments'] as const;
+export type TabWidget = (typeof tabWidgets)[number];
+const widgetLabels = { profile: '资料卡', nav: '导航', notice: '公告', stats: '站点统计', recent: '最近文章', categories: '分类', tags: '标签云', calendar: '发文日历', comments: '最新评论' };
 /** Layouts of the post list on the home page. */
 export const listStyles = ['cards', 'grid', 'masonry'] as const;
 /** A hue on the OKLCH wheel. */
@@ -110,8 +114,11 @@ export const configSchema = z.strictObject({
   sidebar: z.array(z.enum(sidebarWidgets)).default(['profile', 'notice', 'stats', 'recent', 'tags'])
     .meta({
       ...m('侧栏卡片', '按这个顺序显示；有小标题的文章，侧栏换成目录。「导航」和顶栏的链接重复，一般不用放（手机菜单里总会有）'),
-      'x-labels': { profile: '资料卡', nav: '导航', notice: '公告', stats: '站点统计', recent: '最近文章', categories: '分类', tags: '标签云', calendar: '发文日历', comments: '最新评论' },
+      'x-labels': { ...widgetLabels, tabs: '分页卡' },
     }),
+  /** What the tabbed card (`tabs` in `sidebar`) holds: one at a time, picked by the tabs on top. */
+  sidebarTabs: z.array(z.enum(tabWidgets)).min(2).default(['recent', 'comments', 'tags', 'calendar'])
+    .meta({ ...m('分页卡里的几项', '侧栏放了「分页卡」时，这几项合成一张卡，顶上的标签切换，一次只显示一项；侧栏太长时用它收起来'), 'x-labels': widgetLabels }),
   /** Layout of the post list on the home page; visitors can pick another one in the palette. */
   listStyle: z.enum(listStyles).default('cards')
     .meta({ ...m('文章列表样式', '访客可以在调色板里换成别的'), 'x-labels': { cards: '交错卡片', grid: '网格', masonry: '瀑布流' } }),

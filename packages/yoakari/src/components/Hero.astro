@@ -71,17 +71,17 @@ const tone = hero.variant === 'post' && !cover ? toneOf(hero.post.id) : null;
     </div>
   )}
   {hero.variant === 'post' && (
-    <div class="hero-copy hero-plate">
+    <div class="hero-copy">
       {hero.post.data.category && <a class="chip-hero" href={categoryUrl(hero.post.data.category)}>{hero.post.data.category}</a>}
       <h1 class="post-h">{hero.post.data.title}</h1>
       <div class="hero-meta">{hero.meta.map((m) => <span><Icon name={m.icon} small />{m.count && <b data-yk-count={m.count.kind} data-path={m.count.path}>…</b>}{m.text}</span>)}</div>
     </div>
   )}
   {hero.variant === 'page' && (
-    <div class="hero-copy hero-plate">
+    <div class="hero-copy">
       {hero.chip && <span class="chip-hero">{hero.chip}</span>}
-      <h1 class="post-h">{hero.title}</h1>
-      {hero.text && <div class="hero-meta"><span>{hero.text}</span></div>}
+      <h1>{hero.title}</h1>
+      {hero.text && <p class="motto">{hero.text}</p>}
     </div>
   )}
   {hero.variant === 'home' && config.hero.credit && <span class="credit">{config.hero.credit}</span>}

@@ -1,7 +1,8 @@
-// Sidebar cards drawn in the browser: the posting calendar (the visitor's current month). A day with one post
-// links to it; a day with several lists them under the month.
+// Sidebar cards in the browser: the posting calendar (the visitor's current month; a day with one post links to it,
+// a day with several lists them under the month) and the tabbed card.
 
 import { motionReduced } from './palette.ts';
+import { tabFromKey } from './tabs.ts';
 
 type Day = { d: string; t: string; u: string };
 
@@ -82,4 +83,72 @@ export function calendar() {
     return () => box.removeEventListener('click', onClick);
   });
   return () => stops.forEach((s) => s());
+}
+
+/* ---------- the tabbed card: the tabs on top show one of its cards at a time ---------- */
+// The tab picked last stays picked for the rest of the visit: it is put on each next page before that page shows
+// (astro:before-swap), and on the drawer's copy of the card as well as the sidebar's.
+const SIDE_TAB = 'yoakari-side-tab';
+
+function storedSideTab() {
+  try {
+    return sessionStorage.getItem(SIDE_TAB);
+  } catch {
+    // storage blocked: every page starts on the first tab
+    return null;
+  }
+}
+
+/** Picks the tab `name` in every tabbed card of `doc`; a name none of them has changes nothing. */
+function pickSideTab(doc: Document, name: string) {
+  const tabs = [...doc.querySelectorAll<HTMLElement>('[data-yk-side-tabs] [role="tab"]')];
+  if (!tabs.some((t) => t.dataset.tab === name)) return;
+  for (const tab of tabs) {
+    const on = tab.dataset.tab === name;
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+    doc.getElementById(tab.getAttribute('aria-controls')!)!.hidden = !on;
+  }
+}
+
+document.addEventListener('astro:before-swap', (e) => {
+  const name = storedSideTab();
+  if (name) pickSideTab(e.newDocument, name);
+});
+
+export function sideTabs() {
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-yk-side-tabs]')];
+  if (!cards.length) return () => {};
+  const name = storedSideTab();
+  if (name) pickSideTab(document, name);
+  const choose = (tab: HTMLElement) => {
+    pickSideTab(document, tab.dataset.tab!);
+    try {
+      sessionStorage.setItem(SIDE_TAB, tab.dataset.tab!);
+    } catch {
+      // storage blocked: the choice lasts until the next page
+    }
+  };
+  const onClick = (e: Event) => {
+    const tab = (e.target as Element).closest<HTMLElement>('[role="tab"]');
+    if (tab) choose(tab);
+  };
+  const onKey = (e: KeyboardEvent) => {
+    const tab = (e.target as Element).closest<HTMLElement>('[role="tab"]');
+    if (!tab) return;
+    const next = tabFromKey(e, [...tab.parentElement!.querySelectorAll<HTMLElement>('[role="tab"]')], tab);
+    if (!next) return;
+    choose(next);
+    next.focus();
+  };
+  for (const c of cards) {
+    c.addEventListener('click', onClick);
+    c.addEventListener('keydown', onKey);
+  }
+  return () => {
+    for (const c of cards) {
+      c.removeEventListener('click', onClick);
+      c.removeEventListener('keydown', onKey);
+    }
+  };
 }
