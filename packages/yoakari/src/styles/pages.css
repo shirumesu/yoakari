@@ -9,11 +9,11 @@
 .bm-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:14px}
 .bm-card{--tile:light-dark(oklch(.93 .04 var(--tone)),oklch(.33 .045 var(--tone)));--tile-fg:light-dark(oklch(.47 .09 var(--tone)),oklch(.86 .07 var(--tone)));
   position:relative;isolation:isolate;overflow:hidden;height:100%;box-sizing:border-box;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;
-  padding:14px 16px;text-decoration:none;transition:transform .32s var(--ease),box-shadow .32s var(--ease)}
+  padding:14px 16px;text-decoration:none;transition:transform .32s var(--ease),box-shadow .32s var(--ease),var(--t-press)}
 .bm-card::before{content:"";position:absolute;z-index:-1;right:-34px;top:-34px;width:96px;height:96px;border-radius:50%;
   background:radial-gradient(closest-side,var(--tile),transparent);opacity:.7;transition:transform .6s var(--ease-expo)}
-.bm-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover)}
-.bm-card:hover::before{transform:scale(1.5)}
+@media (hover:hover){.bm-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover)}}
+@media (hover:hover){.bm-card:hover::before{transform:scale(1.5)}}
 .bm-card:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
 .bm-icon{position:relative;width:44px;height:44px;border-radius:12px;background:var(--tile);color:var(--tile-fg);display:grid;place-items:center;font-weight:700;font-size:18px}
 .bm-icon img{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:8px;object-fit:contain;border-radius:inherit;background:inherit;opacity:0;transition:opacity .3s}
@@ -23,11 +23,11 @@
 .bm-desc{font-size:13px;line-height:1.55;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bm-host{display:inline-flex;align-items:center;gap:4px;margin-top:2px;font-family:var(--font-mono);font-size:11.5px;color:var(--muted);transition:color .2s}
 .bm-host .i{opacity:0;transition:opacity .2s}
-.bm-card:hover .bm-host{color:var(--primary-text)}
-.bm-card:hover .bm-host .i{opacity:1}
+@media (hover:hover){.bm-card:hover .bm-host{color:var(--primary-text)}}
+@media (hover:hover){.bm-card:hover .bm-host .i{opacity:1}}
 .bm-index{padding:14px 14px 12px}
 .bm-index h3{display:flex;align-items:center;gap:6px;margin:0 4px 8px;font-size:14px}
-.bm-index a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;text-decoration:none;font-size:14px;transition:background .2s,color .2s}
+.bm-index a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;text-decoration:none;font-size:14px;transition:background .2s,color .2s,var(--t-press)}
 .bm-index a:hover{background:var(--primary-soft);color:var(--primary-text)}
 .bm-index a span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bm-index small,.bgm-tabs small,.bgm-filter small{font-variant-numeric:tabular-nums;opacity:.7}
@@ -35,27 +35,30 @@
 
 /* ---------- 番组计划 ---------- */
 .bgm-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
-.bgm-tabs button,.bgm-more,.bgm-retry{font:inherit;border:0;cursor:pointer;padding:7px 16px;border-radius:999px;background:var(--card);color:var(--fg);box-shadow:var(--shadow);font-size:14.5px;transition:transform .2s,background .2s}
-.bgm-tabs button:hover,.bgm-more:hover,.bgm-retry:hover{transform:translateY(-2px)}
+.bgm-tabs button,.bgm-more,.bgm-retry{font:inherit;border:0;cursor:pointer;padding:7px 16px;border-radius:999px;background:var(--card);color:var(--fg);box-shadow:var(--shadow);font-size:14.5px;transition:transform .2s,background .2s,var(--t-press)}
+@media (hover:hover){.bgm-tabs button:hover,.bgm-more:hover,.bgm-retry:hover{transform:translateY(-2px)}}
 .bgm-tabs button.on{background:var(--btn);color:var(--on-accent);box-shadow:0 6px 16px var(--btn-shadow)}
 .bgm-tabs small,.bgm-filter small{margin-left:6px}
 .bgm-profile{margin-left:auto;font-size:13px;color:var(--muted);text-decoration:none}
 .bgm-profile:hover{color:var(--primary-text)}
 .bgm-filter{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 16px}
 .bgm-partial{font-size:12.5px;color:var(--muted);margin-left:4px}
-.bgm-filter button{font:inherit;font-size:13px;cursor:pointer;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);transition:background .2s,color .2s,border-color .2s}
-.bgm-filter button:hover{color:var(--primary-text)}
+.bgm-filter button{font:inherit;font-size:13px;cursor:pointer;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);transition:background .2s,color .2s,border-color .2s,var(--t-press)}
+@media (hover:hover){.bgm-filter button:hover{color:var(--primary-text)}}
 .bgm-filter button.on{border-color:var(--ring);background:var(--primary-soft);color:var(--primary-text)}
 .bgm-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:16px}
-.bgm-card{display:flex;flex-direction:column;height:100%;overflow:hidden;text-decoration:none;transition:transform .32s var(--ease),box-shadow .32s var(--ease)}
-a.bgm-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover)}
+/* 换类型、换状态、再看几部：新来的卡片依次浮上来（--n 是它在这一批里的位置，Bangumi.svelte） */
+.bgm-grid>li{animation:rise .5s var(--ease-expo) both;animation-delay:calc(min(var(--n,0),12) * 28ms)}
+.bgm-card{display:flex;flex-direction:column;height:100%;overflow:hidden;text-decoration:none;transition:transform .32s var(--ease),box-shadow .32s var(--ease),var(--t-press)}
+@media (hover:hover){a.bgm-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover)}}
 a.bgm-card:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
 .bgm-cover{position:relative;display:block;aspect-ratio:3/4;overflow:hidden;background:linear-gradient(150deg,var(--hero-1),var(--hero-2))}
 .bgm-cover img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .9s var(--ease-expo)}
-a.bgm-card:hover .bgm-cover img{transform:scale(1.05)}
-.bgm-state,.bgm-rate{position:absolute;padding:2px 9px;border-radius:999px;font-size:11.5px;line-height:1.6;backdrop-filter:blur(6px)}
-.bgm-state{left:8px;top:8px;background:var(--glass);color:var(--fg)}
-.bgm-rate{right:8px;bottom:8px;display:inline-flex;align-items:center;gap:3px;background:oklch(.22 .02 var(--h) / .58);color:oklch(.98 0 0);font-weight:700;font-variant-numeric:tabular-nums}
+@media (hover:hover){a.bgm-card:hover .bgm-cover img{transform:scale(1.05)}}
+.bgm-state,.bgm-rate{position:absolute;padding:2px 9px;border-radius:999px;font-size:11.5px;line-height:1.6}
+/* 角标不用毛玻璃：一页几十张卡片，每个角标一块 backdrop-filter，滚动时每帧都要重新模糊一遍。底色调得更实，图上照样读得清 */
+.bgm-state{left:8px;top:8px;background:color-mix(in oklch,var(--card) 88%,transparent);color:var(--fg)}
+.bgm-rate{right:8px;bottom:8px;display:inline-flex;align-items:center;gap:3px;background:oklch(.22 .02 var(--h) / .74);color:oklch(.98 0 0);font-weight:700;font-variant-numeric:tabular-nums}
 .bgm-rate .i{color:oklch(.88 .11 85)}
 .bgm-body{display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px}
 /* 条目名和短评有一部分是浏览器才读到的（不在正文字体的子集里），统一用系统字体 */

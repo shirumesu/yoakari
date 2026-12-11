@@ -157,10 +157,10 @@
       <div class="card bgm-note"><p>这里还空着。</p></div>
     {:else}
       <ul class="bgm-grid">
-        {#each filtered.slice(0, shown) as item (item.subject_id)}
+        {#each filtered.slice(0, shown) as item, i (item.subject_id)}
           {@const title = item.subject.name_cn || item.subject.name}
           {@const sub = [yearOf(item.subject.date), sizeOf(active, item)].filter(Boolean).join(' · ')}
-          <li>
+          <li style:--n={i % STEP}>
             <a class="card bgm-card" href={`${subjectUrl}${item.subject_id}`} target="_blank" rel="noopener" title={item.subject.name}>
               <span class="bgm-cover">
                 {#if item.subject.images}

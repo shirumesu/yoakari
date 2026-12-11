@@ -13,6 +13,8 @@ import { daysSince } from '../utils/days.ts';
 import { calendar } from './widgets.ts';
 
 const root = document.documentElement;
+// iOS Safari only applies :active (the press feedback, theme.css) on pages that listen for touches
+addEventListener('touchstart', () => {}, { passive: true });
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
 const $$ = <T extends Element = HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
 
@@ -24,7 +26,7 @@ document.addEventListener('click', (e) => {
   const opener = t.closest<HTMLElement>('[data-yk-open]');
   if (opener?.dataset.ykOpen === 'search') {
     closeDrawer();
-    document.dispatchEvent(new CustomEvent('yoakari:search'));
+    openSearch();
     return;
   }
   if (opener?.dataset.ykOpen === 'drawer') {
@@ -39,6 +41,19 @@ function closeDrawer() {
   const d = $<HTMLDialogElement>('#yk-drawer');
   if (d?.open) d.close();
 }
+
+/* The search box is a Svelte island (Search.svelte, marked data-ready once it listens): a press on the search button
+   before then is kept and opens it as soon as it says it is ready. It stays across navigations: once per visit. */
+let searchWanted = false;
+function openSearch() {
+  if ($('.search-dlg[data-ready]')) document.dispatchEvent(new CustomEvent('yoakari:search'));
+  else searchWanted = true;
+}
+document.addEventListener('yoakari:search-ready', () => {
+  if (!searchWanted) return;
+  searchWanted = false;
+  openSearch();
+});
 
 /* The button copies the text of the element its data-yk-copy names (the friends page's entry of this site), shows
    a tick for a moment, then goes back. Where the browser refuses (in-app browsers often do), the text is selected
@@ -124,10 +139,13 @@ function onScroll() {
   }
   const bar = $('#yk-progress')!;
   bar.classList.toggle('show', y > 40);
-  const max = root.scrollHeight - innerHeight;
-  bar.style.setProperty('--p', String(max > 0 ? Math.min(1, y / max) : 0));
   $('#yk-top')?.classList.toggle('show', y > 600);
-  if (!scrollTimeline) $('#yk-hero')?.style.setProperty('--out', Math.min(1, y / (innerHeight * 0.5)).toFixed(3));
+  // with scroll timelines the reading progress and the hero's fade follow the scroll in CSS (theme.css)
+  if (!scrollTimeline) {
+    const max = root.scrollHeight - innerHeight;
+    bar.style.setProperty('--p', String(max > 0 ? Math.min(1, y / max) : 0));
+    $('#yk-hero')?.style.setProperty('--out', Math.min(1, y / (innerHeight * 0.5)).toFixed(3));
+  }
   placeSide(y - sideY);
   sideY = y;
 }

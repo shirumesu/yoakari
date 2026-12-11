@@ -76,8 +76,9 @@ export function rollNumbers() {
   if (!els.length || motionReduced()) return () => {};
   for (const el of els) {
     const text = el.dataset.roll!;
-    el.setAttribute('aria-label', text);
     el.replaceChildren(
+      // what a screen reader reads: the number itself (the columns of digits are hidden from it)
+      Object.assign(document.createElement('span'), { className: 'sr', textContent: text }),
       ...[...text].map((ch, i) => {
         if (!/\d/.test(ch)) return Object.assign(document.createElement('span'), { textContent: ch, ariaHidden: 'true' });
         const col = document.createElement('span');

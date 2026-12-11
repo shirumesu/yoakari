@@ -1,11 +1,13 @@
 /* 动态页 */
 @layer yoakari {
 .moments-tabs{display:flex;gap:8px;scroll-margin-top:90px}
-.moments-tabs button{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border:0;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-size:14.5px;cursor:pointer;transition:transform .2s,background .2s}
-.moments-tabs button:hover{transform:translateY(-2px)}
+.moments-tabs button{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border:0;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-size:14.5px;cursor:pointer;transition:transform .2s,background .2s,var(--t-press)}
+@media (hover:hover){.moments-tabs button:hover{transform:translateY(-2px)}}
 .moments-tabs button[aria-selected="true"]{background:var(--btn);color:var(--on-accent);box-shadow:0 6px 16px var(--btn-shadow)}
 .moments-tabs small{font-variant-numeric:tabular-nums;opacity:.75}
 .moments{display:flex;flex-direction:column;gap:18px}
+/* 换标签：新的一栏浮上来 */
+.moments-tabs~[role="tabpanel"]:not([hidden]){animation:tab-in .36s var(--ease) both}
 .moment{padding:16px 20px 12px;scroll-margin-top:84px}
 .moment header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .m-avatar{width:40px;height:40px;flex:none;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px var(--ring)}
@@ -24,8 +26,8 @@
 .m-body .gallery img{width:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;cursor:zoom-in}
 .m-body .gallery.n1 img{aspect-ratio:auto;max-height:420px}
 .m-actions{display:flex;gap:6px;margin-top:6px;padding-top:8px;border-top:1px dashed var(--line)}
-.m-actions button{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;transition:background .2s,color .2s}
-.m-actions button:hover{background:var(--primary-soft);color:var(--primary-text)}
+.m-actions button{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;transition:background .2s,color .2s,var(--t-press)}
+@media (hover:hover){.m-actions button:hover{background:var(--primary-soft);color:var(--primary-text)}}
 .m-actions b{font-weight:400;font-variant-numeric:tabular-nums}
 .m-actions .like[aria-pressed="true"]{color:var(--primary-text)}
 .m-actions .like[aria-pressed="true"] .i{fill:currentColor}

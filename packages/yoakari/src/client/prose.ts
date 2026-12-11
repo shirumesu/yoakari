@@ -320,17 +320,31 @@ const zoomable = (el: EventTarget | null): el is HTMLImageElement =>
 
 function lightbox(scope: ParentNode) {
   const images = () => [...scope.querySelectorAll('.prose img')].filter(zoomable);
-  for (const img of images()) img.classList.add('zoomable');
+  // each one is a button too: Tab reaches it, Enter or Space opens it, and closing the lightbox comes back to it
+  for (const img of images()) {
+    img.classList.add('zoomable');
+    img.tabIndex = 0;
+    img.setAttribute('role', 'button');
+    img.setAttribute('aria-label', img.alt ? `查看大图：${img.alt}` : '查看大图');
+  }
   let box: ReturnType<typeof createLightbox> | undefined;
-  const onClick = (e: Event) => {
-    const img = e.target;
-    if (!zoomable(img)) return;
+  const open = (img: HTMLImageElement) => {
     box ??= createLightbox();
     box.open(img, images());
   };
+  const onClick = (e: Event) => {
+    if (zoomable(e.target)) open(e.target);
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || !zoomable(e.target)) return;
+    e.preventDefault();
+    open(e.target);
+  };
   scope.addEventListener('click', onClick);
+  scope.addEventListener('keydown', onKey as EventListener);
   return () => {
     scope.removeEventListener('click', onClick);
+    scope.removeEventListener('keydown', onKey as EventListener);
     box?.destroy();
   };
 }
@@ -453,7 +467,13 @@ function createLightbox() {
 
   // however it closes (our animation, or the browser closing it outright), put the page back as it was
   dialog.addEventListener('close', () => {
-    if (thumb) thumb.style.visibility = '';
+    if (thumb) {
+      thumb.style.visibility = '';
+      // the browser would hand focus back to the picture it was opened from, but that one was hidden just then and
+      // couldn't take it, so focus is left on the closed lightbox: give it to the picture shown last
+      const lost = document.activeElement === document.body || dialog.contains(document.activeElement);
+      if (lost && thumb.isConnected) thumb.focus({ preventScroll: true });
+    }
     for (const a of dialog.getAnimations({ subtree: true })) a.cancel();
     closing = false;
   });

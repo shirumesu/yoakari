@@ -80,7 +80,8 @@ const side = Astro.slots.has('side') ? (await Astro.slots.render('side')).trim()
     <div class="fab">
       <button class="top" type="button" id="yk-top" aria-label="回到顶部"><Icon name="up" /></button>
     </div>
-    <Search client:idle base={base} transition:persist="yk-search" />
+    {/* hydrated right away: a press on the search button before it is ready waits for it (client/main.ts) */}
+    <Search client:load base={base} transition:persist="yk-search" />
     <Music />
     {/* the menu on narrow screens: a modal dialog (client/main.ts opens it from the navbar's menu button) */}
     <dialog class="drawer" id="yk-drawer" aria-label="菜单">

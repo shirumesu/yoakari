@@ -17,41 +17,45 @@
 .site-stats time{font-size:13px;color:var(--fg);font-variant-numeric:tabular-nums}
 
 .recent ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-.recent a{display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;text-decoration:none}
+.recent a{display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;text-decoration:none;transition:var(--t-press)}
 .recent .thumb{grid-row:1/3;position:relative;display:block;width:52px;height:52px;border-radius:10px;overflow:hidden}
 .recent .thumb .cover-art{position:absolute;inset:0;transition:transform .6s var(--ease-expo)}
-.recent a:hover .cover-art{transform:scale(1.08)}
+@media (hover:hover){.recent a:hover .cover-art{transform:scale(1.08)}}
 .recent .t{font-size:13.5px;line-height:1.45;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
-.recent a:hover .t{color:var(--primary-text)}
+@media (hover:hover){.recent a:hover .t{color:var(--primary-text)}}
 .recent time{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;align-self:end}
 
 .cats ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.cats a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:9px;text-decoration:none;font-size:13.5px;transition:background .2s,color .2s}
-.cats a:hover{background:var(--primary-soft);color:var(--primary-text)}
+.cats a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:9px;text-decoration:none;font-size:13.5px;transition:background .2s,color .2s,var(--t-press)}
+@media (hover:hover){.cats a:hover{background:var(--primary-soft);color:var(--primary-text)}}
 .cats small{min-width:22px;padding:0 6px;border-radius:999px;background:var(--bg2);text-align:center;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 
 /* 标签云：篇数越多字越大、颜色越深（--w 是 0–1 的权重）；最浅的一档对卡片也有 4.5:1 */
 .cloud p{margin:0;display:flex;flex-wrap:wrap;gap:4px 10px;line-height:1.6}
 .cloud a{text-decoration:none;font-size:calc(12.5px + var(--w) * 5px);transition:color .2s,translate .3s var(--ease-expo);
   color:light-dark(oklch(calc(.54 - var(--w) * .1) calc(.05 + var(--w) * .05) var(--h)),oklch(calc(.72 + var(--w) * .1) calc(.04 + var(--w) * .05) var(--h)))}
-.cloud a:hover{color:var(--primary-text);translate:0 -2px}
+@media (hover:hover){.cloud a:hover{color:var(--primary-text);translate:0 -2px}}
 
 /* 发文日历：有文章的日子是一朵小圆点，今天描一圈 */
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin:-2px 0 6px}
 .cal-head b{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
-.cal-head button{width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
-.cal-head button:hover{background:var(--hover);color:var(--fg)}
+.cal-head button{width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;transition:background .2s,color .2s,var(--t-press)}
+@media (hover:hover){.cal-head button:hover{background:var(--hover);color:var(--fg)}}
 .cal-prev{rotate:90deg}
 .cal-next{rotate:-90deg}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
 .cal-grid>*{display:grid;place-items:center;aspect-ratio:1;border-radius:8px;color:var(--muted)}
 .cal-grid .wd{aspect-ratio:auto;padding-bottom:2px;font-size:11px;opacity:.7}
-.cal-grid .has{position:relative;padding:0;border:0;font:inherit;color:var(--primary-text);font-weight:700;text-decoration:none;background:var(--primary-soft);cursor:pointer;transition:background .2s,transform .2s}
-.cal-grid .has:hover,.cal-grid .has[aria-expanded="true"]{background:var(--primary);color:var(--on-accent);transform:scale(1.08)}
+.cal-grid .has{position:relative;padding:0;border:0;font:inherit;color:var(--primary-text);font-weight:700;text-decoration:none;background:var(--primary-soft);cursor:pointer;transition:background .2s,transform .2s,var(--t-press)}
+.cal-grid .has[aria-expanded="true"]{background:var(--primary);color:var(--on-accent);transform:scale(1.08)}
+@media (hover:hover){.cal-grid .has:hover{background:var(--primary);color:var(--on-accent);transform:scale(1.08)}}
 /* 同一天有几篇：角上一个小点，点开在下面列出来 */
 .cal-grid button.has::after{content:"";position:absolute;right:4px;top:4px;width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.6}
 .cal-grid .today{box-shadow:inset 0 0 0 1.5px var(--ring);color:var(--fg)}
 .cal-day{list-style:none;margin:8px 0 0;padding:8px 0 0;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:2px;font-size:13px}
+/* 点开某天：那天的几篇依次浮上来 */
+.cal-day li{animation:result-in .28s var(--ease) both}
+.cal-day li:nth-child(2){animation-delay:30ms}.cal-day li:nth-child(n+3){animation-delay:60ms}
 .cal-day a{display:block;padding:4px 8px;border-radius:8px;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-day a:hover{background:var(--primary-soft);color:var(--primary-text)}
 

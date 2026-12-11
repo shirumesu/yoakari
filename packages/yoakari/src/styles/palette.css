@@ -3,17 +3,27 @@
 /* ---------- 下拉菜单：鼠标悬停时从链接下面展开；链接旁的小箭头是单独的按钮（触屏、键盘），点开后 Esc 或点别处收起 ---------- */
 .nav-menu{position:relative;display:flex;align-items:center}
 .nav-links .nav-menu>a{padding-right:4px}
-.nav-chev{display:grid;place-items:center;width:22px;height:28px;margin-right:4px;padding:0;border:0;border-radius:999px;background:transparent;cursor:pointer;opacity:.7;transition:background .2s,opacity .2s}
-.nav-chev:hover{background:var(--hover);opacity:1}
+.nav-chev{display:grid;place-items:center;width:22px;height:28px;margin-right:4px;padding:0;border:0;border-radius:999px;background:transparent;cursor:pointer;opacity:.7;transition:background .2s,opacity .2s,var(--t-press)}
+@media (hover:hover){.nav-chev:hover{background:var(--hover);opacity:1}}
 .nav-chev .i{width:12px;height:12px;transition:rotate .3s var(--ease)}
-.nav-menu:hover .nav-chev .i,.nav-menu.open .nav-chev .i{rotate:180deg}
+.nav-menu.open .nav-chev .i{rotate:180deg}
+@media (hover:hover){.nav-menu:hover .nav-chev .i{rotate:180deg}}
+/* 展开：菜单落下来，几项依次跟上。收起：鼠标离开后先等 .15s 再收（斜着划向某一项时会短暂经过菜单外面，
+   这段宽限让它不至于在半路关掉），收起比展开快 */
 .nav-sub{position:absolute;left:50%;top:calc(100% + 10px);min-width:148px;padding:6px;border-radius:14px;display:flex;flex-direction:column;gap:2px;
-  background:var(--card);color:var(--fg);box-shadow:var(--shadow-hover);text-shadow:none;
-  opacity:0;visibility:hidden;translate:-50% -6px;transition:opacity .2s var(--ease),translate .32s var(--ease-expo),visibility 0s .2s}
+  background:var(--card);color:var(--fg);box-shadow:var(--shadow-hover);text-shadow:none;transform-origin:50% 0;
+  opacity:0;visibility:hidden;translate:-50% -6px;scale:.97;
+  transition:opacity .16s var(--ease-in) .15s,translate .2s var(--ease-in) .15s,scale .2s var(--ease-in) .15s,visibility 0s .35s}
 .nav-sub::before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}  /* 鼠标从链接移到菜单时不断开 */
-.nav-menu:hover .nav-sub,.nav-menu.open .nav-sub{opacity:1;visibility:visible;translate:-50% 0;transition-delay:0s}
-.nav-links .nav-sub a{padding:8px 12px;border-radius:10px;white-space:nowrap}
-.nav-links .nav-sub a:hover{background:var(--primary-soft);color:var(--primary-text)}
+.nav-menu.open .nav-sub{opacity:1;visibility:visible;translate:-50% 0;scale:1;transition:opacity .2s var(--ease),translate .36s var(--ease-expo),scale .36s var(--ease-expo),visibility 0s}
+@media (hover:hover){.nav-menu:hover .nav-sub{opacity:1;visibility:visible;translate:-50% 0;scale:1;transition:opacity .2s var(--ease),translate .36s var(--ease-expo),scale .36s var(--ease-expo),visibility 0s}}
+.nav-links .nav-sub a{padding:8px 12px;border-radius:8px;white-space:nowrap}
+/* 菜单里的几项依次落下 */
+.nav-sub>a{opacity:0;translate:0 -4px;transition:background .2s,color .2s,opacity .12s,translate .12s,var(--t-press)}
+.nav-sub>a:nth-child(2){--k:1}.nav-sub>a:nth-child(3){--k:2}.nav-sub>a:nth-child(4){--k:3}.nav-sub>a:nth-child(5){--k:4}.nav-sub>a:nth-child(n+6){--k:5}
+.nav-menu.open .nav-sub>a{opacity:1;translate:0;transition:background .2s,color .2s,opacity .24s var(--ease) calc(.04s + var(--k,0) * .035s),translate .36s var(--ease-expo) calc(.04s + var(--k,0) * .035s),var(--t-press)}
+@media (hover:hover){.nav-menu:hover .nav-sub>a{opacity:1;translate:0;transition:background .2s,color .2s,opacity .24s var(--ease) calc(.04s + var(--k,0) * .035s),translate .36s var(--ease-expo) calc(.04s + var(--k,0) * .035s),var(--t-press)}}
+@media (hover:hover){.nav-links .nav-sub a:hover{background:var(--primary-soft);color:var(--primary-text)}}
 .nav-links .nav-sub a.active{background:var(--primary-soft);color:var(--primary-text)}
 
 /* ---------- 顶栏的弹出面板（调色板、账号菜单）：popover，画在最上层，贴在按钮下方右对齐（client/popover.ts）；
@@ -32,16 +42,16 @@
 .palette-panel h3{margin:0 0 7px 2px;font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--muted)}
 .palette-panel .seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--bg2)}
 .palette-panel .seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:6px 4px;border:0;border-radius:9px;
-  background:transparent;font-size:13px;cursor:pointer;color:var(--muted);transition:background .2s,color .2s,box-shadow .2s}
-.palette-panel .seg button:hover{color:var(--fg)}
+  background:transparent;font-size:13px;cursor:pointer;color:var(--muted);transition:background .2s,color .2s,box-shadow .2s,var(--t-press)}
+@media (hover:hover){.palette-panel .seg button:hover{color:var(--fg)}}
 .palette-panel .seg button[aria-pressed="true"]{background:var(--card);color:var(--primary-text);box-shadow:var(--shadow)}
 .palette-panel .aa{font-weight:700;line-height:1}
 .palette-panel .aa.s{font-size:11px}
 .palette-panel .aa.l{font-size:16px}
 .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
 .swatches button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0;border:0;border-radius:10px;background:transparent;
-  font-size:11.5px;color:var(--muted);cursor:pointer;transition:color .2s,background .2s}
-.swatches button:hover{background:var(--hover);color:var(--fg)}
+  font-size:11.5px;color:var(--muted);cursor:pointer;transition:color .2s,background .2s,var(--t-press)}
+@media (hover:hover){.swatches button:hover{background:var(--hover);color:var(--fg)}}
 .swatches span{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px oklch(0 0 0 / .06);transition:transform .32s var(--ease-expo),box-shadow .2s;
   background:radial-gradient(circle at 32% 28%, oklch(.96 .03 var(--sw)), transparent 60%),linear-gradient(135deg in oklch, oklch(.84 .085 var(--sw)), oklch(.78 .09 calc(var(--sw) + 30)))}
 .swatches .follow span{background:conic-gradient(from 200deg in oklch longer hue, oklch(.84 .085 var(--sw)), oklch(.84 .085 calc(var(--sw) + 359)))}
@@ -62,8 +72,8 @@
 .switch input:focus-visible+span{outline:2px solid var(--primary);outline-offset:2px}
 .palette-panel footer{display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px dashed var(--line)}
 .palette-panel footer small{font-size:12px;color:var(--muted)}
-.palette-panel .reset{border:0;background:transparent;color:var(--primary-text);font-size:13px;cursor:pointer;padding:4px 8px;border-radius:8px}
-.palette-panel .reset:hover{background:var(--primary-soft)}
+.palette-panel .reset{border:0;background:transparent;color:var(--primary-text);font-size:13px;cursor:pointer;padding:4px 8px;border-radius:8px;transition:background .2s,var(--t-press)}
+@media (hover:hover){.palette-panel .reset:hover{background:var(--primary-soft)}}
 
 /* ---------- 换页进度条：点下链接、新页面还没到的时候从左往右走 ---------- */
 .loading-bar{position:fixed;left:0;top:0;z-index:42;width:100%;height:3px;pointer-events:none;transform-origin:left;transform:scaleX(0);opacity:0;

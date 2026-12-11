@@ -3,8 +3,8 @@
 /* ---------- 卡片：一扇小浏览器窗口，下面是头像和名字 ---------- */
 .fr-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
 .fr-card{--tile:light-dark(oklch(.93 .04 var(--tone)),oklch(.33 .045 var(--tone)));--tile-fg:light-dark(oklch(.47 .09 var(--tone)),oklch(.86 .07 var(--tone)));position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;
-  transition:transform .32s var(--ease),box-shadow .32s var(--ease)}
-.fr-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover)}
+  transition:transform .32s var(--ease),box-shadow .32s var(--ease),var(--t-press)}
+@media (hover:hover){.fr-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover)}}
 .fr-card:focus-within{outline:3px solid var(--focus-ring);outline-offset:2px}
 .fr-shot{display:flex;flex-direction:column;background:var(--tile)}
 .fr-bar{display:flex;align-items:center;gap:5px;height:24px;padding:0 10px;font-family:var(--font-mono);font-size:11px;color:var(--tile-fg)}
@@ -12,7 +12,7 @@
 .fr-bar span{margin-left:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .fr-view{display:block;overflow:hidden;aspect-ratio:1200/630;background:var(--bg2)}
 .fr-view img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;transition:transform .8s var(--ease-expo)}
-.fr-card:hover .fr-view img{transform:scale(1.04)}
+@media (hover:hover){.fr-card:hover .fr-view img{transform:scale(1.04)}}
 .fr-blank{display:grid;place-items:center;height:100%;font-size:46px;font-weight:700;color:var(--tile-fg);
   background:radial-gradient(circle at 30% 20%,var(--card),var(--tile))}
 .fr-card header{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;margin-top:-24px;padding:0 16px 14px}
@@ -23,11 +23,11 @@
 .fr-card h2 a{text-decoration:none}
 .fr-card h2 a::after{content:"";position:absolute;inset:0}
 .fr-card h2 a:focus-visible{outline:none}
-.fr-card:hover h2 a{color:var(--primary-text)}
+@media (hover:hover){.fr-card:hover h2 a{color:var(--primary-text)}}
 .fr-card header p{margin:3px 0 0;font-size:13px;line-height:1.6;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* 最新的一篇：盖在整张卡片的链接上面，单独可点 */
 .fr-latest{position:relative;z-index:1;display:flex;align-items:center;gap:7px;margin:auto 12px 12px;padding:8px 10px;border-radius:10px;
-  background:var(--bg2);font-size:13px;text-decoration:none;color:var(--fg);transition:background .2s,color .2s}
+  background:var(--bg2);font-size:13px;text-decoration:none;color:var(--fg);transition:background .2s,color .2s,var(--t-press)}
 .fr-latest .i{flex:none;color:var(--tile-fg)}
 .fr-latest span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .fr-latest time{flex:none;font-family:var(--font-mono);font-size:11.5px;color:var(--muted)}
@@ -61,8 +61,8 @@
 .fr-mine{position:relative}
 .fr-mine pre{margin:0;padding:14px 16px;border-radius:12px;background:var(--bg2);font-family:var(--font-mono);font-size:12.5px;line-height:1.7;overflow-x:auto}
 .fr-copy{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;
-  background:var(--card);font:inherit;font-size:12px;color:var(--muted);cursor:pointer;transition:color .2s,border-color .2s}
-.fr-copy:hover{color:var(--primary-text);border-color:var(--primary)}
+  background:var(--card);font:inherit;font-size:12px;color:var(--muted);cursor:pointer;transition:color .2s,border-color .2s,var(--t-press)}
+@media (hover:hover){.fr-copy:hover{color:var(--primary-text);border-color:var(--primary)}}
 
 :root[data-dark="1"] .fr-view img{filter:brightness(.88)}
 }

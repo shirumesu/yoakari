@@ -16,7 +16,7 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
 .i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .i.s{width:14px;height:14px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ---------- 导航 ---------- */
 /* 顶栏：在横幅上是透明的整条；往下滚收起，往上滑时以毛玻璃胶囊的样子落下来 */
@@ -35,18 +35,22 @@ button{font:inherit;color:inherit}
 .nav:not(.scrolled) .nav-inner{text-shadow:0 1px 8px var(--hero-shadow)}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px;letter-spacing:.04em;text-decoration:none;margin-right:14px;white-space:nowrap}
 .brand .flower{width:22px;height:22px;color:var(--primary);transition:transform .9s var(--ease-expo)}
-.brand:hover .flower{transform:rotate(144deg)}
+@media (hover:hover){.brand:hover .flower{transform:rotate(144deg)}}
 .nav-links{display:flex;gap:2px}
-.nav-links a{display:flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;font-size:14.5px;text-decoration:none;transition:background .2s,color .2s}
-.nav-links a:hover{background:var(--hover)}
+.nav-links a{display:flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;font-size:14.5px;text-decoration:none;transition:background .2s,color .2s,var(--t-press)}
+@media (hover:hover){.nav-links a:hover{background:var(--hover)}}
 .nav-links a.active{background:var(--hero-chip)}
 .nav.scrolled .nav-links a.active{background:var(--primary-soft);color:var(--primary-text)}
-.icon-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:0;background:transparent;cursor:pointer;transition:background .2s,transform .2s}
-.icon-btn:hover{background:var(--hover)}
-.icon-btn:active{transform:scale(.92)}
+.icon-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:0;background:transparent;cursor:pointer;transition:background .2s,var(--t-press)}
+@media (hover:hover){.icon-btn:hover{background:var(--hover)}}
 .menu-btn{display:none}
 .progress{position:fixed;left:0;right:0;top:0;z-index:41;height:3px;transform-origin:left;transform:scaleX(var(--p,0));background:var(--btn);opacity:0;transition:opacity .2s;pointer-events:none}
 :root[data-view="post"] .progress.show{opacity:1}
+/* 支持滚动时间线的浏览器由合成器直接跟着滚动画进度，脚本不用每帧写 --p（client/main.ts）。只写分项，理由见横幅那段 */
+@keyframes read-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@supports (animation-timeline: scroll()){
+  .progress{animation-name:read-progress;animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both;animation-timeline:scroll(root)}
+}
 
 /* ---------- 横幅 ---------- */
 .hero{position:relative;isolation:isolate;overflow:hidden;color:var(--on-hero);text-align:center;display:grid;place-items:center;
@@ -91,14 +95,15 @@ button{font:inherit;color:inherit}
 .hero:has(.hero-img) .hero-copy:not(.hero-plate)::before{content:"";position:absolute;inset:-30% -16%;z-index:-1;pointer-events:none;
   background:radial-gradient(closest-side,light-dark(oklch(1 0 0 / .7),oklch(.16 .015 var(--hn) / .6)) 30%,transparent);animation:glow-in 1.2s var(--ease) .2s both}
 @keyframes glow-in{from{opacity:0}}
-.hero .en{font-size:clamp(26px,4.4vw,42px);font-weight:400;letter-spacing:.04em;line-height:1.2}
-.hero h1{margin:0;font-size:clamp(34px,6vw,54px);font-weight:700;letter-spacing:.08em;line-height:1.25;text-wrap:balance}
-.hero h1.post-h{font-size:clamp(26px,4.2vw,40px);letter-spacing:.03em}
-.motto{margin:10px 0 0;font-size:15px;letter-spacing:.28em}
+/* 字距加在每个字后面，最后一个字后面也有：居中时整行就偏左半个字距。左边补上同样宽的内边距，字才真正居中 */
+.hero .en{font-size:clamp(26px,4.4vw,42px);font-weight:400;letter-spacing:.04em;padding-inline-start:.04em;line-height:1.2}
+.hero h1{margin:0;font-size:clamp(34px,6vw,54px);font-weight:700;letter-spacing:.08em;padding-inline-start:.08em;line-height:1.25;text-wrap:balance}
+.hero h1.post-h{font-size:clamp(26px,4.2vw,40px);letter-spacing:.03em;padding-inline-start:.03em}
+.motto{margin:10px 0 0;font-size:15px;letter-spacing:.28em;padding-inline-start:.28em}
 .hero-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-size:13.5px;margin-top:8px}
 .hero-meta span{display:inline-flex;align-items:center;gap:5px}
-.chip-hero{display:inline-block;padding:2px 12px;border-radius:999px;background:var(--hero-chip);font-size:13px;letter-spacing:.1em;text-shadow:none;margin-bottom:6px;text-decoration:none;transition:background .2s,color .2s}
-a.chip-hero:hover{background:var(--primary);color:var(--on-accent)}
+.chip-hero{display:inline-block;padding:2px 12px;border-radius:999px;background:var(--hero-chip);font-size:13px;letter-spacing:.1em;text-shadow:none;margin-bottom:6px;text-decoration:none;transition:background .2s,color .2s,var(--t-press)}
+@media (hover:hover){a.chip-hero:hover{background:var(--primary);color:var(--on-accent)}}
 .credit{position:absolute;right:calc(var(--gutter-r) + 8px);bottom:92px;font-size:12px;opacity:.85;letter-spacing:.04em;text-shadow:0 1px 6px var(--hero-shadow)}
 /* 横幅随滚动：文字在前半屏内淡出并上移，背景以较慢速度下沉（视差）；载入时文字逐行带模糊升起 */
 @keyframes copy-out{to{opacity:0;translate:0 -9svh}}
@@ -144,22 +149,22 @@ a.chip-hero:hover{background:var(--primary);color:var(--on-accent)}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow)}
 .profile{padding:20px 18px 16px;text-align:center;margin-top:58px}
 .avatar{width:112px;height:112px;margin:-76px auto 10px;border-radius:50%;padding:4px;background:var(--card);box-shadow:0 0 0 2px var(--ring),var(--shadow);transition:transform 1s var(--ease-expo)}
-.avatar:hover{transform:rotate(360deg)}
+@media (hover:hover){.avatar:hover{transform:rotate(360deg)}}
 .avatar span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-size:40px;font-weight:700;color:var(--on-accent);
   background:radial-gradient(circle at 30% 25%, oklch(.88 .05 var(--h2)), transparent 60%), linear-gradient(135deg in oklch, oklch(.84 .07 var(--h)), oklch(.84 .06 var(--h3)))}
 .pname{font-weight:700;font-size:17px;margin:0}
 .bio{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.7}
 .socials{display:flex;justify-content:center;gap:4px;margin-top:10px}
-.socials a{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--muted);transition:color .2s,background .2s,transform .2s}
-.socials a:hover{color:var(--primary-text);background:var(--primary-soft);transform:translateY(-2px)}
+.socials a{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--muted);transition:color .2s,background .2s,transform .2s,var(--t-press)}
+@media (hover:hover){.socials a:hover{color:var(--primary-text);background:var(--primary-soft);transform:translateY(-2px)}}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
 .stats div{display:flex;flex-direction:column;line-height:1.35}
 .stats div+div{border-left:1px solid var(--line)}
 .stats b{font-size:19px;font-variant-numeric:tabular-nums}
 .stats b+span{font-size:12px;color:var(--muted)}
 .side-nav{padding:8px;display:flex;flex-direction:column;gap:2px}
-.side-nav a{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:11px;text-decoration:none;font-size:14.5px;transition:background .2s,color .2s,transform .32s var(--ease)}
-.side-nav a:hover{background:var(--primary-soft);color:var(--primary-text);transform:translateX(3px)}
+.side-nav a{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:6px;text-decoration:none;font-size:14.5px;transition:background .2s,color .2s,transform .32s var(--ease),var(--t-press)}
+@media (hover:hover){.side-nav a:hover{background:var(--primary-soft);color:var(--primary-text);transform:translateX(3px)}}
 .side-nav a.active{background:var(--btn);color:var(--on-accent);box-shadow:0 6px 16px var(--btn-shadow);transform:none}
 .notice{padding:14px 16px;font-size:13px;color:var(--muted)}
 .notice h3{margin:0 0 4px;font-size:14px;color:var(--fg);display:flex;align-items:center;gap:6px}
@@ -183,41 +188,48 @@ a.chip-hero:hover{background:var(--primary);color:var(--on-accent)}
 .sec-title::before,.sec-title::after{content:"";flex:1;height:1px;background:linear-gradient(to right,transparent,var(--ring))}
 .sec-title::after{background:linear-gradient(to left,transparent,var(--ring))}
 .sec-title .flower{width:16px;height:16px;color:var(--primary);transition:transform .9s var(--ease-expo)}
-.sec-title:hover .flower{transform:rotate(144deg)}
+@media (hover:hover){.sec-title:hover .flower{transform:rotate(144deg)}}
 
 /* ---------- 文章卡片 ---------- */
 .list{display:flex;flex-direction:column;gap:22px}
 .post-card{--side:46%;position:relative;display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:196px;overflow:hidden;
-  transition:box-shadow .32s var(--ease),transform .32s var(--ease);animation:rise .7s var(--ease-expo) both;animation-delay:calc(var(--i,0) * 60ms)}
+  transition:box-shadow .32s var(--ease),transform .32s var(--ease),var(--t-press);animation:rise .7s var(--ease-expo) both;animation-delay:calc(var(--i,0) * var(--stagger,60ms))}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
-.post-card:hover{box-shadow:var(--shadow-hover);transform:translateY(-3px)}
+/* 前三张随页面打开依次浮上来；后面的等滚进窗口时才跟着滚动浮上来（而不是一打开就在看不见的地方播完，返回列表时也不再重播）。
+   只写分项（见横幅那段的说明）；delay 由 --stagger 归零，不在这里写 */
+@keyframes card-in{from{opacity:0;translate:0 36px;scale:.97}}
+@supports (animation-timeline: view()){
+  :root:not([data-motion="reduced"]) .list>.post-card:nth-child(n+4){--stagger:0ms;animation-name:card-in;animation-duration:auto;animation-timing-function:var(--ease);
+    animation-fill-mode:both;animation-timeline:view();animation-range:entry 0% entry 75%}
+}
+@media (hover:hover){.post-card:hover{box-shadow:var(--shadow-hover);transform:translateY(-3px)}}
 .post-card.flip{grid-template-columns:minmax(0,1fr) var(--side)}
 .post-card.flip .cover{order:2}
 .cover{position:relative;display:block;overflow:hidden;clip-path:polygon(0 0,92% 0,100% 100%,0 100%);transition:clip-path .9s var(--ease-expo)}
 .flip .cover{clip-path:polygon(0 0,100% 0,100% 100%,8% 100%)}
 /* 悬停时斜边只回正一点（8% → 4.5%），保留斜切的辨识度 */
-.post-card:hover .cover{clip-path:polygon(0 0,95.5% 0,100% 100%,0 100%)}
-.post-card.flip:hover .cover{clip-path:polygon(0 0,100% 0,100% 100%,4.5% 100%)}
+@media (hover:hover){.post-card:hover .cover{clip-path:polygon(0 0,95.5% 0,100% 100%,0 100%)}}
+@media (hover:hover){.post-card.flip:hover .cover{clip-path:polygon(0 0,100% 0,100% 100%,4.5% 100%)}}
 .cover-art{position:absolute;inset:0;transition:transform .9s var(--ease-expo),filter .9s var(--ease-expo);
   background:radial-gradient(ellipse at 28% 30%, oklch(var(--cl1) var(--cc1) var(--t)) 0, transparent 58%),
     radial-gradient(ellipse at 78% 72%, oklch(var(--cl2) var(--cc2) calc(var(--t) + 45)) 0, transparent 55%),
     linear-gradient(135deg in oklch, oklch(var(--cl3) var(--cc3) calc(var(--t) - 25)), oklch(var(--cl4) var(--cc4) calc(var(--t) + 20)))}
-.post-card:hover .cover-art{transform:scale(1.06);filter:saturate(1.1)}
+@media (hover:hover){.post-card:hover .cover-art{transform:scale(1.06);filter:saturate(1.1)}}
 .card-body{display:flex;flex-direction:column;gap:6px;min-width:0;padding:18px 24px 50px}
 .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .meta span{display:inline-flex;align-items:center;gap:4px}
 .pin{color:var(--on-accent);background:var(--btn);padding:0 8px;border-radius:999px;font-size:11.5px}
 .card-title{margin:2px 0;font-size:19px;line-height:1.45;font-weight:700;color:var(--primary-text);text-wrap:balance}
 .card-title a{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1.5px no-repeat;transition:background-size .4s var(--ease)}
-.card-title a:hover{background-size:100% 1.5px}
+@media (hover:hover){.card-title a:hover{background-size:100% 1.5px}}
 .excerpt{margin:0;font-size:14px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tags{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px}
 .tag{font-size:12.5px;color:var(--primary-text);text-decoration:none;opacity:.9}
-.tag:hover{opacity:1;text-decoration:underline}
-.more{position:absolute;right:0;bottom:0;padding:7px 18px;border-radius:16px 0 0 0;background:var(--btn);color:var(--on-accent);font-size:13px;text-decoration:none;letter-spacing:.06em;transition:padding .32s var(--ease)}
-.more:hover{padding-right:28px}
-.flip .more{right:auto;left:0;border-radius:0 16px 0 0}
-.flip .more:hover{padding-right:18px;padding-left:28px}
+@media (hover:hover){.tag:hover{opacity:1;text-decoration:underline}}
+.more{position:absolute;right:0;bottom:0;padding:7px 18px;border-radius:16px 0 0 0;background:var(--btn);color:var(--on-accent);font-size:13px;text-decoration:none;letter-spacing:.06em;transform-origin:100% 100%;transition:padding .32s var(--ease),var(--t-press)}
+@media (hover:hover){.more:hover{padding-right:28px}}
+.flip .more{right:auto;left:0;border-radius:0 16px 0 0;transform-origin:0 100%}
+@media (hover:hover){.flip .more:hover{padding-right:18px;padding-left:28px}}
 /* 列表的另外两种样式（data-list 由 Prefs.astro 设定：站点的 listStyle，或访客在调色板里选的）：
    两种都把卡片竖过来，封面在上、下沿斜切；网格等高两列，瀑布流按封面自己的比例高低错落 */
 :root[data-list="grid"] .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
@@ -225,14 +237,15 @@ a.chip-hero:hover{background:var(--primary);color:var(--on-accent)}
 :root[data-list="masonry"] .list>.post-card{break-inside:avoid;margin-bottom:20px}
 :root:is([data-list="grid"],[data-list="masonry"]) .post-card{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
 :root:is([data-list="grid"],[data-list="masonry"]) .post-card .cover{order:0;height:176px;clip-path:polygon(0 0,100% 0,100% 86%,0 100%)}
-:root:is([data-list="grid"],[data-list="masonry"]) .post-card:hover .cover{clip-path:polygon(0 0,100% 0,100% 92%,0 100%)}
+@media (hover:hover){:root:is([data-list="grid"],[data-list="masonry"]) .post-card:hover .cover{clip-path:polygon(0 0,100% 0,100% 92%,0 100%)}}
 :root[data-list="masonry"] .post-card .cover{height:auto;aspect-ratio:var(--ar,16/10)}
 :root:is([data-list="grid"],[data-list="masonry"]) .flip .more{left:auto;right:0;border-radius:16px 0 0 0}
 :root:is([data-list="grid"],[data-list="masonry"]) .card-body{padding:14px 18px 48px}
 :root:is([data-list="grid"],[data-list="masonry"]) .card-title{font-size:17px}
-.pager{display:flex;justify-content:center;gap:8px;margin-top:28px}
-.pager a{min-width:36px;height:36px;padding:0 10px;display:grid;place-items:center;border-radius:10px;text-decoration:none;background:var(--card);box-shadow:var(--shadow);font-variant-numeric:tabular-nums;transition:transform .2s}
-.pager a:hover{transform:translateY(-2px)}
+.pager{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
+.pager .gap{min-width:20px;display:grid;place-items:center;color:var(--muted);font-variant-numeric:tabular-nums}
+.pager a{min-width:36px;height:36px;padding:0 10px;display:grid;place-items:center;border-radius:10px;text-decoration:none;background:var(--card);box-shadow:var(--shadow);font-variant-numeric:tabular-nums;transition:transform .2s,var(--t-press)}
+@media (hover:hover){.pager a:hover{transform:translateY(-2px)}}
 .pager a.on{background:var(--btn);color:var(--on-accent)}
 
 /* ---------- 文章页 ---------- */
@@ -244,17 +257,22 @@ a.chip-hero:hover{background:var(--primary);color:var(--on-accent)}
 .toc-mobile{display:none;margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;padding:6px 14px}
 .toc-mobile summary{cursor:pointer;font-size:14px;color:var(--primary-text);padding:4px 0}
 .toc-mobile .toc{max-height:none;margin:6px 0}
+/* 展开、收起时高度跟着动（不支持 ::details-content 的浏览器直接开合） */
+.toc-mobile{interpolate-size:allow-keywords}
+.toc-mobile::details-content{block-size:0;overflow:clip}
+.toc-mobile[open]::details-content{block-size:auto}
+:root:not([data-motion="reduced"]) .toc-mobile::details-content{transition:block-size .32s var(--ease),content-visibility .32s allow-discrete}
 .post-foot{margin-top:30px;display:flex;flex-direction:column;gap:18px}
 .post-tags{display:flex;flex-wrap:wrap;gap:8px}
-.post-tags a{display:inline-flex;align-items:center;gap:4px;padding:3px 12px;border-radius:999px;background:var(--primary-soft);color:var(--primary-text);text-decoration:none;font-size:13px;transition:transform .2s}
-.post-tags a:hover{transform:translateY(-2px)}
+.post-tags a{display:inline-flex;align-items:center;gap:4px;padding:3px 12px;border-radius:999px;background:var(--primary-soft);color:var(--primary-text);text-decoration:none;font-size:13px;transition:transform .2s,var(--t-press)}
+@media (hover:hover){.post-tags a:hover{transform:translateY(-2px)}}
 .license{position:relative;overflow:hidden;padding:14px 18px;border-radius:12px;background:var(--primary-soft);font-size:13px;line-height:1.8}
 .license::after{content:"©";position:absolute;right:14px;top:-24px;font-size:110px;line-height:1;color:var(--primary);opacity:.12;font-weight:700}
 .license b{color:var(--fg)}
 .post-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.post-nav a{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;min-height:92px;padding:12px 16px;border-radius:12px;color:var(--on-hero);text-decoration:none;text-shadow:0 1px 6px var(--hero-shadow);isolation:isolate}
+.post-nav a{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;min-height:92px;padding:12px 16px;border-radius:12px;color:var(--on-hero);text-decoration:none;text-shadow:0 1px 6px var(--hero-shadow);isolation:isolate;transition:var(--t-press)}
 .post-nav a .cover-art{z-index:-1}
-.post-nav a:hover .cover-art{transform:scale(1.06)}
+@media (hover:hover){.post-nav a:hover .cover-art{transform:scale(1.06)}}
 .post-nav small{font-size:12px;opacity:.9}
 .post-nav span{font-weight:700;font-size:14.5px;line-height:1.45}
 .post-nav a.next{text-align:right}
@@ -269,7 +287,7 @@ a.chip-hero:hover{background:var(--primary);color:var(--on-accent)}
 .tl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line)}
 .tl li{position:relative;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:8px 0 8px 16px}
 .tl li::before{content:"";position:absolute;left:-27px;top:17px;width:12px;height:12px;border-radius:50%;background:var(--card);border:2px solid var(--ring);transition:transform .2s,background .2s}
-.tl li:hover::before{background:var(--primary);transform:scale(1.25)}
+@media (hover:hover){.tl li:hover::before{background:var(--primary);transform:scale(1.25)}}
 .tl time{font-family:var(--font-mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:44px}
 .tl a{text-decoration:none;font-size:15px;min-width:0}
 .tl a:hover{color:var(--primary-text)}
@@ -277,8 +295,8 @@ a.chip-hero:hover{background:var(--primary);color:var(--on-accent)}
 
 /* ---------- 悬浮按钮 / 面板 / 搜索 ---------- */
 .fab{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:45;display:flex;flex-direction:column;gap:10px}
-.fab button{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--card);color:var(--primary-text);box-shadow:var(--shadow);transition:transform .32s var(--ease),opacity .32s}
-.fab button:hover{transform:translateY(-2px) scale(1.05)}
+.fab button{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--card);color:var(--primary-text);box-shadow:var(--shadow);transition:transform .32s var(--ease),opacity .32s,var(--t-press)}
+@media (hover:hover){.fab button:hover{transform:translateY(-2px) scale(1.05)}}
 .fab .top{opacity:0;transform:translateY(10px);pointer-events:none}
 .fab .top.show{opacity:1;transform:none;pointer-events:auto}
 /* 搜索框和手机菜单都是模态 <dialog>：画在最上层，后面的页面点不到、也滚不动；打开、关上都有过渡 */
@@ -299,19 +317,28 @@ body:has(dialog.search-dlg[open],dialog.drawer[open]){overflow:hidden}
   scale:.97;translate:0 6px;transition:scale .16s ease-in,translate .16s ease-in}
 .search-dlg[open] .search-box{scale:1;translate:0;transition:scale .32s var(--ease-expo),translate .32s var(--ease-expo)}
 @starting-style{.search-dlg[open] .search-box{scale:.94;translate:0 8px}}
-.search-input{display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.search-input{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);transition:border-color .2s}
+/* 正在搜：输入框底边有一道光来回跑（搜得快的话来不及出现） */
+.search-input::after{content:"";position:absolute;left:0;bottom:0;width:35%;height:2px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--primary),transparent);translate:-100% 0}
+.search-input.busy::after{animation:search-run .9s var(--ease) .15s infinite}
+@keyframes search-run{to{translate:300% 0}}
 .search-input:focus-within{border-color:var(--primary)}
 .search-input input{flex:1;min-width:0;border:0;background:transparent;outline:none;padding:12px 0;font:inherit;font-family:var(--font-system);font-size:16px;color:var(--fg)}
-.search-close{flex:none;display:grid;place-items:center;min-width:34px;height:30px;padding:0 6px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:13px;cursor:pointer}
-.search-close:hover{background:var(--hover);color:var(--fg)}
+.search-close{flex:none;display:grid;place-items:center;min-width:34px;height:30px;padding:0 6px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;transition:background .2s,color .2s,var(--t-press)}
+@media (hover:hover){.search-close:hover{background:var(--hover);color:var(--fg)}}
 kbd{font-family:var(--font-mono);font-size:11px;padding:1px 6px;border:1px solid var(--line);border-radius:5px;color:var(--muted)}
 .search-close span{display:none}
 .results{list-style:none;margin:10px 0 0;padding:0;max-height:50vh;overflow:auto;overscroll-behavior:contain}
-.results a{display:flex;flex-direction:column;padding:10px 12px;border-radius:10px;text-decoration:none}
+.results a{display:flex;flex-direction:column;padding:10px 12px;border-radius:10px;text-decoration:none;transition:background .15s,var(--t-press)}
 .results a.on,.results a:focus-visible{background:var(--primary-soft);outline:none}
 .results b{font-size:14.5px;color:var(--primary-text)}
 .results small{font-size:12.5px;color:var(--muted)}
-.results .empty{padding:18px 12px;text-align:center;color:var(--muted);font-size:13.5px}
+.results .empty{padding:18px 12px;text-align:center;color:var(--muted);font-size:13.5px;animation:fade-in .2s var(--ease) both}
+.results .retry{margin-left:8px;padding:0;border:0;background:none;color:var(--primary-text);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* 结果一条条浮上来；还在列表里的不会重来 */
+.results [role="option"]{animation:result-in .3s var(--ease) both;animation-delay:calc(var(--n,0) * 22ms)}
+@keyframes result-in{from{opacity:0;translate:0 6px}}
+@keyframes fade-in{from{opacity:0}}
 .results .keys{display:block;margin-top:4px;font-size:12px;opacity:.75}
 .results mark{background:var(--mark);color:inherit;border-radius:3px}
 /* 有键盘的（能悬停的指针）看 Esc 和方向键提示，触屏看「取消」 */
@@ -350,7 +377,24 @@ kbd{font-family:var(--font-mono);font-size:11px;padding:1px 6px;border:1px solid
 @keyframes plate-in{from{opacity:0}}
 @keyframes plate-out{to{opacity:0}}
 /* 调色板的切换（明暗、主题色、列表样式）也是整页一起淡入淡出，顶栏不单独成层（client/palette.ts crossfade） */
-:root[data-vt="prefs"] *{view-transition-name:none!important}
+:root[data-vt] *{view-transition-name:none!important}
+/* 换明暗：新的配色从按下的按钮那里画圆铺开（圆由 client/palette.ts 画），旧画面不淡出，留在下面等着被盖住 */
+:root[data-vt="reveal"]::view-transition-old(root),:root[data-vt="reveal"]::view-transition-new(root){animation:none;mix-blend-mode:normal}
+/* 访客在调色板里选了「减少」，换页也直接切过去：Astro 自己的这条规则只看系统设置 */
+:root[data-motion="reduced"]::view-transition-group(*),:root[data-motion="reduced"]::view-transition-old(*),:root[data-motion="reduced"]::view-transition-new(*){animation:none!important}
+
+/* ---------- 按下 ---------- */
+/* 能点的控件按下时缩一点，跟手（.1s）；松手时按各自 transition 里的 var(--t-press) 带一点回弹弹回原样。
+   整张能点的卡片只沉一点。触屏上浏览器自己的灰色点击高亮去掉，由这里的反馈代替。
+   减少动态时不缩放（全局把时长压到几乎 0，缩放会一闪而过），只留颜色变化 */
+html{-webkit-tap-highlight-color:transparent}
+:root:not([data-motion="reduced"]) :is(.icon-btn,.fab button,.nav-chev,.nav-links a,.palette-panel .seg button,.swatches button,.palette-panel .reset,
+  .pager a,.more,.post-tags a,a.chip-hero,.socials a,.side-nav a,.search-close,.results a,.cal-head button,.cal-grid .has,.cats a,
+  .bgm-tabs button,.bgm-more,.bgm-retry,.bgm-filter button,.bm-index a,.moments-tabs button,.m-actions button,.post-actions>*,.fr-copy,.fr-latest,
+  .series-step a,.user-menu :is(a,button),.music .disc,.music .m-next,.lightbox button,.prose a.btn-link,.prose .tab-list>button):active:not(:disabled){
+  scale:var(--press);transition-duration:.1s;transition-timing-function:var(--ease)}
+:root:not([data-motion="reduced"]) :is(.post-card,.bm-card,a.bgm-card,.fr-card,.prose a.link-card,.prose a.gh-card,.post-nav a,.related a,.recent a):active{
+  scale:.985;transition-duration:.12s;transition-timing-function:var(--ease)}
 
 @media (max-width:960px){
   .shell,:root[data-view="post"] .shell{grid-template-columns:minmax(0,1fr)}
@@ -364,9 +408,9 @@ kbd{font-family:var(--font-mono);font-size:11px;padding:1px 6px;border:1px solid
   :root[data-list="masonry"] .list{columns:1}
   .post-card,.post-card.flip{grid-template-columns:minmax(0,1fr)}
   .post-card .cover,.post-card.flip .cover{order:0;height:168px;clip-path:polygon(0 0,100% 0,100% 84%,0 100%)}
-  .post-card:hover .cover,.post-card.flip:hover .cover{clip-path:polygon(0 0,100% 0,100% 91%,0 100%)}
+  @media (hover:hover){.post-card:hover .cover,.post-card.flip:hover .cover{clip-path:polygon(0 0,100% 0,100% 91%,0 100%)}}
   .flip .more{left:auto;right:0;border-radius:16px 0 0 0}
-  .flip .more:hover{padding-left:18px;padding-right:28px}
+  @media (hover:hover){.flip .more:hover{padding-left:18px;padding-right:28px}}
   .card-body{padding:14px 18px 48px}
   .post-nav{grid-template-columns:1fr}
   .credit{bottom:84px}
@@ -379,6 +423,37 @@ kbd{font-family:var(--font-mono);font-size:11px;padding:1px 6px;border:1px solid
 }
 :root[data-motion="reduced"]{scroll-behavior:auto}
 :root[data-motion="reduced"] *,:root[data-motion="reduced"] *::before,:root[data-motion="reduced"] *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+
+/* ---------- 系统的辅助设置 ---------- */
+/* 减少透明度：毛玻璃换成实色 */
+@media (prefers-reduced-transparency: reduce){
+  .nav.scrolled .nav-inner::before,.hero-plate,.music,.lb-bar,.lightbox .lb-close{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+  :is(.search-dlg,.drawer,.lightbox)::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+/* 提高对比度：次要文字和细线压深一些（:root:root 是为了盖过深色模式那几条同样写在根元素上的 token） */
+@media (prefers-contrast: more){
+  :root:root{--muted:color-mix(in oklch,var(--fg) 82%,var(--bg));--line:color-mix(in oklch,var(--fg) 38%,var(--bg));--ring:color-mix(in oklch,var(--fg) 45%,var(--bg))}
+}
+/* 强制配色（Windows 高对比度）：浏览器换掉所有颜色、去掉阴影和背景图。平时只靠底色、阴影、渐变表示的东西在这里补上
+   边框或系统色，纯装饰的纹理和光斑藏起来 */
+@media (forced-colors: active){
+  .card,.search-box,.nav-pop,.nav-sub,.drawer,.prose.fn-pop,.prose .tabs,.prose :is(a.link-card,a.gh-card),.prose .callout,.prose details.fold,.series,.license{outline:1px solid CanvasText;outline-offset:-1px}
+  .nav.scrolled .nav-inner::before{border-color:CanvasText}
+  /* 半透明的毛玻璃在这里只剩半透明（系统色保留原来的透明度），后面的字会透出来：换成实底 */
+  .nav.scrolled .nav-inner::before,.hero-plate,.music,.lb-bar,.lightbox .lb-close{background:Canvas;-webkit-backdrop-filter:none;backdrop-filter:none}
+  :is(.palette-panel .seg button,.swatches button,.post-actions .like,.m-actions .like)[aria-pressed="true"],
+  :is(.pager a,.bgm-tabs button,.bgm-filter button,.results a).on,
+  :is(.prose .tab-list>button,.moments-tabs button)[aria-selected="true"],
+  :is(.side-nav a,.nav-links a,.toc a).active,.cal-grid .has{outline:2px solid Highlight;outline-offset:-2px}
+  .switch span{forced-color-adjust:none;background:Canvas;box-shadow:inset 0 0 0 1px CanvasText}
+  .switch span::after{background:CanvasText;box-shadow:none}
+  .switch input:checked+span{background:Highlight;box-shadow:none}
+  .switch input:checked+span::after{background:HighlightText}
+  .progress,.loading-bar,.toc-fill,.toc-branch,.music .m-bar i,.bgm-progress::after{forced-color-adjust:none;background:Highlight}
+  .spoiler{forced-color-adjust:none;background:CanvasText;color:CanvasText}
+  .spoiler:is(:hover,:focus){background:Canvas;color:CanvasText}
+  .bubble,.hero-shade,.license::after,.prose .callout-mark,.prose .bili-mark,.burst,.petals{display:none}
+}
 }
 
 /* ---------- 原型之外：真实图片、链接化的元信息、空状态 ---------- */

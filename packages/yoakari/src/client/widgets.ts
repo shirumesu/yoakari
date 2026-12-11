@@ -1,6 +1,8 @@
 // Sidebar cards drawn in the browser: the posting calendar (the visitor's current month). A day with one post
 // links to it; a day with several lists them under the month.
 
+import { motionReduced } from './palette.ts';
+
 type Day = { d: string; t: string; u: string };
 
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
@@ -67,10 +69,13 @@ export function calendar() {
       if (day) return showDay(day);
       const b = t.closest<HTMLButtonElement>('[data-cal]');
       if (!b) return;
-      month += Number(b.dataset.cal);
+      const dir = Number(b.dataset.cal);
+      month += dir;
       if (month < 0) [month, year] = [11, year - 1];
       if (month > 11) [month, year] = [0, year + 1];
       draw();
+      // the new month slides in from the side it was asked for
+      if (!motionReduced()) grid.animate({ opacity: [0, 1], translate: [`${dir * 14}px 0`, '0 0'] }, { duration: 320, easing: 'cubic-bezier(.25,1,.5,1)' });
     };
     box.addEventListener('click', onClick);
     draw();

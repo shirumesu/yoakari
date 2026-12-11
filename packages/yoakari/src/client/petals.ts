@@ -12,6 +12,7 @@ export function startPetals() {
   if (!ctx) throw new Error('yoakari: 2d canvas context unavailable');
   let petals: Petal[] = [];
   let raf = 0;
+  let last = 0;
   let W = 0;
   let H = 0;
   // the theme's hue, read when it can change (the palette) rather than on every frame
@@ -52,13 +53,17 @@ export function startPetals() {
     ctx.lineTo(0, -s * 0.72);
     ctx.lineTo(s * 0.18, -s);
   };
+  // speeds are per 60 Hz frame: a step is scaled by the time actually passed, so a 120 Hz screen does not fall
+  // twice as fast; a long gap (a dropped run of frames) counts as one frame instead of a jump
   const frame = (t: number) => {
+    const k = last ? Math.min(t - last, 50) / (1000 / 60) : 1;
+    last = t;
     ctx.clearRect(0, 0, W, H);
     for (const p of petals) {
-      p.y += p.vy;
-      p.x += p.vx + Math.sin(t / 1600 + p.ph) * p.sway * 0.3;
-      p.rot += p.vr;
-      p.flip += p.vf;
+      p.y += p.vy * k;
+      p.x += (p.vx + Math.sin(t / 1600 + p.ph) * p.sway * 0.3) * k;
+      p.rot += p.vr * k;
+      p.flip += p.vf * k;
       if (p.y > H + 30 || p.x > W + 40) Object.assign(p, spawn(false));
       ctx.save();
       ctx.translate(p.x, p.y);
@@ -74,6 +79,7 @@ export function startPetals() {
   const run = (on: boolean) => {
     cancelAnimationFrame(raf);
     raf = 0;
+    last = 0;
     ctx.clearRect(0, 0, W, H);
     if (!on || motionReduced() || !effectOn('petals')) return;
     const n = W < 700 ? 12 : 24;

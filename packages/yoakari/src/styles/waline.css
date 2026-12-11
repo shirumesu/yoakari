@@ -40,8 +40,8 @@
 @layer yoakari {
 /* 文章底部：喜欢、去评论 */
 .post-actions{display:flex;justify-content:center;gap:12px;margin:4px 0 6px}
-.post-actions>*{display:inline-flex;align-items:center;gap:6px;padding:8px 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:14px;text-decoration:none;cursor:pointer;transition:transform .2s,background .2s,color .2s,border-color .2s}
-.post-actions>*:hover{transform:translateY(-2px);border-color:var(--primary);color:var(--primary-text)}
+.post-actions>*{display:inline-flex;align-items:center;gap:6px;padding:8px 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:14px;text-decoration:none;cursor:pointer;transition:transform .2s,background .2s,color .2s,border-color .2s,var(--t-press)}
+@media (hover:hover){.post-actions>*:hover{transform:translateY(-2px);border-color:var(--primary);color:var(--primary-text)}}
 .post-actions b{font-weight:400;font-variant-numeric:tabular-nums}
 .like[aria-pressed="true"]{color:var(--primary-text);border-color:var(--primary);background:var(--primary-soft)}
 .like[aria-pressed="true"] .i{fill:currentColor}
@@ -64,7 +64,7 @@
 .user-menu{min-width:160px;flex-direction:column;padding:8px;border-radius:14px}
 .user-menu:popover-open{display:flex}
 .user-menu b{padding:4px 10px 8px;font-size:13.5px;border-bottom:1px dashed var(--line);margin-bottom:4px}
-.user-menu a,.user-menu button{display:flex;align-items:center;gap:8px;padding:7px 10px;border:0;border-radius:9px;background:transparent;color:var(--fg);font:inherit;font-size:13.5px;text-align:left;text-decoration:none;cursor:pointer}
+.user-menu a,.user-menu button{display:flex;align-items:center;gap:8px;padding:7px 10px;border:0;border-radius:6px;background:transparent;color:var(--fg);font:inherit;font-size:13.5px;text-align:left;text-decoration:none;cursor:pointer;transition:background .15s,color .15s,var(--t-press)}
 .user-menu a:hover,.user-menu button:hover{background:var(--primary-soft);color:var(--primary-text)}
 .user-menu a[hidden]{display:none}
 }

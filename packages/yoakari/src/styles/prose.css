@@ -2,7 +2,8 @@
 /* 中文排版：中文和西文、数字之间自动留一点空（text-autospace），行首的全角开引号去掉半格空白，
    让每行左边对齐（text-spacing-trim）；标题各行长度均衡，段落避免最后一行只剩一两个字。
    都是渐进增强，不支持的浏览器照常排版 */
-.prose{font-size:16px;line-height:1.95;max-width:72ch;text-autospace:normal;text-spacing-trim:trim-start}
+/* 一段里放不下的长串（网址、哈希、命令行）在栏内折行，不把栏撑宽：手机上多出来的部分会被页面切掉 */
+.prose{font-size:16px;line-height:1.95;max-width:72ch;text-autospace:normal;text-spacing-trim:trim-start;overflow-wrap:break-word}
 .prose>*:first-child{margin-top:0}
 .prose p{margin:1em 0}
 .prose :is(p,li,figcaption,blockquote){text-wrap:pretty}
@@ -27,7 +28,8 @@
 .prose blockquote p{margin:0;font-size:16.5px;line-height:1.9;letter-spacing:.02em}
 .prose blockquote cite{display:block;margin-top:6px;text-align:right;font-style:normal;font-size:13px;color:var(--muted)}
 .prose blockquote cite::before{content:"—— "}
-.prose :not(pre)>code{font-family:var(--font-mono);font-size:.86em;padding:.12em .42em;border-radius:6px;background:var(--primary-soft);color:var(--primary-text)}
+.prose :not(pre)>code{font-family:var(--font-mono);font-size:.86em;padding:.12em .42em;border-radius:6px;background:var(--primary-soft);color:var(--primary-text);
+  overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .prose kbd{font-family:var(--font-mono);font-size:.82em;padding:.1em .5em;border-radius:6px;border:1px solid var(--line);border-bottom-width:3px;background:var(--card)}
 .prose ruby rt{font-size:.6em;color:var(--muted)}
 .spoiler{background:var(--fg);color:transparent;border-radius:4px;padding:0 3px;cursor:help;transition:background .3s,color .3s}
@@ -123,7 +125,7 @@
 .prose .tabs{margin:1.5em 0;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
 .prose .tab-list{display:flex;gap:2px;overflow-x:auto;padding:4px 8px 0;border-bottom:1px solid var(--line);font-size:14px;scrollbar-width:none}
 .prose .tab-list>button{position:relative;flex:none;padding:8px 12px;border:0;border-radius:10px 10px 0 0;background:none;cursor:pointer;opacity:.62}
-.prose .tab-list>button:hover{opacity:1;background:var(--hover)}
+@media (hover:hover){.prose .tab-list>button:hover{opacity:1;background:var(--hover)}}
 .prose .tab-list>button[aria-selected="true"]{opacity:1;color:var(--primary-text);font-weight:700}
 .prose .tab-list>button[aria-selected="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--primary)}
 .prose .tab-list>button:focus-visible{outline-offset:-2px}
@@ -160,7 +162,7 @@
 /* ---------- 按钮 ---------- */
 .prose a.btn-link{display:inline-flex;align-items:center;gap:6px;margin:2px 0;padding:4px 16px;border-radius:999px;background:var(--btn);color:var(--on-accent);
   font-size:14px;font-weight:700;line-height:1.7;text-decoration:none;box-shadow:0 4px 14px var(--btn-shadow)}
-.prose a.btn-link:hover{translate:0 -2px}
+@media (hover:hover){.prose a.btn-link:hover{translate:0 -2px}}
 .prose a.btn-link .ico{width:14px;height:14px}
 
 /* ---------- 时间线：左边一条细线串起圆点，粗体的开头是日期 ---------- */
@@ -197,7 +199,7 @@
 /* ---------- 链接卡片 / GitHub 仓库卡片 ---------- */
 .prose :is(a.link-card,a.gh-card){display:flex;margin:1.4em 0;border-radius:14px;background:var(--card);color:var(--fg);text-decoration:none;
   box-shadow:inset 0 0 0 1px var(--line)}
-.prose :is(a.link-card,a.gh-card):hover{box-shadow:inset 0 0 0 1px var(--ring),var(--shadow);translate:0 -2px}
+@media (hover:hover){.prose :is(a.link-card,a.gh-card):hover{box-shadow:inset 0 0 0 1px var(--ring),var(--shadow);translate:0 -2px}}
 .prose a.link-card{gap:14px;align-items:center;padding:14px 14px 14px 18px}
 .prose .lc-text{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
 .prose .lc-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15.5px;font-weight:700;line-height:1.5}
@@ -234,6 +236,7 @@
 
 /* ---------- 看大图 ---------- */
 .prose img.zoomable{cursor:zoom-in}
+.prose img.zoomable:focus-visible{outline-offset:3px;border-radius:12px}
 .lightbox{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;color:var(--fg);overflow:hidden;touch-action:pinch-zoom}
 .lightbox[open]{display:grid;place-items:center}
 .lightbox::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2)}
@@ -244,8 +247,8 @@
 .lb-cap{min-width:0;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb-cap:empty{display:none}
 .lb-count{flex:none;padding:0 6px;color:var(--muted);font-variant-numeric:tabular-nums}
-.lightbox button{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
-.lightbox button:hover:not(:disabled){background:var(--hover)}
+.lightbox button{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;transition:background .2s,opacity .2s,var(--t-press)}
+@media (hover:hover){.lightbox button:hover:not(:disabled){background:var(--hover)}}
 .lightbox button:disabled{opacity:.35;cursor:default}
 .lightbox button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .lb-prev svg{rotate:90deg}
@@ -255,15 +258,26 @@
 
 /* ---------- 动效：系统或访客设置了「减少动态效果」时都不动 ---------- */
 @media (prefers-reduced-motion: no-preference){
-  :root:not([data-motion="reduced"]) :is(.prose .fold-icon,.prose a.btn-link){transition:rotate .25s var(--ease),translate .25s var(--ease)}
-  :root:not([data-motion="reduced"]) .prose :is(a.link-card,a.gh-card){transition:box-shadow .25s,translate .25s var(--ease)}
-  :root:not([data-motion="reduced"]) .prose .tab-list>button{transition:opacity .2s,background .2s}
+  :root:not([data-motion="reduced"]) :is(.prose .fold-icon,.prose a.btn-link){transition:rotate .25s var(--ease),translate .25s var(--ease),var(--t-press)}
+  :root:not([data-motion="reduced"]) .prose :is(a.link-card,a.gh-card){transition:box-shadow .25s,translate .25s var(--ease),var(--t-press)}
+  :root:not([data-motion="reduced"]) .prose .tab-list>button{transition:opacity .2s,background .2s,var(--t-press)}
   :root:not([data-motion="reduced"]) .prose .fold::details-content{transition:block-size .3s var(--ease),content-visibility .3s allow-discrete}
   :root:not([data-motion="reduced"]) .prose .sidenote{transition:border-color .2s,color .2s}
   :root:not([data-motion="reduced"]) .prose .footnotes li{transition:background .4s}
   :root:not([data-motion="reduced"]) .prose .bili-play{transition:scale .25s var(--ease)}
-  :root:not([data-motion="reduced"]) .prose a.bili-poster:hover .bili-play{scale:1.08}
+  @media (hover:hover){:root:not([data-motion="reduced"]) .prose a.bili-poster:hover .bili-play{scale:1.08}}
   :root:not([data-motion="reduced"]) .lightbox[open]::backdrop{animation:lb-fade .3s ease-out}
+  /* 换标签：新的一栏轻轻浮上来，选中标签下的横线从中间长出来 */
+  :root:not([data-motion="reduced"]) .prose .tab-panel.on{animation:tab-in .32s var(--ease) both}
+  :root:not([data-motion="reduced"]) .prose .tab-list>button[aria-selected="true"]::after{animation:tab-line .4s var(--ease-expo) both}
+}
+@keyframes tab-in{from{opacity:0;translate:0 4px}}
+@keyframes tab-line{from{scale:0 1}}
+/* 脚注弹窗：从脚注号那里浮出，收起比出现快 */
+@supports selector(:popover-open){
+  .prose.fn-pop{opacity:0;scale:.96;transition:opacity .12s var(--ease-in),scale .12s var(--ease-in),overlay .12s allow-discrete,display .12s allow-discrete}
+  .prose.fn-pop:popover-open{opacity:1;scale:1;transition:opacity .18s var(--ease),scale .3s var(--ease-expo),overlay .18s allow-discrete,display .18s allow-discrete}
+  @starting-style{.prose.fn-pop:popover-open{opacity:0;scale:.96}}
 }
 .prose .fold::details-content{block-size:0;overflow:clip}
 .prose .fold[open]::details-content{block-size:auto}
