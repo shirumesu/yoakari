@@ -10,12 +10,11 @@
   // settings alone, so they are drawn live with the site's own components; the others need what the build fetches
   // (Bangumi collections, friends' feeds and screenshots, the moments), so the site's page as last published shows.
   import BookmarkGroups from '../../components/BookmarkGroups.svelte';
-  import ProjectWall from '../../components/ProjectWall.svelte';
+  import ProjectCards from '../../components/ProjectCards.svelte';
   import { configSchema } from '../../config.ts';
   import { site } from './env.ts';
   import Ico from './Ico.svelte';
   import { settings } from './settings.svelte.ts';
-  import { previewOf } from './site-images.svelte.ts';
   import { split, toggleWhole } from './split.svelte.ts';
 
   interface Props { page: PreviewPage }
@@ -28,11 +27,6 @@
   const bookmarks = $derived(page === 'bookmarks' ? configSchema.shape.bookmarks.safeParse(settings.data?.bookmarks) : null);
   const projects = $derived(page === 'projects' ? configSchema.shape.projects.safeParse(settings.data?.projects) : null);
   const parsed = $derived(bookmarks ?? projects);
-  /** The pictures of the 图片 tiles, as the settings form shows them (picked in the studio, in the repository, or a URL). */
-  const photos = $derived((projects?.data?.items ?? []).map((p) => {
-    const preview = p.image ? previewOf(p.image) : null;
-    return preview && 'url' in preview ? preview.url : undefined;
-  }));
 
   /** The page as the site has it now: the path in the settings it was built with. */
   const built = $derived(site[page]);
@@ -59,10 +53,9 @@
       {:else if !parsed?.data}
         <p class="st-pv-note"><Ico name="info" small />这个页面还没开，启用后这里就有预览。</p>
       {:else}
-        <!-- the tiles' pointer effects follow the mouse here too -->
         <div class="st-pv-site" style:width="{LIVE_WIDTH}px" style:zoom>
           {#if bookmarks?.data}<BookmarkGroups page={bookmarks.data} />{/if}
-          {#if projects?.data}<ProjectWall items={projects.data.items} {photos} />{/if}
+          {#if projects?.data}<ProjectCards items={projects.data.items} />{/if}
         </div>
       {/if}
     {:else if href}

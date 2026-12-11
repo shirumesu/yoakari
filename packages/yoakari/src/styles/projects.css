@@ -1,106 +1,20 @@
-/* 项目页的项目墙（ProjectWall.svelte）：每个项目一块小组件，大小和样式各自选。
-   写作室的站点设置也用它画实时预览，所以列数按墙自己的宽度定（容器查询），不看窗口 */
+/* 项目页的卡片（ProjectCards.svelte）：网站的项目页和写作室的实时预览共用 */
 @layer yoakari {
-.pj-wall{container:pj-wall/inline-size}
-/* 格子是正方形：行高等于列宽，跟着墙宽变；dense 让小块补进大块留下的空位 */
-.pj-grid{--cols:2;--gap:12px;list-style:none;margin:0;padding:0;display:grid;gap:var(--gap);grid-auto-flow:row dense;
-  grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:calc((100cqi - (var(--cols) - 1) * var(--gap)) / var(--cols))}
-@container pj-wall (min-width:520px){.pj-grid{--cols:3;--gap:14px}}
-@container pj-wall (min-width:760px){.pj-grid{--cols:4;--gap:16px}}
-.pj-medium{grid-column:span 2}
-.pj-tall{grid-row:span 2}
-.pj-large{grid-column:span 2;grid-row:span 2}
-
-/* 一块：平面的，和站里其他卡片（.card、书签）一个做法：一层底色、主题的圆角和阴影，不叠渐变、光和模糊。
-   图标和状态在上，名字、说明、标签和网址沉到底下，中间留空，像手机上的小组件。
-   --ink / --soft-ink 是字色；--tile / --tile-fg 是图标底和底上的字，和书签一样按项目的颜色；底色由样式决定（下面「样式」一节） */
-.pj{--pad:16px;--ink:var(--fg);--soft-ink:var(--muted);
-  --tile:light-dark(oklch(.93 .04 var(--tone)),oklch(.33 .045 var(--tone)));--tile-fg:light-dark(oklch(.47 .09 var(--tone)),oklch(.86 .07 var(--tone)));
-  container-type:size;position:relative;overflow:hidden;box-sizing:border-box;border-radius:var(--r);padding:var(--pad);
-  color:var(--ink);background:var(--card);box-shadow:var(--shadow);
-  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto auto;gap:8px 12px;
-  grid-template-areas:"icon status" ". ." "name name" "desc desc" "tags tags" "host host";
-  transition:transform .32s var(--ease),box-shadow .32s var(--ease),var(--t-press)}
-@media (hover:hover){
-  .pj:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover)}
-  .pj:hover .pj-host{color:var(--hover-ink,var(--primary-text))}
-  .pj:hover .pj-host .i{opacity:1}
-}
-.pj:has(.pj-name a:focus-visible){outline:3px solid var(--focus-ring);outline-offset:3px}
-:root:not([data-motion="reduced"]) .pj{animation:pj-in .6s var(--ease-expo) calc(min(var(--i), 12) * 40ms) backwards}
-@keyframes pj-in{from{opacity:0;translate:0 12px}}
-
-.pj .pj-icon{grid-area:icon}
-/* 状态：一个点加两个字，点的颜色就是状态（在做绿、维护中蓝、暂停黄、已归档灰） */
-.pj-status{--dot:currentColor;grid-area:status;justify-self:end;align-self:start;display:inline-flex;align-items:center;gap:6px;
-  font-size:12px;line-height:1.6;white-space:nowrap;color:var(--soft-ink)}
-.pj-status::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--dot)}
-.pj-status[data-status="active"]{--dot:oklch(.7 .11 150)}
-.pj-status[data-status="maintained"]{--dot:var(--blue)}
-.pj-status[data-status="paused"]{--dot:oklch(.77 .1 75)}
-.pj-name{grid-area:name;margin:0;font-size:var(--name,15.5px);font-weight:700;line-height:1.35;letter-spacing:.01em;overflow-wrap:anywhere;
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.pj-name a{color:inherit;text-decoration:none;outline:none}
-.pj-name a::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit}
-.pj-desc{grid-area:desc;align-self:start;margin:0;font-size:13px;line-height:1.65;color:var(--soft-ink);overflow-wrap:anywhere;
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,2);overflow:hidden}
-.pj-tags{grid-area:tags;margin:0;min-width:0;font-size:12px;line-height:1.6;color:var(--soft-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pj-host{grid-area:host;align-self:end;justify-self:start;display:inline-flex;align-items:center;gap:4px;font-family:var(--font-mono);font-size:11.5px;
-  color:var(--soft-ink);transition:color .2s}
-.pj-host .i{opacity:0;transition:opacity .2s}
-
-/* 小（1×1）：只放名字和说明；格子太矮就不放说明 */
-.pj-small{grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"icon status" ". ." "name name" "desc desc"}
-.pj-small :is(.pj-tags,.pj-host){display:none}
-@container (max-height:190px){.pj-small .pj-desc{display:none}}
-/* 中（2×1）：图标在左，名字和状态在它右边；标签和网址同一行，标签放不下就省略 */
-.pj-medium{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto;
-  grid-template-areas:"icon name name" "icon status ." "desc desc desc" "tags tags host"}
-.pj-medium{--name:17px}
-.pj-medium .pj-name{-webkit-line-clamp:1;align-self:end}
-.pj-medium .pj-status{justify-self:start}
-.pj-medium .pj-tags{align-self:end}
-@container (max-height:160px){.pj-medium .pj-desc{--lines:1}}
-/* 竖（1×2）、大（2×2）：图标放大，说明多放几行 */
-.pj-tall .pj-icon{width:56px;height:56px;border-radius:15px;font-size:22px}
-.pj-tall{--name:19px;gap:10px 12px}
-.pj-tall .pj-name{-webkit-line-clamp:3}
-.pj-tall .pj-desc{--lines:6}
-.pj-large .pj-icon{width:64px;height:64px;border-radius:17px;font-size:26px}
-.pj-large .pj-icon img{padding:10px}
-.pj-large{--pad:22px;--name:26px;gap:12px 14px}
-.pj-large .pj-desc{--lines:4;font-size:14.5px}
-.pj-large .pj-host{font-size:12px}
-
-/* ---------- 样式：都是一层平的底色 ---------- */
-/* 卡片（默认）就是上面的样子。整块铺颜色的两种（浅色、实色）没选颜色时用主题的主色，不按名字随机配，墙上不会花 */
-.pj-tint,.pj-solid{--fill:var(--hue,var(--h))}
-/* 浅色：整块铺一层很浅的项目颜色；图标底换成卡片的颜色，免得和底色糊成一片 */
-.pj-tint{--soft-ink:light-dark(oklch(.45 .035 var(--fill)),oklch(.78 .025 var(--fill)));--tile:var(--card);
-  background:light-dark(oklch(.955 .026 var(--fill)),oklch(.27 .03 var(--fill)))}
-/* 实色：整块铺项目颜色、白字；颜色压在中等亮度，浅字的对比度够读（4.5:1 以上） */
-.pj-solid{--ink:oklch(.985 .005 var(--fill));--soft-ink:oklch(.93 .022 var(--fill));--hover-ink:var(--ink);
-  --tile:oklch(.98 .01 var(--fill));--tile-fg:oklch(.5 .09 var(--fill));
-  background:light-dark(oklch(.52 .085 var(--fill)),oklch(.42 .07 var(--fill)))}
-.pj-solid .pj-status{--dot:currentColor}
-/* 图片：图在上半、贴着边（中号在右半），字在图下面的卡片底上；图就代表这个项目，不再放图标。
-   没放图的时候（写作室里刚选上这个样式）照卡片排 */
-.pj-photo-img{grid-area:media;display:block;width:calc(100% + 2 * var(--pad));height:calc(100% + var(--pad));margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
-  object-fit:cover;background:var(--tile)}
-.pj-photo:has(.pj-photo-img){grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto auto auto;
-  grid-template-areas:"media media" "name status" "desc desc" "tags tags" "host host"}
-.pj-photo:has(.pj-photo-img) .pj-icon{display:none}
-.pj-photo:has(.pj-photo-img) .pj-status{align-self:center}
-.pj-photo:has(.pj-photo-img) .pj-desc{--lines:2}
-.pj-small.pj-photo:has(.pj-photo-img){grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"media media" "name name"}
-.pj-small.pj-photo:has(.pj-photo-img) :is(.pj-status,.pj-desc){display:none}
-.pj-medium.pj-photo:has(.pj-photo-img){grid-template-columns:minmax(0,1fr) auto 44%;grid-template-rows:auto minmax(0,1fr) auto;
-  grid-template-areas:"name status media" "desc desc media" "tags host media";column-gap:14px}
-.pj-medium.pj-photo:has(.pj-photo-img) .pj-name{align-self:start}
-.pj-medium .pj-photo-img{width:calc(100% + var(--pad));height:calc(100% + 2 * var(--pad));margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0}
-
-/* 暂停、已归档的项目褪一点色 */
-.pj-dim{filter:saturate(.45)}
-
-@media (forced-colors:active){.pj{outline:1px solid CanvasText;outline-offset:-1px}}
+.pj-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.pj-card{--tile:light-dark(oklch(.93 .04 var(--tone)),oklch(.33 .045 var(--tone)));--tile-fg:light-dark(oklch(.47 .09 var(--tone)),oklch(.86 .07 var(--tone)));position:relative;overflow:hidden;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:16px 18px 14px;transition:transform .32s var(--ease),box-shadow .32s var(--ease)}
+.pj-card::before{content:"";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;background:radial-gradient(closest-side,var(--tile),transparent);opacity:.7;pointer-events:none}
+.pj-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover)}
+.pj-card header{display:flex;align-items:center;gap:12px}
+.pj-card h2{margin:0;font-size:16.5px;line-height:1.35}
+.pj-card h2 a{text-decoration:none}
+.pj-card h2 a::after{content:"";position:absolute;inset:0}
+.pj-card:hover h2 a{color:var(--primary-text)}
+.pj-status{display:inline-block;margin-top:2px;padding:0 9px;border-radius:999px;font-size:11.5px;background:var(--primary-soft);color:var(--primary-text)}
+.pj-card.paused .pj-status,.pj-card.archived .pj-status{background:var(--bg2);color:var(--muted)}
+.pj-desc{margin:0;font-size:13.5px;line-height:1.7;color:var(--muted)}
+.pj-tags{margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.pj-tags span{font-size:12px;padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.pj-card footer{margin-top:auto;display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--muted)}
+.pj-card footer a{position:relative;z-index:1;display:inline-flex;align-items:center;gap:4px;font-family:var(--font-mono);text-decoration:none;color:var(--muted)}
+.pj-card footer a:hover{color:var(--primary-text)}
 }

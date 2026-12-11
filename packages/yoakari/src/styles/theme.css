@@ -388,7 +388,7 @@ html{-webkit-tap-highlight-color:transparent}
   .bgm-tabs button,.bgm-more,.bgm-retry,.bgm-filter button,.bm-index a,.side-tablist button,.moments-tabs button,.m-actions button,.post-actions>*,.fr-copy,.fr-latest,
   .series-step a,.user-menu :is(a,button),.music .disc,.music .m-next,.lightbox button,.prose a.btn-link,.prose .tab-list>button):active:not(:disabled){
   scale:var(--press);transition-duration:.1s;transition-timing-function:var(--ease)}
-:root:not([data-motion="reduced"]) :is(.post-card,.bm-card,.pj,a.bgm-card,.fr-card,.prose a.link-card,.prose a.gh-card,.post-nav a,.related a,.recent a):active{
+:root:not([data-motion="reduced"]) :is(.post-card,.bm-card,.pj-card,a.bgm-card,.fr-card,.prose a.link-card,.prose a.gh-card,.post-nav a,.related a,.recent a):active{
   scale:.985;transition-duration:.12s;transition-timing-function:var(--ease)}
 
 @media (max-width:960px){
