@@ -9,7 +9,6 @@
   // Beside the settings of a page: what the page looks like. The bookmarks and projects pages come from the
   // settings alone, so they are drawn live with the site's own components; the others need what the build fetches
   // (Bangumi collections, friends' feeds and screenshots, the moments), so the site's page as last published shows.
-  import { wallPointer } from '../../client/wall.ts';
   import BookmarkGroups from '../../components/BookmarkGroups.svelte';
   import ProjectWall from '../../components/ProjectWall.svelte';
   import { configSchema } from '../../config.ts';
@@ -61,7 +60,7 @@
         <p class="st-pv-note"><Ico name="info" small />这个页面还没开，启用后这里就有预览。</p>
       {:else}
         <!-- the tiles' pointer effects follow the mouse here too -->
-        <div class="st-pv-site" style:width="{LIVE_WIDTH}px" style:zoom {@attach wallPointer}>
+        <div class="st-pv-site" style:width="{LIVE_WIDTH}px" style:zoom>
           {#if bookmarks?.data}<BookmarkGroups page={bookmarks.data} />{/if}
           {#if projects?.data}<ProjectWall items={projects.data.items} {photos} />{/if}
         </div>
