@@ -91,13 +91,15 @@ export function rollNumbers() {
       }),
     );
   }
+  // rolls as soon as any of it shows: the sidebar's numbers can sit at the very bottom of a short window and stay
+  // there (the sidebar is pinned), so a margin that left out the bottom edge kept them at 0 while on screen
   const io = new IntersectionObserver((entries) => {
     for (const en of entries) {
       if (!en.isIntersecting) continue;
       en.target.classList.add('rolled');
       io.unobserve(en.target);
     }
-  }, { rootMargin: '0px 0px -10% 0px' });
+  });
   els.forEach((el) => io.observe(el));
   return () => io.disconnect();
 }
