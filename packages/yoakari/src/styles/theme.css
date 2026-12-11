@@ -161,8 +161,6 @@ button{font:inherit;color:inherit}
 .side-nav a{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:6px;text-decoration:none;font-size:14.5px;transition:background .2s,color .2s,transform .32s var(--ease),var(--t-press)}
 @media (hover:hover){.side-nav a:hover{background:var(--primary-soft);color:var(--primary-text);transform:translateX(3px)}}
 .side-nav a.active{background:var(--btn);color:var(--on-accent);box-shadow:0 6px 16px var(--btn-shadow);transform:none}
-.notice{padding:14px 16px;font-size:13px;color:var(--muted)}
-.notice h3{margin:0 0 4px;font-size:14px;color:var(--fg);display:flex;align-items:center;gap:6px}
 .toc-card{padding:14px 12px 12px}
 .toc-title{display:flex;align-items:center;gap:6px;margin:0 0 8px 4px;font-size:14px;color:var(--primary-text)}
 /* 目录：一条细轨道 + 一朵会滑动的小花。读过的部分轨道被染色；进入小标题时，从轨道长出一截横枝，小花沿枝条往里挪 */
