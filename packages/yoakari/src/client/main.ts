@@ -11,6 +11,7 @@ import { nextStyles } from './styles.ts';
 import { waline } from './waline.ts';
 import { daysSince } from '../utils/days.ts';
 import { calendar, sideTabs } from './widgets.ts';
+import { wallPointer } from './wall.ts';
 
 const root = document.documentElement;
 // iOS Safari only applies :active (the press feedback, theme.css) on pages that listen for touches
@@ -206,6 +207,8 @@ document.addEventListener('astro:page-load', () => {
   lastY = sideY = scrollY;
   $('#yk-nav')?.classList.toggle('scrolled', scrollY >= NAV_TOP);
   cleanups.push(sidebar(), toc(), uptime(), outdated(), mermaid(), initProse(), palette(), rollNumbers(), heroMotion(), idleOffscreen(), calendar(), sideTabs(), lost(), waline());
+  const wall = $('.pj-wall');
+  if (wall) cleanups.push(wallPointer(wall));
   onScroll();
   closeDrawer();
 });

@@ -41,6 +41,8 @@
   --cl1:.86; --cl2:.82; --cl3:.91; --cl4:.87; --cc1:.07; --cc2:.06; --cc3:.035; --cc4:.045;  /* 封面渐变的亮度 / 彩度 */
   --code-bg:oklch(.975 .006 var(--h));
   --callout-l:.50;
+  /* 深色模式时为 1：给不能用 light-dark() 的数值（透明度之类）跟着换，比如 projects.css 的特效 */
+  --dark:0;
   /* 系统字体：正文字体只含构建时页面里出现过的字，运行时才来的文字（评论、番组条目、搜索框里打的字）整段用它，
      免得一句话里两种字体混排 */
   --font-system:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
@@ -80,6 +82,7 @@
     --cl1:.42; --cl2:.36; --cl3:.30; --cl4:.27; --cc1:.05; --cc2:.045; --cc3:.022; --cc4:.028;
     --code-bg:oklch(.20 .012 var(--hn));
     --callout-l:.82;
+    --dark:1;
     color-scheme:dark;
   }
 }
@@ -101,6 +104,7 @@
   --cl1:.42; --cl2:.36; --cl3:.30; --cl4:.27; --cc1:.05; --cc2:.045; --cc3:.022; --cc4:.028;
   --code-bg:oklch(.20 .012 var(--hn));
   --callout-l:.82;
+  --dark:1;
   color-scheme:dark;
 }
 }

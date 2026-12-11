@@ -134,6 +134,8 @@ export default function yoakari(userConfig?: YoakariUserConfig): AstroIntegratio
           slides: config.hero.slides.map((s, i) => localImage(s, astroConfig.root, `hero.slides.${i}`) ?? { url: s }),
           // friends.items[i].screenshot as `./path` (one given as a public/ path or URL is used as written)
           friends: (config.friends?.items ?? []).map((f, i) => localImage(f.screenshot, astroConfig.root, `friends.items.${i}.screenshot`)),
+          // projects.items[i].image as `./path`, likewise
+          projects: (config.projects?.items ?? []).map((p, i) => localImage(p.image, astroConfig.root, `projects.items.${i}.image`)),
         };
 
         const fonts = config.webFonts
@@ -214,6 +216,8 @@ declare module 'virtual:yoakari/images' {
     slides: Array<import('astro').ImageMetadata | string>;
     /** \`friends.items[i].screenshot\` when given as \`./path\`, null otherwise. */
     friends: Array<import('astro').ImageMetadata | null>;
+    /** \`projects.items[i].image\` when given as \`./path\`, null otherwise. */
+    projects: Array<import('astro').ImageMetadata | null>;
   };
   export default images;
 }
@@ -283,7 +287,7 @@ function virtualModules(
   config: YoakariConfig,
   customCss: string[],
   fonts: { css: string; preload: string; stylesheets: string[] },
-  images: { hero: string | null; avatar: string | null; slides: Array<string | { url: string }>; friends: Array<string | null> },
+  images: { hero: string | null; avatar: string | null; slides: Array<string | { url: string }>; friends: Array<string | null>; projects: Array<string | null> },
   studio: StudioBuildInfo,
 ) {
   const imports = (paths: string[]) => paths.map((p) => `import ${JSON.stringify(p)};`).join('\n');
@@ -295,7 +299,9 @@ function virtualModules(
       `const slides = [${images.slides.map((s, i) => (typeof s === 'string' ? `slide${i}` : JSON.stringify(s.url))).join(', ')}];`,
       ...images.friends.map((path, i) => (path ? `import friend${i} from ${JSON.stringify(path)};` : '')),
       `const friends = [${images.friends.map((path, i) => (path ? `friend${i}` : 'null')).join(', ')}];`,
-      `export default { ${single.map(([name, path]) => `${name}: ${path ? name : 'null'}`).join(', ')}, slides, friends };`,
+      ...images.projects.map((path, i) => (path ? `import project${i} from ${JSON.stringify(path)};` : '')),
+      `const projects = [${images.projects.map((path, i) => (path ? `project${i}` : 'null')).join(', ')}];`,
+      `export default { ${single.map(([name, path]) => `${name}: ${path ? name : 'null'}`).join(', ')}, slides, friends, projects };`,
     ].join('\n'),
     'virtual:yoakari/config': `export default ${JSON.stringify(config)};`,
     'virtual:yoakari/custom-css': imports(customCss),

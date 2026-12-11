@@ -1,6 +1,7 @@
 <script lang="ts">
-  // The projects page's wall (`projects` option): a tile per project, as big and in the look its options say. The
-  // site renders it without any script (routes/projects.astro); the studio draws it live beside the settings.
+  // The projects page's wall (`projects` option): a tile per project, as big and with the effect its options say.
+  // The site renders it without any script (routes/projects.astro) and client/wall.ts adds the pointer effects; the
+  // studio draws it live beside the settings.
   import { projectStatus, type YoakariConfig } from '../config.ts';
   import '../styles/pages.css';
   import '../styles/projects.css';
@@ -8,15 +9,23 @@
   import { toneOf } from '../utils/tone.ts';
 
   type Project = NonNullable<YoakariConfig['projects']>['items'][number];
-  interface Props { items: Project[] }
-  let { items }: Props = $props();
+  interface Props {
+    items: Project[];
+    /** The picture of each tile with the 图片 style, as the page can load it (made smaller at build time, or a preview in the studio). */
+    photos: Array<string | undefined>;
+  }
+  let { items, photos }: Props = $props();
 </script>
 
 <div class="pj-wall">
   <ul class="pj-grid">
     {#each items as p, i (i)}
       <li class="pj pj-{p.size} pj-{p.style}" class:pj-dim={p.status === 'paused' || p.status === 'archived'}
-        style:--tone={p.hue ?? toneOf(p.title)} style:--i={i} data-letter={p.title.slice(0, 1)}>
+        style:--tone={p.hue ?? toneOf(p.title)} style:--i={i}>
+        <!-- the effect's layers: the picture, or three patches of light (projects.css) -->
+        <span class="pj-fx" aria-hidden="true">
+          {#if p.style === 'photo'}{#if photos[i]}<img src={photos[i]} alt="" loading="lazy" decoding="async" />{/if}{:else}<i></i><i></i><i></i>{/if}
+        </span>
         <span class="bm-icon pj-icon" aria-hidden="true">
           <span>{p.title.slice(0, 1)}</span>
           {#if p.icon}{@html tileImg(p.icon)}{/if}

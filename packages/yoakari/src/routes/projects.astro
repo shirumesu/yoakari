@@ -1,11 +1,20 @@
 ---
-// The projects page (`projects` option): the wall of project tiles (ProjectWall.svelte, rendered here without any script).
+// The projects page (`projects` option): the wall of project tiles (ProjectWall.svelte, rendered here without any
+// script; client/wall.ts adds the pointer effects). A tile's picture given as `./path` is made smaller here.
+import { getImage } from 'astro:assets';
 import config from 'virtual:yoakari/config';
+import images from 'virtual:yoakari/images';
 import Base from '../components/Base.astro';
 import ProjectWall from '../components/ProjectWall.svelte';
 
 const page = config.projects!;
+/** A large tile is two columns of the main column wide: 960px covers it on a 2× screen at the widths it gets. */
+const PHOTO_WIDTH = 960;
+const photos = await Promise.all(page.items.map(async (p, i) => {
+  const local = images.projects[i];
+  return local ? (await getImage({ src: local, width: Math.min(PHOTO_WIDTH, local.width), format: 'webp' })).src : p.image;
+}));
 ---
 <Base title={page.title} description={page.description} view="page" hero={{ variant: 'page', chip: 'PROJECTS', title: page.title, text: page.description }}>
-  <ProjectWall items={page.items} />
+  <ProjectWall items={page.items} {photos} />
 </Base>

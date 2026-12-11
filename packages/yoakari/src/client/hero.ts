@@ -50,9 +50,9 @@ export function heroMotion() {
   return () => stops.forEach((s) => s());
 }
 
-/** The hero's and the footer's endless animations (drift, waves, bubbles, the beating heart) pause out of view. */
+/** The endless animations of the hero, the footer and the project tiles (drift, waves, bubbles, the beating heart, the tiles' light) pause out of view. */
 export function idleOffscreen() {
-  const els = [...document.querySelectorAll<HTMLElement>('#yk-hero, .footer')];
+  const els = [...document.querySelectorAll<HTMLElement>('#yk-hero, .footer, .pj')];
   const io = new IntersectionObserver((entries) => {
     for (const en of entries) (en.target as HTMLElement).toggleAttribute('data-still', !en.isIntersecting);
   }, { rootMargin: '120px 0px' });
