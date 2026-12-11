@@ -66,15 +66,18 @@ export function waline() {
   const { signal } = abort;
   const stops: Array<() => void> = [() => abort.abort()];
 
-  /* counters: this page's views go up by one; any other path shown is only read */
+  /* counters: this page's views go up by one; any other path shown is only read. A page shown in a frame (the
+     studio's preview of it, PagePreview.svelte) only reads its own too: the author looking at it is not a visit */
   const views = $$('[data-yk-count="pageview"]');
   if (W.pageview && views.length) {
-    const path = here();
+    const path = window.top === window.self ? here() : null;
     const mine = views.filter((el) => el.dataset.path === path);
     const others = views.filter((el) => el.dataset.path !== path);
-    updatePageview({ serverURL, lang, path }).then(([c]) => {
-      for (const el of mine) el.textContent = String(c.time ?? 0);
-    }, failed(mine));
+    if (path) {
+      updatePageview({ serverURL, lang, path }).then(([c]) => {
+        for (const el of mine) el.textContent = String(c.time ?? 0);
+      }, failed(mine));
+    }
     if (others.length) {
       getPageview({ serverURL, lang, paths: others.map((el) => el.dataset.path!), signal }).then((list) => {
         others.forEach((el, i) => (el.textContent = String(list[i].time ?? 0)));

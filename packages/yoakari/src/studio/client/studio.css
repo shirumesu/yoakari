@@ -430,6 +430,18 @@
 .st-set-pick{display:none}
 .st-set-group{margin:14px 0 10px;padding:20px 22px 6px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);animation:st-pop .3s var(--ease-expo) both}
 .st-set-group>h2{margin:0 0 12px;font-size:15px;letter-spacing:.06em}
+/* 页面那几节（书签页、项目页…）右边是那一页的预览（PagePreview.svelte）：页面按网站上的宽度排好，再整体缩到栏宽 */
+.st-settings.with-pv{grid-template-columns:220px minmax(0,1fr) minmax(0,1.1fr)}
+.st-pv{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--bg2)}
+.st-pv-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:16px 16px 10px}
+.st-pv-title{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.st-pv-head .st-link{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
+.st-pv-pane{flex:1;min-height:0;overflow:auto;padding:4px 16px 16px}
+.st-pv-note{display:flex;align-items:center;gap:8px;margin:6px 0;color:var(--muted)}
+/* 网站的 .card 和链接颜色写在 theme.css 里，写作室没有加载它 */
+.st-pv-site a{color:inherit}
+.st-pv-site .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow)}
+.st-pv-frame{display:block;border:0;border-radius:14px;background:var(--bg);box-shadow:var(--shadow)}
 .f{display:grid;gap:5px;margin:0 0 16px}
 .f-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .f-label{font-weight:700;font-size:13.5px}
@@ -571,6 +583,10 @@
   .st-docbar .st-seg button span,.st-docbar .st-btn span{display:none}
   .st-toolbar-hint{display:none}
   .st-brand{display:none}
+  .st-settings.with-pv{grid-template-columns:220px minmax(0,1fr);grid-template-rows:minmax(0,42%) minmax(0,1fr)}
+  .with-pv .st-set-nav{grid-row:1/-1}
+  .with-pv .st-pv{grid-column:2;grid-row:1;border-left:0;border-bottom:1px solid var(--line)}
+  .with-pv .st-set-main{grid-column:2;grid-row:2}
 }
 @media (max-width: 760px){
   .st-top{gap:4px;padding:0 8px}
@@ -589,8 +605,9 @@
   .st-sheet{padding:28px 20px 45vh}
   .st-body textarea.st-title{font-size:25px}
   .st-steps{grid-template-columns:minmax(0,1fr)}
-  .st-settings{grid-template-columns:minmax(0,1fr)}
+  .st-settings,.st-settings.with-pv{grid-template-columns:minmax(0,1fr)}
   .st-set-nav{display:none}
+  .with-pv :is(.st-pv,.st-set-main){grid-column:1}
   .st-set-head>div:first-child{align-self:stretch}
   .st-set-pick{display:flex;gap:6px;margin-bottom:12px}
   .st-set-pick select{flex:1.2}

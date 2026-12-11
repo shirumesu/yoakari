@@ -9,6 +9,7 @@
   import { buildInfo, configPath, site, studio } from './env.ts';
   import Field, { type Schema } from './Field.svelte';
   import Ico from './Ico.svelte';
+  import PagePreview, { isPreviewPage } from './PagePreview.svelte';
   import { resetSettings, setSettings, settings, settingsDirty, settingsProblems, settingsText, usedUploads } from './settings.svelte.ts';
   import { failHere } from './ui.svelte.ts';
   import Wizard from './Wizard.svelte';
@@ -68,6 +69,11 @@
 
   let active = $state(groups[0].title);
   const group = $derived(groups.find((g) => g.title === active) ?? groups[0]);
+  /** A page of the site (书签页, 项目页…) is shown beside its settings. */
+  const preview = $derived.by(() => {
+    const k = group.keys[0];
+    return !found && group.keys.length === 1 && isPreviewPage(k) ? k : null;
+  });
   let main = $state<HTMLElement>();
   function show(title: string) {
     active = title;
@@ -120,7 +126,7 @@
   {/each}
 {/snippet}
 
-<div class="st-settings">
+<div class="st-settings" class:with-pv={preview}>
   {#if !configPath}
     <section class="st-empty">
       <h1>这个站点的设置写在 astro.config 里</h1>
@@ -207,6 +213,7 @@
         {#key group.title}<section class="st-set-group">{@render fields(group.keys)}</section>{/key}
       {/if}
     </div>
+    {#if preview}<PagePreview page={preview} />{/if}
   {/if}
 </div>
 
