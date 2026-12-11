@@ -30,6 +30,7 @@
   --hero-shadow:oklch(1 0 0 / .6);
   --hero-chip:oklch(1 0 0 / .45);
   --hero-veil:oklch(1 0 0 / .16);
+  --nav-veil:oklch(1 0 0 / .6);   /* 横幅最上面压着顶栏的那一条 */
   --on-accent:oklch(.33 .05 var(--h));
   --btn:linear-gradient(to right, oklch(.86 .07 var(--h)), oklch(.86 .06 var(--h3)));
   --btn-shadow:oklch(.72 .08 var(--h) / .28);
@@ -67,7 +68,7 @@
     --fg:oklch(.92 .01 var(--h)); --muted:oklch(.72 .012 var(--hn)); --line:oklch(.31 .012 var(--hn));
     --glass:oklch(.23 .014 var(--hn) / .72); --hover:oklch(.72 .07 var(--h) / .14);
     --mark:oklch(.55 .08 var(--h) / .45); --focus-ring:oklch(.72 .07 var(--h) / .3); --scrim:oklch(.1 .02 var(--hn) / .5);
-    --on-hero:oklch(.95 .01 var(--h)); --hero-shadow:oklch(.15 .02 var(--hn) / .5); --hero-chip:oklch(1 0 0 / .14); --hero-veil:oklch(.15 .02 var(--hn) / .22);
+    --on-hero:oklch(.95 .01 var(--h)); --hero-shadow:oklch(.15 .02 var(--hn) / .5); --hero-chip:oklch(1 0 0 / .14); --hero-veil:oklch(.15 .02 var(--hn) / .22); --nav-veil:oklch(.15 .02 var(--hn) / .55);
     --on-accent:oklch(.22 .03 var(--h));
     --btn:linear-gradient(to right, oklch(.80 .07 var(--h)), oklch(.80 .06 var(--h3)));
     --btn-shadow:oklch(.1 .02 var(--hn) / .5);
@@ -89,7 +90,7 @@
   --fg:oklch(.92 .01 var(--h)); --muted:oklch(.72 .012 var(--hn)); --line:oklch(.31 .012 var(--hn));
   --glass:oklch(.23 .014 var(--hn) / .72); --hover:oklch(.72 .07 var(--h) / .14);
   --mark:oklch(.55 .08 var(--h) / .45); --focus-ring:oklch(.72 .07 var(--h) / .3); --scrim:oklch(.1 .02 var(--hn) / .5);
-  --on-hero:oklch(.95 .01 var(--h)); --hero-shadow:oklch(.15 .02 var(--hn) / .5); --hero-chip:oklch(1 0 0 / .14); --hero-veil:oklch(.15 .02 var(--hn) / .22);
+  --on-hero:oklch(.95 .01 var(--h)); --hero-shadow:oklch(.15 .02 var(--hn) / .5); --hero-chip:oklch(1 0 0 / .14); --hero-veil:oklch(.15 .02 var(--hn) / .22); --nav-veil:oklch(.15 .02 var(--hn) / .55);
   --on-accent:oklch(.22 .03 var(--h));
   --btn:linear-gradient(to right, oklch(.80 .07 var(--h)), oklch(.80 .06 var(--h3)));
   --btn-shadow:oklch(.1 .02 var(--hn) / .5);
