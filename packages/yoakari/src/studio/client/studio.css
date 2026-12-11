@@ -422,9 +422,16 @@
 .st-set-nav>button.on{background:var(--card);color:var(--primary-text);font-weight:700;box-shadow:var(--shadow)}
 .st-set-nav>button .st-dot{margin-left:auto}
 .st-wiz-open{margin:18px 12px 0}
-.st-set-main{overflow:auto;padding:0 clamp(18px,4vw,48px) 30vh}
-.st-set-main>*{max-width:780px}
-.st-set-head{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 8px;padding:22px 0 14px;background:linear-gradient(var(--bg) 82%,transparent)}
+.st-set-main{--pad:clamp(18px,4vw,48px);--col:780px;overflow:auto;padding:0 var(--pad) 30vh}
+.st-set-main>*{max-width:var(--col)}
+/* 顶上这条横跨整栏（卡片滚上来时从它底下过，两边不露出卡片的边和阴影）；字和按钮对齐卡片里面的内容（卡片内边距 24px）。
+   右边距的百分比按栏的内容宽度算：栏比卡片宽时，按钮停在卡片右边往里 24px 的地方 */
+.st-set-head{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;max-width:none;margin:0 calc(-1 * var(--pad)) 8px;
+  padding:22px max(calc(var(--pad) + 24px),calc(100% + var(--pad) - var(--col) + 24px)) 14px calc(var(--pad) + 24px);background:linear-gradient(var(--bg) 82%,transparent)}
+/* 栏窄、标题那块挤不下 16em 时，按钮换到下一行，不往右边溢出 */
+.st-set-head{flex-wrap:wrap;row-gap:10px}
+.st-set-head>div:first-child{flex:1 1 16em;min-width:0}
+.st-set-head>.st-actions{flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
 .st-set-head h1{margin:0;font-size:22px;letter-spacing:.04em}
 .st-set-head p{margin:2px 0 0}
 .st-set-pick{display:none}
@@ -639,11 +646,10 @@
   .st-steps{grid-template-columns:minmax(0,1fr)}
   .st-settings{grid-template-columns:minmax(0,1fr)}
   .st-set-nav{display:none}
-  .st-set-head>div:first-child{align-self:stretch}
   .st-set-pick{display:flex;gap:6px;margin-bottom:12px}
+  .st-set-head>.st-actions{justify-content:flex-start;margin-left:0}
   .st-set-pick select{flex:1.2}
   .st-set-pick input{flex:1}
-  .st-set-head{flex-direction:column}
   .st-commit .st-clist .row{flex-wrap:wrap}
   .st-wiz-cols{grid-template-columns:minmax(0,1fr)}
   .st-wiz-preview{position:static}
