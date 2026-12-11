@@ -11,7 +11,9 @@ import Base from '../components/Base.astro';
 import Icon from '../components/Icon.astro';
 import { avatarUrl } from '../utils/avatar.ts';
 import { type FriendPost, friendPosts, friendShotFile, SHOT_HEIGHT, SHOT_WIDTH, shotSlug } from '../utils/friends.ts';
-import { formatDate, toneOf, url } from '../utils/posts.ts';
+import { formatDate, url } from '../utils/posts.ts';
+import { hostOf } from '../utils/tiles.ts';
+import { toneOf } from '../utils/tone.ts';
 
 const page = config.friends!;
 const site = Astro.site!;
@@ -31,7 +33,7 @@ async function shotOf(i: number): Promise<string | null> {
 const friends = await Promise.all(
   page.items.map(async (f, i) => {
     const [posts, shot] = await Promise.all([friendPosts(f), shotOf(i)]);
-    return { ...f, host: new URL(f.url).host.replace(/^www\./, ''), tone: toneOf(f.name), posts: posts ?? [], shot };
+    return { ...f, host: hostOf(f.url), tone: toneOf(f.name), posts: posts ?? [], shot };
   }),
 );
 const latest: Array<FriendPost & { friend: (typeof friends)[number] }> = friends

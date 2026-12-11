@@ -65,14 +65,6 @@ export function listDescription(lead: string, posts: Post[], max = 160) {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
-/** Hue offsets of the gradient covers; a post always gets the same one. */
-const TONES = [0, 40, 210, 150, 320, 260, 20, 180, 290];
-export function toneOf(id: string) {
-  let h = 0;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return TONES[h % TONES.length];
-}
-
 export function countBy(posts: Post[], pick: (p: Post) => string[]) {
   const map = new Map<string, number>();
   for (const p of posts) for (const k of pick(p)) map.set(k, (map.get(k) ?? 0) + 1);

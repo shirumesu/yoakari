@@ -1,58 +1,11 @@
 ---
-// The projects page (`projects` option): a card per project with its state and tags.
+// The projects page (`projects` option): the wall of project tiles (ProjectWall.svelte, rendered here without any script).
 import config from 'virtual:yoakari/config';
-import '../styles/pages.css';
 import Base from '../components/Base.astro';
-import Icon from '../components/Icon.astro';
-import { toneOf } from '../utils/posts.ts';
+import ProjectWall from '../components/ProjectWall.svelte';
 
 const page = config.projects!;
-const STATUS = { active: '在做', maintained: '维护中', paused: '暂停', archived: '已归档' } as const;
-const hostOf = (href: string) => new URL(href).host.replace(/^www\./, '');
 ---
 <Base title={page.title} description={page.description} view="page" hero={{ variant: 'page', chip: 'PROJECTS', title: page.title, text: page.description }}>
-  <ul class="pj-grid">
-    {page.items.map((p) => (
-      <li>
-        <article class={`card pj-card ${p.status}`} style={`--tone:${toneOf(p.title)}`}>
-          <header>
-            <span class="bm-icon" aria-hidden="true">
-              <span>{p.title.slice(0, 1)}</span>
-              {p.icon && <img src={p.icon} alt="" width="40" height="40" loading="lazy" decoding="async" onload="this.dataset.ok = 1" onerror="this.remove()" />}
-            </span>
-            <div>
-              <h2><a href={p.url} target="_blank" rel="noopener">{p.title}</a></h2>
-              <span class="pj-status">{STATUS[p.status]}</span>
-            </div>
-          </header>
-          {p.description && <p class="pj-desc">{p.description}</p>}
-          {p.tags.length > 0 && <p class="pj-tags">{p.tags.map((t) => <span>{t}</span>)}</p>}
-          <footer>
-            <a href={p.url} target="_blank" rel="noopener">{hostOf(p.url)}<Icon name="external" small /></a>
-          </footer>
-        </article>
-      </li>
-    ))}
-  </ul>
+  <ProjectWall items={page.items} />
 </Base>
-<style is:global>
-  @layer yoakari {
-  .pj-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
-  .pj-card{--tile:light-dark(oklch(.93 .04 var(--tone)),oklch(.33 .045 var(--tone)));--tile-fg:light-dark(oklch(.47 .09 var(--tone)),oklch(.86 .07 var(--tone)));position:relative;overflow:hidden;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:16px 18px 14px;transition:transform .32s var(--ease),box-shadow .32s var(--ease)}
-  .pj-card::before{content:"";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;background:radial-gradient(closest-side,var(--tile),transparent);opacity:.7;pointer-events:none}
-  .pj-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover)}
-  .pj-card header{display:flex;align-items:center;gap:12px}
-  .pj-card h2{margin:0;font-size:16.5px;line-height:1.35}
-  .pj-card h2 a{text-decoration:none}
-  .pj-card h2 a::after{content:"";position:absolute;inset:0}
-  .pj-card:hover h2 a{color:var(--primary-text)}
-  .pj-status{display:inline-block;margin-top:2px;padding:0 9px;border-radius:999px;font-size:11.5px;background:var(--primary-soft);color:var(--primary-text)}
-  .pj-card.paused .pj-status,.pj-card.archived .pj-status{background:var(--bg2);color:var(--muted)}
-  .pj-desc{margin:0;font-size:13.5px;line-height:1.7;color:var(--muted)}
-  .pj-tags{margin:0;display:flex;flex-wrap:wrap;gap:6px}
-  .pj-tags span{font-size:12px;padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
-  .pj-card footer{margin-top:auto;display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--muted)}
-  .pj-card footer a{position:relative;z-index:1;display:inline-flex;align-items:center;gap:4px;font-family:var(--font-mono);text-decoration:none;color:var(--muted)}
-  .pj-card footer a:hover{color:var(--primary-text)}
-  }
-</style>

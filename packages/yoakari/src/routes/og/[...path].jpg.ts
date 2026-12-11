@@ -11,7 +11,8 @@ import { COVER_WIDTH, OG_HEIGHT, postCard, type SiteMark, siteCard } from '../..
 import { imageData, type OgFont, ogFonts, renderJpeg } from '../../og/render.ts';
 import { avatarInitial } from '../../utils/avatar.ts';
 import { sourceOf } from '../../utils/lqip.ts';
-import { formatDate, getPosts, type Post, toneOf } from '../../utils/posts.ts';
+import { formatDate, getPosts, type Post } from '../../utils/posts.ts';
+import { toneOf } from '../../utils/tone.ts';
 
 export const getStaticPaths = (async () => {
   const posts = await getPosts();

@@ -1,0 +1,107 @@
+/* 项目页的项目墙（ProjectWall.svelte）：每个项目一块小组件，大小和样式各自选。
+   写作室的站点设置也用它画实时预览，所以列数按墙自己的宽度定（容器查询），不看窗口 */
+@layer yoakari {
+.pj-wall{container:pj-wall/inline-size}
+/* 格子是正方形：行高等于列宽，跟着墙宽变；dense 让小块补进大块留下的空位 */
+.pj-grid{--cols:2;--gap:12px;list-style:none;margin:0;padding:0;display:grid;gap:var(--gap);grid-auto-flow:row dense;
+  grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:calc((100cqi - (var(--cols) - 1) * var(--gap)) / var(--cols))}
+@container pj-wall (min-width:520px){.pj-grid{--cols:3;--gap:14px}}
+@container pj-wall (min-width:760px){.pj-grid{--cols:4;--gap:16px}}
+.pj-medium{grid-column:span 2}
+.pj-tall{grid-row:span 2}
+.pj-large{grid-column:span 2;grid-row:span 2}
+
+/* 一块：图标和状态在上，名字、说明、标签和网址沉到底下，中间留空，像手机上的小组件。
+   --ink / --soft-ink 是字色，--chip 是图标底、状态和标签的底，--edge 是它们和整块上沿的一道亮边，--glow 是角上那团光 */
+.pj{--ink:light-dark(oklch(.30 .04 var(--tone)),oklch(.95 .015 var(--tone)));--soft-ink:light-dark(oklch(.44 .05 var(--tone)),oklch(.80 .03 var(--tone)));
+  --chip:light-dark(oklch(1 0 0 / .6),oklch(1 0 0 / .09));--edge:light-dark(oklch(1 0 0 / .75),oklch(1 0 0 / .08));
+  container-type:size;position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;border-radius:20px;padding:16px;color:var(--ink);
+  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto auto;gap:8px 12px;
+  grid-template-areas:"icon status" ". ." "name name" "desc desc" "tags tags" "host host";
+  box-shadow:var(--shadow),inset 0 1px 0 var(--edge);transition:transform .45s var(--ease-expo),box-shadow .45s var(--ease),var(--t-press)}
+.pj::before{content:"";position:absolute;z-index:-1;right:-22%;top:-30%;width:75%;aspect-ratio:1;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,var(--glow),transparent);transition:translate .9s var(--ease-expo),scale .9s var(--ease-expo)}
+@media (hover:hover){
+  .pj:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover),inset 0 1px 0 var(--edge)}
+  .pj:hover::before{translate:-10% 12%;scale:1.2}
+  .pj:hover .pj-icon{transform:scale(1.08) rotate(-5deg)}
+  .pj:hover .pj-host .i{opacity:1;translate:0}
+}
+.pj:has(.pj-name a:focus-visible){outline:3px solid var(--focus-ring);outline-offset:3px}
+:root:not([data-motion="reduced"]) .pj{animation:pj-in .7s var(--ease-expo) calc(min(var(--i), 12) * 50ms) backwards}
+@keyframes pj-in{from{opacity:0;translate:0 16px;scale:.96}}
+
+.pj .pj-icon{grid-area:icon;width:44px;height:44px;border-radius:13px;font-size:18px;background:var(--chip);color:var(--ink);
+  box-shadow:inset 0 0 0 1px var(--edge),0 4px 14px oklch(.3 .06 var(--tone) / .12);transition:transform .6s var(--ease-expo)}
+.pj .pj-icon img{padding:7px}
+/* 图标底是半透明的：图标加载好以后把底下的字藏起来，免得透出来 */
+.pj-icon:has(img[data-ok])>span{opacity:0}
+.pj-status{grid-area:status;justify-self:end;align-self:start;display:inline-flex;align-items:center;gap:5px;padding:1px 10px;border-radius:999px;
+  font-size:11.5px;line-height:1.7;white-space:nowrap;background:var(--chip);color:var(--soft-ink);box-shadow:inset 0 0 0 1px var(--edge)}
+.pj-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55}
+.pj-name{grid-area:name;margin:0;font-size:var(--name,16px);font-weight:800;line-height:1.3;letter-spacing:.01em;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.pj-name a{color:inherit;text-decoration:none;outline:none}
+.pj-name a::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit}
+.pj-desc{grid-area:desc;align-self:start;margin:0;font-size:13px;line-height:1.65;color:var(--soft-ink);overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,2);overflow:hidden}
+.pj-tags{grid-area:tags;margin:0;display:flex;flex-wrap:wrap;gap:6px;max-height:50px;overflow:hidden}
+.pj-tags span{flex:none;padding:0 9px;border-radius:999px;font-size:11.5px;line-height:1.75;background:var(--chip);color:var(--soft-ink);box-shadow:inset 0 0 0 1px var(--edge)}
+.pj-host{grid-area:host;align-self:end;justify-self:start;display:inline-flex;align-items:center;gap:4px;font-family:var(--font-mono);font-size:11.5px;color:var(--soft-ink)}
+.pj-host .i{opacity:0;translate:-3px 0;transition:opacity .2s,translate .35s var(--ease)}
+
+/* 小（1×1）：只放名字和说明；格子太矮就不放说明 */
+.pj-small{grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"icon status" ". ." "name name" "desc desc"}
+.pj-small :is(.pj-tags,.pj-host){display:none}
+@container (max-height:190px){.pj-small .pj-desc{display:none}}
+/* 中（2×1）：图标在左，名字和状态在它右边；标签一行排不下就淡出，网址在右下角 */
+.pj-medium{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto;
+  grid-template-areas:"icon name name" "icon status ." "desc desc desc" "tags tags host"}
+.pj-medium{--name:18px}
+.pj-medium .pj-name{-webkit-line-clamp:1;align-self:end}
+.pj-medium .pj-status{justify-self:start}
+.pj-medium .pj-tags{flex-wrap:nowrap;align-self:end;-webkit-mask-image:linear-gradient(to right,#000 80%,transparent);mask-image:linear-gradient(to right,#000 80%,transparent)}
+@container (max-height:160px){.pj-medium .pj-desc{--lines:1}}
+/* 竖（1×2）、大（2×2）：图标放大，说明多放几行 */
+.pj-tall .pj-icon{width:58px;height:58px;border-radius:17px;font-size:24px}
+.pj-tall{--name:20px;gap:10px 12px}
+.pj-tall .pj-name{-webkit-line-clamp:3}
+.pj-tall .pj-desc{--lines:6}
+.pj-large .pj-icon{width:76px;height:76px;border-radius:22px;font-size:30px}
+.pj-large .pj-icon img{padding:11px}
+.pj-large{--name:32px;padding:24px;gap:12px 14px}
+.pj-large .pj-name{letter-spacing:.02em}
+.pj-large .pj-desc{--lines:4;font-size:15.5px}
+.pj-large .pj-host{margin-top:4px;font-size:12.5px}
+
+/* 柔彩：同一个色相的浅色渐变，左下角带一点邻近的颜色 */
+.pj-soft,.pj-poster{--glow:light-dark(oklch(.88 .09 calc(var(--tone) + 35)),oklch(.42 .09 calc(var(--tone) + 35)));
+  background:radial-gradient(90% 80% at 0% 100%,light-dark(oklch(.93 .06 calc(var(--tone) - 30)),oklch(.31 .05 calc(var(--tone) - 30))),transparent 70%),
+    linear-gradient(155deg in oklch,light-dark(oklch(.975 .02 var(--tone)),oklch(.27 .03 var(--tone))),light-dark(oklch(.915 .06 var(--tone)),oklch(.235 .045 var(--tone))))}
+/* 浓彩：饱和的渐变配白字（底色压到白字读得清的深度），图标放在白底上 */
+.pj-vivid{--ink:oklch(.99 .005 var(--tone));--soft-ink:oklch(.97 .01 var(--tone) / .88);--chip:oklch(1 0 0 / .2);--edge:oklch(1 0 0 / .3);
+  --glow:oklch(.78 .14 calc(var(--tone) + 50) / .85);
+  background:linear-gradient(140deg in oklch,oklch(.57 .15 var(--tone)),oklch(.47 .15 calc(var(--tone) + 40)))}
+.pj-vivid .pj-icon{background:oklch(1 0 0 / .94);color:oklch(.5 .15 var(--tone))}
+/* 夜色：深色底，角上一团光，右上淡淡一片点阵；浅色模式里也是深的 */
+.pj-night{--ink:oklch(.96 .012 var(--tone));--soft-ink:oklch(.80 .03 var(--tone));--chip:oklch(1 0 0 / .08);--edge:oklch(1 0 0 / .1);
+  --glow:oklch(.62 .15 var(--tone) / .7);
+  background:radial-gradient(80% 70% at 0% 100%,oklch(.42 .1 calc(var(--tone) + 70) / .45),transparent 70%),
+    linear-gradient(165deg,oklch(.26 .035 var(--tone)),oklch(.17 .02 calc(var(--tone) + 30)))}
+.pj-night::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(oklch(1 0 0 / .1) 1px,transparent 1.5px) 0 0/14px 14px;
+  -webkit-mask-image:linear-gradient(210deg,#000,transparent 60%);mask-image:linear-gradient(210deg,#000,transparent 60%)}
+.pj-night .pj-status{color:oklch(.88 .09 var(--tone));background:oklch(.6 .12 var(--tone) / .2)}
+/* 大字：柔彩的底，名字的第一个字放大成右下角的背景，名字也更粗更大 */
+.pj-poster::after{content:attr(data-letter);position:absolute;z-index:-1;right:.02em;bottom:-.14em;font-size:var(--wm,150px);font-weight:900;line-height:1;text-transform:uppercase;
+  color:light-dark(oklch(.6 .12 var(--tone) / .22),oklch(.8 .1 var(--tone) / .14));rotate:-8deg;pointer-events:none;transition:translate .9s var(--ease-expo)}
+@media (hover:hover){.pj-poster:hover::after{translate:-4% -3%}}
+.pj-poster .pj-name{font-weight:900;font-size:calc(var(--name,16px) + 2px)}
+.pj-poster.pj-medium{--wm:170px}
+.pj-poster.pj-tall{--wm:210px}
+.pj-poster.pj-large{--wm:320px}
+
+/* 暂停、已归档的项目褪一点色 */
+.pj-dim{filter:saturate(.45)}
+
+@media (forced-colors:active){.pj{outline:1px solid CanvasText;outline-offset:-1px}}
+}

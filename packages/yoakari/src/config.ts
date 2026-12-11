@@ -41,6 +41,11 @@ export type TabWidget = (typeof tabWidgets)[number];
 const widgetLabels = { profile: '资料卡', nav: '导航', notice: '公告', stats: '站点统计', recent: '最近文章', categories: '分类', tags: '标签云', calendar: '发文日历', comments: '最新评论' };
 /** Layouts of the post list on the home page. */
 export const listStyles = ['cards', 'grid', 'masonry'] as const;
+/** The tiles of the projects page: what a project's state is called, how much of the wall it takes, how it is coloured. */
+export const projectStatus = { active: '在做', maintained: '维护中', paused: '暂停', archived: '已归档' } as const;
+const projectSizes = { small: '小（1×1）', medium: '中（2×1，横）', tall: '竖（1×2）', large: '大（2×2）' } as const;
+const projectStyles = { soft: '柔彩', vivid: '浓彩', night: '夜色', poster: '大字' } as const;
+const keysOf = <T extends object>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
 /** A hue on the OKLCH wheel. */
 const hue = (title: string, description?: string) => z.number().min(0).max(360).meta(m(title, description, 'hue'));
 /** An image of the site: a `./path` in the project (optimised at build), a path under `public/`, or a URL. */
@@ -213,10 +218,15 @@ export const configSchema = z.strictObject({
       /** Image URL or path under `public/`. */
       icon: z.string().optional().meta(m('图标', '图片网址或 public/ 下的路径')),
       tags: z.array(z.string()).default([]).meta(m('标签')),
-      status: z.enum(['active', 'maintained', 'paused', 'archived']).default('active')
-        .meta({ ...m('状态'), 'x-labels': { active: '在做', maintained: '维护中', paused: '暂停', archived: '已归档' } }),
+      status: z.enum(keysOf(projectStatus)).default('active').meta({ ...m('状态'), 'x-labels': projectStatus }),
+      size: z.enum(keysOf(projectSizes)).default('medium')
+        .meta({ ...m('大小', '在项目墙上占几格：小的只放图标、名字和状态，大的连说明和标签一起放'), 'x-labels': projectSizes }),
+      style: z.enum(keysOf(projectStyles)).default('soft')
+        .meta({ ...m('样式', '柔彩：浅色渐变；浓彩：饱和渐变配白字；夜色：深色底和一团光；大字：名字的第一个字放大成背景'), 'x-labels': projectStyles }),
+      /** Left out, the hue follows from the title (toneOf). */
+      hue: hue('颜色', '不选就按名称自动配色').optional(),
     })).meta(m('项目')),
-  }).optional().meta(m('项目页', '不填就不生成')),
+  }).optional().meta(m('项目页', '项目墙，每个项目一块：大小、样式和颜色各自选；不填就不生成')),
   /**
    * Friend links: a card per site with a screenshot of it, and what everyone wrote lately (their RSS / Atom feeds),
    * both fetched at build time. Rebuild the site on a schedule to keep them fresh (studio/worker.ts).

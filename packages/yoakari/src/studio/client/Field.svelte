@@ -115,6 +115,8 @@
     <span class="f-label">{label}{#if required}<b class="req" title="必填">*</b>{/if}</span>
     {#if value !== undefined && schema.default !== undefined && kind !== 'object'}
       <button type="button" class="st-link tiny" onclick={() => set(undefined)} title={`默认：${JSON.stringify(schema.default)}`}>恢复默认</button>
+    {:else if value !== undefined && !required && schema['x-widget'] === 'hue'}
+      <button type="button" class="st-link tiny" onclick={() => set(undefined)}>改回自动</button>
     {/if}
   </div>
   {#if schema.description}<small class="f-desc">{schema.description}</small>{/if}
@@ -231,7 +233,10 @@
 {:else if kind === 'number'}
   <div class="f">
     {@render head()}
-    {#if schema['x-widget'] === 'hue'}
+    {#if schema['x-widget'] === 'hue' && optionalAbsent}
+      <!-- an optional hue left out is picked automatically (a project's colour follows its name) -->
+      <button type="button" class="st-btn" onclick={() => set(schema.minimum ?? 0)}><Ico name="plus" small />自己选</button>
+    {:else if schema['x-widget'] === 'hue'}
       <div class="f-hue">
         <input type="range" min={schema.minimum ?? 0} max={schema.maximum ?? 360} value={Number(shown ?? 0)}
           oninput={(e) => set(Number(e.currentTarget.value))} />
